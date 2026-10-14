@@ -260,6 +260,24 @@ describe('update-task', () => {
       expect(datesOf(s2, 'S')).toEqual(['2026-03-05', '2026-03-12']);
     });
 
+    it('un inicio mal formado se rechaza', () => {
+      expectError(applyAction(base(), { type: 'update-task', id: 'S', fields: { start: '2026-03-32' } }, makeCtx()), 'invalid-dates');
+    });
+
+    it('mover una fase con subfases mueve las hojas y recalcula las subfases', () => {
+      const s = state([
+        summary('R', '2026-03-02', '2026-03-06'),
+        summary('S', '2026-03-02', '2026-03-04', { parent: 'R', sort: 1 }),
+        task('C', '2026-03-02', '2026-03-04', { parent: 'S' }),
+        task('D', '2026-03-04', '2026-03-06', { parent: 'R', sort: 2 }),
+      ]);
+      const s2 = next(s, applyAction(s, { type: 'move-task', id: 'R', days: 2 }, makeCtx()));
+      expect(datesOf(s2, 'C')).toEqual(['2026-03-04', '2026-03-06']);
+      expect(datesOf(s2, 'S')).toEqual(['2026-03-04', '2026-03-06']);
+      expect(datesOf(s2, 'D')).toEqual(['2026-03-06', '2026-03-08']);
+      expect(datesOf(s2, 'R')).toEqual(['2026-03-04', '2026-03-08']);
+    });
+
     it('renombrar una fase no toca sus tareas', () => {
       const r = expectOk(applyAction(base(), { type: 'update-task', id: 'S', fields: { text: 'Diseño', end: '2026-03-09' } }, makeCtx()));
       expect(updatedIds(r.updated).tasks).toEqual(['S']);
@@ -284,6 +302,17 @@ describe('update-task', () => {
 
       const out = expectOk(applyAction(s, { type: 'update-task', id: 'X', fields: { parent: null } }, makeCtx()));
       expect(out.changeset.summary).toBe("Sacó 'X' de 'S1' (afectó 1 tarea)");
+    });
+
+    it('dentro de una subfase', () => {
+      const s = state([
+        summary('R', '2026-03-02', '2026-03-03'),
+        summary('S', '2026-03-02', '2026-03-03', { parent: 'R' }),
+        task('C', '2026-03-02', '2026-03-03', { parent: 'S' }),
+        task('X', '2026-03-02', '2026-03-03'),
+      ]);
+      const r = expectOk(applyAction(s, { type: 'update-task', id: 'X', fields: { parent: 'S' } }, makeCtx()));
+      expect(r.updated.tasks[0]).toMatchObject({ id: 'X', parent: 'S', sort: 1 });
     });
 
     it('respeta un sort explícito', () => {
@@ -431,6 +460,11 @@ describe('delete-link', () => {
     expect(r.changeset.summary).toBe("Desvinculó 'A' → 'B'");
     expect(r.updated).toEqual({ tasks: [], links: [link('A', 'B', { deleted: true })] });
     expect(r.changeset.changes[0]).toMatchObject({ entity: 'link', op: 'delete', after: { deleted: true } });
+  });
+
+  it('si las tareas no están cargadas, el texto usa sus ids', () => {
+    const r = expectOk(applyAction(state([], [link('A', 'B')]), { type: 'delete-link', id: 'A>B' }, makeCtx()));
+    expect(r.changeset.summary).toBe("Desvinculó 'A' → 'B'");
   });
 
   it('rechaza links inexistentes o ya borrados', () => {

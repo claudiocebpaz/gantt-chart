@@ -41,6 +41,18 @@ describe('detectConflicts', () => {
     expect(detectConflicts(r.changeset, s3)).toMatchObject([{ entity: 'task', id: 'n1', fields: ['text'] }]);
   });
 
+  it('un link que ya no está en el estado', () => {
+    const cs: ChangesetDraft = {
+      id: 'cs',
+      project: 'p1',
+      user: 'u1',
+      summary: 'x',
+      reverts: null,
+      changes: [{ entity: 'link', id: 'A>B', op: 'create', before: null, after: toLinkData(link('A', 'B')) }],
+    };
+    expect(detectConflicts(cs, state([]))).toMatchObject([{ entity: 'link', id: 'A>B', fields: [], current: null }]);
+  });
+
   it('ignora cambios sin after y entidades iguales', () => {
     const cs: ChangesetDraft = {
       id: 'cs',
@@ -49,6 +61,7 @@ describe('detectConflicts', () => {
       summary: 'x',
       reverts: null,
       changes: [
+        { entity: 'task', id: 'A', op: 'update', before: null, after: null },
         { entity: 'link', id: 'A>B', op: 'update', before: null, after: null },
         { entity: 'link', id: 'A>B', op: 'update', before: null, after: toLinkData(link('A', 'B')) },
       ],

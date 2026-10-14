@@ -1,4 +1,4 @@
-// API pública del dominio. El resto de la app importa solo desde acá.
+// API pública del dominio. El resto de la app (sync engine, store, adapter de SVAR) importa solo desde acá.
 export type * from './types';
 export {
   type Calendar,
@@ -19,7 +19,7 @@ export {
 } from './calendar';
 export { type ProjectGraph, buildGraph, topologicalOrder } from './graph';
 export { wouldCreateCycle } from './cycles';
-export { summarySpan } from './summaries';
+export { type Span, summarySpan } from './summaries';
 export { createState, applyUpdated } from './state';
 export { type ChangesetMeta, buildChangeset, toTaskData, toLinkData } from './changesets';
 export { propagate } from './propagate';

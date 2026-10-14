@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { type Action, type ActionResult, applyAction, type ChangesetDraft, detectConflicts, type ProjectState, revert } from '@core/domain';
-import { datesOf, expectError, expectOk, link, makeCtx, next, state, summary, task } from './helpers';
+import {
+  type Action,
+  type ActionResult,
+  applyAction,
+  type ChangesetDraft,
+  detectConflicts,
+  type ProjectState,
+  revert,
+  toLinkData,
+} from '@core/domain';
+import { data, datesOf, expectError, expectOk, link, makeCtx, next, state, summary, task } from './helpers';
 
 /** Aplica una secuencia de acciones con un mismo contexto (ids únicos) y guarda los changesets. */
 function run(s0: ProjectState, actions: Action[]) {
@@ -171,6 +180,59 @@ describe('revert', () => {
       ],
     };
     expectError(revert(cs, state([]), makeCtx()), 'not-found');
+  });
+
+  it('se rechaza si volver a la fase anterior la metería dentro de sí misma', () => {
+    // X sale de S; después S pasa a estar dentro de X. Volver a meter X en S sería circular.
+    const s1 = state([
+      summary('S', '2026-03-02', '2026-03-03'),
+      summary('X', '2026-03-02', '2026-03-03', { parent: 'S' }),
+      task('C', '2026-03-02', '2026-03-03', { parent: 'X' }),
+    ]);
+    const h = run(s1, [
+      { type: 'update-task', id: 'X', fields: { parent: null } },
+      { type: 'update-task', id: 'S', fields: { parent: 'X' } },
+    ]);
+    const r = h.revert(h.changesets[0]);
+    expectError(r, 'hierarchy-cycle');
+    expect(r.ok ? '' : r.error.message).toMatch(/^No se puede revertir: /);
+  });
+
+  it('revertir el movimiento de un hito', () => {
+    const s1 = state([task('A', '2026-03-02', '2026-03-05'), task('M', '2026-03-05', '2026-03-05', { type: 'milestone' })]);
+    const h = run(s1, [{ type: 'move-task', id: 'M', days: 2 }]);
+    expect(datesOf(next(h.state, h.revert(h.changesets[0])), 'M')).toEqual(['2026-03-05', '2026-03-05']);
+  });
+
+  it('un cambio sin after restaura todos los campos del before', () => {
+    const before = task('A', '2026-03-02', '2026-03-05', { text: 'Viejo' });
+    const s = state([task('A', '2026-03-04', '2026-03-09', { text: 'Nuevo', progress: 30 })]);
+    const cs: ChangesetDraft = {
+      id: 'cs',
+      project: 'p1',
+      user: 'u1',
+      summary: 'x',
+      reverts: null,
+      changes: [{ entity: 'task', id: 'A', op: 'update', before: data(before), after: null }],
+    };
+    const s2 = next(s, revert(cs, s, makeCtx()));
+    expect(s2.tasks.get('A')).toMatchObject({ text: 'Viejo', start: '2026-03-02', end: '2026-03-05', progress: 0 });
+  });
+
+  it('links que ya no están en el estado', () => {
+    const active = toLinkData(link('A', 'B'));
+    const meta = { id: 'cs', project: 'p1', user: 'u1', summary: 'x', reverts: null };
+    const restored: ChangesetDraft = {
+      ...meta,
+      changes: [{ entity: 'link', id: 'A>B', op: 'update', before: { ...active, deleted: true }, after: active }],
+    };
+    expectError(revert(restored, state([]), makeCtx()), 'not-found');
+    // Una creación que no está: no hay nada que deshacer.
+    const created: ChangesetDraft = {
+      ...meta,
+      changes: [{ entity: 'link', id: 'A>B', op: 'create', before: null, after: active }],
+    };
+    expectError(revert(created, state([]), makeCtx()), 'no-changes');
   });
 
   it('revertir un revert rehace el cambio', () => {

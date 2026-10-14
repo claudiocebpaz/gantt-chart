@@ -47,6 +47,15 @@ describe('buildChangeset', () => {
     expect(updated?.links.map((l) => l.id)).toEqual(['A>Z', 'k']);
   });
 
+  it('con una jerarquía circular (datos inválidos) termina y ordena por id', () => {
+    const s2 = state([
+      summary('Y', '2026-03-02', '2026-03-03', { parent: 'X' }),
+      summary('X', '2026-03-02', '2026-03-03', { parent: 'Y' }),
+    ]);
+    const built = buildChangeset(state([]), s2, { project: 'p1', summary: 'x' }, makeCtx());
+    expect(built?.changeset.changes.map((c) => c.id)).toEqual(['X', 'Y']);
+  });
+
   it('una entidad que desaparece del estado no genera cambio', () => {
     const s1 = state([task('A', '2026-03-02', '2026-03-03')]);
     expect(buildChangeset(s1, state([]), { project: 'p1', summary: 'x' }, makeCtx())).toBeNull();

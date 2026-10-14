@@ -83,6 +83,26 @@ describe('topologicalOrder', () => {
   });
 });
 
+describe('datos inválidos: jerarquía circular', () => {
+  // X dentro de Y e Y dentro de X: no se puede crear con las acciones, pero puede venir de la base.
+  const circular = () =>
+    state([
+      summary('X', '2026-03-02', '2026-03-03', { parent: 'Y' }),
+      summary('Y', '2026-03-05', '2026-03-06', { parent: 'X' }),
+    ]);
+
+  it('los recorridos terminan', () => {
+    const g = buildGraph(circular());
+    expect(g.descendants('X')).toEqual(['Y']);
+    expect(g.ancestors('X')).toEqual(['Y']);
+    expect(summarySpan(circular(), 'X')).toEqual({ start: '2026-03-02', end: '2026-03-03' });
+  });
+
+  it('el orden topológico la reporta como ciclo', () => {
+    expect(topologicalOrder(circular())).toBeNull();
+  });
+});
+
 describe('wouldCreateCycle (más casos)', () => {
   it('detecta ciclos que pasan por la jerarquía de fases', () => {
     // C1 está en S1 y C2 en S2. C1 → S2 obliga a C2 a ir después de C1;

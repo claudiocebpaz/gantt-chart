@@ -166,6 +166,7 @@ describe('calendario inyectable', () => {
     nextStart: snap,
     addDays: addWeekdays,
     diffDays(end, start) {
+      if (end < start) return -weekdays.diffDays(start, end);
       let n = 0;
       for (let x = start; x < end; x = addCalendarDays(x, 1)) if (!isWeekend(x)) n++;
       return n;
