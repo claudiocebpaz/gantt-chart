@@ -170,7 +170,7 @@ describe('edición inline: update-cell → /core', () => {
       expect(m.api.getState().editor).toBeFalsy();
     }
     // Doble clic en una celda que no se edita abre el detalle.
-    expect(onOpenTask.mock.calls.map((c) => c[0])).toEqual(['M', 'F', 'F', 'A']);
+    expect(onOpenTask.mock.calls).toEqual([['M'], ['F'], ['F'], ['A']]);
 
     m.update({ onOpenTask, readonly: true });
     await settle();
