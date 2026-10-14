@@ -202,7 +202,7 @@ function GanttSurface({
   // La selección viene de afuera (la URL). Una re-inicialización de SVAR la borra: se vuelve a aplicar.
   useEffect(() => {
     bridge.select(selectedTaskId);
-  }, [bridge, api, snapshot, selectedTaskId, scales, svarColumns, readonly]);
+  }, [bridge, api, snapshot, selectedTaskId, scales, svarColumns, readonly, highlightTime]);
 
   useImperativeHandle(ref, () => ({ scrollToDate: (date: DateOnly) => bridge.scrollToDate(date) }), [bridge]);
 
