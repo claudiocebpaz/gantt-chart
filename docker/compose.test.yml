@@ -1,0 +1,75 @@
+# Test: no publica puertos en el host y no lee .env (CI corre igual que local).
+#   runner    lint, typecheck, Vitest (incluye PB efímeros por suite) y Playwright.
+#   gantt-pm  imagen de producción con pb_data en tmpfs, para e2e.
+#             No se llama "app": Chromium aplica HSTS al TLD preloaded .app y
+#             fuerza https://app:8090 (net::ERR_SSL_PROTOCOL_ERROR).
+#   mailpit   captura los mails de los PB efímeros y de gantt-pm.
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+
+  gantt-pm:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    tmpfs:
+      - /pb/pb_data:uid=10001,gid=10001,mode=0700
+    environment:
+      APP_NAME: Gantt PM
+      APP_URL: http://gantt-pm:8090
+      PB_SUPERUSER_EMAIL: superuser@test.local
+      PB_SUPERUSER_PASSWORD: test-superuser-password
+      PB_ENCRYPTION_KEY: test-only-encryption-key-32chars
+      SMTP_ENABLED: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_TLS: "false"
+      SMTP_AUTH_METHOD: PLAIN
+      MAIL_SENDER_NAME: Gantt PM
+      MAIL_SENDER_ADDRESS: no-reply@test.local
+      BACKUPS_CRON: "0 3 * * *"
+      BACKUPS_MAX_KEEP: "7"
+      # Holgados pero activos para e2e.
+      RATE_LIMIT_API_MAX: "1000"
+      RATE_LIMIT_API_DURATION: "10"
+      RATE_LIMIT_AUTH_MAX: "100"
+      RATE_LIMIT_AUTH_DURATION: "60"
+      RATE_LIMIT_RESET_MAX: "50"
+      RATE_LIMIT_RESET_DURATION: "60"
+      TRUSTED_PROXY_HEADERS: ""
+      BATCH_MAX_REQUESTS: "200"
+      BATCH_TIMEOUT: "10"
+    depends_on:
+      - mailpit
+
+  runner:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: test-runner
+    working_dir: /app
+    init: true
+    ipc: host
+    volumes:
+      - ..:/app
+      # Se inicializa con el node_modules de Linux horneado en la imagen test-runner.
+      - runner_node_modules:/app/node_modules
+    tmpfs:
+      # PB efímeros, Chromium y archivos temporales en memoria.
+      - /tmp
+    environment:
+      CI: "true"
+      PB_BIN: /usr/local/bin/pocketbase
+      MAILPIT_URL: http://mailpit:8025
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      E2E_BASE_URL: http://gantt-pm:8090
+    depends_on:
+      - mailpit
+
+volumes:
+  runner_node_modules:

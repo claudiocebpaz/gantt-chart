@@ -27,3 +27,8 @@ __screenshots__/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# overrides de Compose propios del host (subnets, etc.)
+docker/local/
+# binarios descargados para iterar en el host (scripts/fetch-pb.sh)
+.cache/

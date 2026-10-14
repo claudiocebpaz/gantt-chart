@@ -1,0 +1,15 @@
+# Producción: solo la imagen + volumen de datos. Configuración en ../.env.
+# Uso: make build && make up
+
+services:
+  app:
+    image: gantt-pm:latest
+    env_file: ../.env
+    volumes:
+      - pb_data:/pb/pb_data
+    ports:
+      - "${HTTP_PORT:-8090}:8090"
+    restart: unless-stopped
+
+volumes:
+  pb_data:

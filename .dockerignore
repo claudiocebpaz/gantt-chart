@@ -1,0 +1,21 @@
+# Nunca entra al contexto de build: dependencias de macOS, datos, secretos y artefactos.
+**/node_modules
+**/pb_data
+.git
+.github
+.claude
+.env
+.env.*
+!.env.example
+dist
+pb_public
+coverage
+test-results
+playwright-report
+blob-report
+.vitest
+**/__screenshots__
+**/*.tsbuildinfo
+**/.DS_Store
+*.log
+docs

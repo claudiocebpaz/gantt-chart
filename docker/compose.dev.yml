@@ -1,0 +1,64 @@
+# Desarrollo: PocketBase + Vite (hot reload) + Mailpit.
+# Uso: make dev (crea .env si falta y pasa --env-file .env). Rutas relativas a docker/.
+
+services:
+  pocketbase:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    env_file: ../.env
+    environment:
+      APP_URL: http://localhost:${DEV_WEB_PORT:-5173}
+      SMTP_ENABLED: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_TLS: "false"
+    volumes:
+      # Migraciones y hooks del repo, en vivo (hooksWatch reinicia PB al cambiar un hook).
+      - ../pb_migrations:/pb/pb_migrations:ro
+      - ../pb_hooks:/pb/pb_hooks:ro
+      - pb_data_dev:/pb/pb_data
+    ports:
+      - "${DEV_PB_PORT:-8091}:8090"
+    depends_on:
+      - mailpit
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: deps
+    working_dir: /app
+    # El install es un no-op si el volumen ya tiene node_modules al día (vienen de la imagen).
+    command: >-
+      sh -c "pnpm install --frozen-lockfile --store-dir /pnpm/store
+      && pnpm exec vite --host 0.0.0.0 --port 5173 --strictPort"
+    # El .env le da a `make seed` (node scripts/seed.ts) el superuser y los SEED_*.
+    # Vite solo expone al navegador variables VITE_*: ninguna de estas llega al cliente.
+    env_file: ../.env
+    environment:
+      PB_PROXY_TARGET: http://pocketbase:8090
+      PB_URL: http://pocketbase:8090
+    volumes:
+      - ..:/app
+      # node_modules de Linux en un volumen: el de macOS nunca se usa adentro (Vite 8 trae binarios nativos).
+      - web_node_modules:/app/node_modules
+    ports:
+      - "${DEV_WEB_PORT:-5173}:5173"
+    depends_on:
+      - pocketbase
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+    ports:
+      - "${DEV_MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  pb_data_dev:
+  web_node_modules:
