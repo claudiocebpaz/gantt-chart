@@ -48,7 +48,9 @@
 - **Finish-to-start dependencies with automatic cascade** — moving a task pushes its successors forward; a successor
   starts after its *latest* predecessor and keeps its duration. Cycles are rejected when the link is created.
 - **Phases recalculate themselves** as the min/max of their children after every change.
-- **List view** and **My tasks** — the same plan as a sortable grid, and a personal view of everything assigned to you.
+- **List view** and **My tasks** — the same plan as a grid with dates, durations, owners, progress and predecessors, and
+  a personal view of everything assigned to you across projects.
+- **Spanish UI** — the interface, emails and microcopy are written in Rioplatense Spanish.
 
 **Collaboration**
 - **Realtime** — every change shows up instantly for everyone on the project.
