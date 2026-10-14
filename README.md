@@ -7,8 +7,8 @@
 
 <p>
   <strong>An internal project-management tool for a team, in the spirit of TeamGantt.</strong><br>
-  Gantt chart, list view, “My tasks” and a full change history with revert — finish-to-start dependencies with
-  automatic date cascade and realtime collaboration, shipped as a single Docker image.
+  Gantt chart, list view, “My tasks” and a full change history with revert. Finish-to-start dependencies cascade
+  dates automatically, changes sync in realtime, and everything ships as a single Docker image.
 </p>
 
 <p>
@@ -21,7 +21,7 @@
   <br>
   <img alt="Docker" src="https://img.shields.io/badge/Docker-single%20image-2496ed?logo=docker&logoColor=white">
   <img alt="Vitest" src="https://img.shields.io/badge/tested%20with-Vitest-6e9f18?logo=vitest&logoColor=white">
-  <img alt="Playwright" src="https://img.shields.io/badge/e2e-Playwright-2ead33?logo=playwright&logoColor=white">
+  <img alt="Playwright" src="https://img.shields.io/badge/e2e-Playwright-2ead33">
   <img alt="Domain coverage ≥ 90%" src="https://img.shields.io/badge/core%2Fdomain%20coverage-%E2%89%A590%25-brightgreen">
 </p>
 
@@ -47,24 +47,26 @@
 - **Interactive Gantt** — drag to move or resize tasks, draw dependencies, phases (summary tasks) and milestones.
 - **Finish-to-start dependencies with automatic cascade** — moving a task pushes its successors forward; a successor
   starts after its *latest* predecessor and keeps its duration. Cycles are rejected when the link is created.
-- **Phases recalculate themselves** as the min/max of their children after every change.
+- **Phases recalculate automatically**: their dates are the min/max of their children after every change.
 - **List view** and **My tasks** — the same plan as a grid with dates, durations, owners, progress and predecessors, and
   a personal view of everything assigned to you across projects.
 - **Spanish UI** — the interface, emails and microcopy are written in Rioplatense Spanish.
 
 **Collaboration**
-- **Realtime** — every change shows up instantly for everyone on the project.
+- **Realtime** — changes appear for everyone on the project as they happen.
 - **Full change history with revert** — every user action produces exactly one changeset; reverting creates a new
   changeset (history is never rewritten) and warns about conflicts with later changes.
-- **Optimistic concurrency** — each record carries a `version`; stale writes are rejected by the server, and all writes
-  of an action travel in a single atomic batch together with their changeset.
+- **Optimistic concurrency** — every task and link carries a `version`; the server's API rules reject stale writes, and
+  all writes of an action travel in a single atomic batch together with their changeset.
 - **Roles and membership** — `admin` and `member` users; every project member sees the whole Gantt and can edit any task.
+- **Archived projects are read-only**, enforced by the server's API rules.
 
 **Operations**
 - **Single Docker image** — PocketBase + migrations + frontend, non-root, healthcheck, data on a volume.
 - **Scheduled backups** with retention, one-command restore.
 - **Rate limiting** on the API, login and password reset.
-- **Password reset by email** with branded templates; the admin creates users and the reset email doubles as the invitation.
+- **Password reset by email** with a customized Spanish template; the admin creates users and the reset email doubles
+  as the invitation.
 - **User avatars** with native thumbnails.
 - **Schema, API rules and settings as code** — everything lives in versioned migrations; nothing is configured by hand.
 
@@ -104,19 +106,17 @@
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser (React 19 SPA)"]
-    direction TB
+  subgraph Browser["Browser · React 19 SPA"]
     UI["Screens<br/><code>src/features</code>"] --> DS["Design system<br/><code>src/ui</code>"]
     UI --> GA["Gantt adapter<br/><code>src/gantt</code>"]
     UI --> ST["Zustand store<br/><code>src/store</code>"]
-    GA -- "intercept → core → exec" --> CORE
-    ST --> CORE["Domain<br/><code>core/domain</code><br/>cascade · cycles · phases<br/>changesets · revert · conflicts"]
-    CORE --> SYNC["Sync engine<br/><code>core/sync</code>"]
+    GA -- "intercept · dispatch · re-emit" --> ST
+    ST --> SYNC["Sync engine<br/><code>core/sync</code>"]
+    SYNC -- "applyAction / revert" --> CORE["Domain<br/><code>core/domain</code><br/>cascade · cycles · phases<br/>changesets · revert · conflicts"]
     SYNC --> TR["Transport<br/><code>src/pb</code>"]
   end
 
   subgraph Image["Single Docker image"]
-    direction TB
     PB["PocketBase 0.40.5<br/>auth · API rules · realtime<br/>batch · files · mail · backups"]
     MIG[("pb_migrations<br/>schema · rules · settings")] --> PB
     PUB["pb_public<br/>compiled frontend"] --> PB
@@ -133,9 +133,9 @@ The design follows a few strict principles (the full set lives in [`AGENTS.md`](
    PocketBase imports, tested first, with date-only arithmetic behind a pluggable `Calendar`.
 2. **PocketBase is the platform.** Everything that is infrastructure — auth, permissions, realtime, files, mail,
    backups, rate limiting, logs — uses PocketBase's native features. The server decides *who* can do *what* through API
-   rules; the change log is append-only and deletes are logical.
-3. **SVAR is consumed, never modified.** The Gantt is wrapped by an adapter that intercepts SVAR actions, delegates the
-   decision to `/core` and re-emits the result. Every extension is registered with its retirement criterion in
+   rules; the change log is append-only, and tasks and links are soft-deleted.
+3. **SVAR is consumed, never modified.** The Gantt is wrapped by an adapter that intercepts SVAR actions, hands them to
+   `/core` (through the store and sync engine) for the decision, and re-emits the result. Every extension is registered with its retirement criterion in
    [`EXTENSIONS.md`](EXTENSIONS.md), and the used surface in [`SVAR_SURFACE.md`](SVAR_SURFACE.md). Only the MIT edition is used.
 4. **The UI is decoupled from the component library.** Screens use an in-house design system (`/src/ui`) with its own
    domain-level API and `--app-*` CSS tokens, so the underlying library can be swapped by rewriting one folder.
@@ -221,7 +221,7 @@ clean up with `down -v` when they finish, even on failure.
 
 ## Testing
 
-Every layer is tested automatically, and `make test` runs exactly what CI runs (`make lint typecheck test`), all inside Docker.
+Every layer is tested automatically, inside Docker. CI runs `make lint typecheck test`, the same targets you run locally.
 
 | Layer | Where | What it covers | How |
 |---|---|---|---|
@@ -258,8 +258,8 @@ forces `production`, `compose.dev.yml` sets `development` (accepts the examples)
 (strict, with its own non-placeholder values).
 
 The single image bundles PocketBase (pinned version and checksum), the migrations, the settings hook and the frontend.
-It runs as a non-root user, exposes a healthcheck at `/api/health` and keeps data in the `pb_data` volume. Automatic
-backups with cron and retention, per-IP rate limiting, password reset by email. The full operations guide (in Spanish)
+It runs as a non-root user, exposes a healthcheck at `/api/health` and keeps data in the `pb_data` volume. It also
+runs scheduled backups with retention, enforces per-IP rate limits and sends password-reset emails. The full operations guide (in Spanish)
 is **[`docs/operacion.md`](docs/operacion.md)**:
 
 - required variables and first start (superuser, migrations, first admin);
@@ -314,7 +314,8 @@ Defined in [`.env.example`](.env.example) (which `make dev` copies to `.env` if 
 Internal variables set by the compose files or scripts (documented at the end of `.env.example`): `APP_ENV`
 (`production`/`development`/`test`, placeholder check in the entrypoint), `PB_URL` (PocketBase for `scripts/seed.ts`),
 `PB_PROXY_TARGET` (Vite proxy target), `PB_BACKUP_URL` (`docker/backup-now.sh`), `PB_BIN` (PocketBase binary for
-integration tests), `MAILPIT_URL` (Mailpit API for reset tests) and `E2E_BASE_URL` (Playwright).
+integration tests), `MAILPIT_URL` (Mailpit API for reset tests), `PB_DATA_DIR` and `RESTORE_ZIP` (`docker/restore.sh` during
+`make restore`) and `E2E_BASE_URL` (Playwright).
 
 </details>
 
@@ -377,7 +378,7 @@ to chance:
 
 ## Roadmap
 
-v1 is feature-complete. Planned for v2 (tracked in [`docs/v2-backlog.md`](docs/v2-backlog.md)), with v1 designed not
+The v1 scope described above is implemented and passes the full Docker test suite in CI. Planned for v2 (tracked in [`docs/v2-backlog.md`](docs/v2-backlog.md)), with v1 designed not
 to block any of it:
 
 - Working days and holidays (pluggable through the `Calendar` interface in `core/domain/calendar.ts`).
