@@ -128,3 +128,15 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - **Decisión:** la app manda **todas** sus escrituras por batch, incluso un update suelto (regla obligatoria para la Fase 4). Así no hace falta el hook de versión de §6.3.
   - Solo un cliente que esquive la app podría pisar versiones por PATCH directo. No es un problema de permisos: igual tiene que ser miembro del proyecto.
 - **PocketBase abre el navegador si arranca sin superuser.** `DefaultInstallerFunc` llama a `osutils.LaunchURL` (en macOS, `open`; no respeta `BROWSER`). Por eso el helper de tests y el entrypoint corren `superuser upsert` **antes** de `serve`, y el smoke test falla si el log contiene "Launch the URL below".
+
+## 2026-10-14 — Fase 2b (matriz de permisos, seed e infraestructura)
+
+- **La matriz de permisos la escribió un subagente distinto del que hizo las rules,** a partir de la spec. Tiene 150 celdas: 6 actores (admin, member, nonMember, anon, admin y member deshabilitados con token vigente) × 5 colecciones × 5 operaciones, más 19 casos borde. No hubo discrepancias con las rules.
+- **Seed** (`scripts/seed.ts`).
+  - Usuarios: Laura Gómez (admin, `SEED_ADMIN_EMAIL`), `mateo.rojas@example.com` y `valentina.diaz@example.com` (members, con `SEED_MEMBER_PASSWORD`).
+  - Proyecto "Lanzamiento sitio web": 12 tareas (2 fases, 1 milestone), 10 links `e2s` y un changeset inicial, todo en un batch.
+  - Arranca hace dos semanas, para que "hoy" caiga dentro.
+  - Es idempotente: si el proyecto ya tiene tareas, no crea nada.
+  - No setea `verified`, porque es v2.
+- **`make backup-now`** ejecuta `docker/backup-now.sh` dentro del contenedor `app` de producción. Autentica como superuser y crea `gantt-pm-manual-AAAAMMDD-HHMMSS.zip`.
+- **Los tests de reset leen `MAILPIT_URL`/`SMTP_HOST`/`SMTP_PORT` del entorno.** Si `MAILPIT_URL` no está, la suite se saltea con un aviso: en el host hace falta un Mailpit local, y en Docker lo provee `compose.test`.
