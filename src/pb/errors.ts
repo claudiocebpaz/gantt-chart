@@ -63,6 +63,34 @@ export function toCommitError(error: unknown, writes: readonly Write[]): CommitE
 }
 
 // ---------------------------------------------------------------------------
+// Por qué falló una carga
+// ---------------------------------------------------------------------------
+
+/**
+ * Causa de un error de carga, para que la pantalla elija el estado que muestra:
+ * - `not-found`: no existe, o la view rule no deja verlo (PocketBase responde 404 en los dos casos);
+ * - `forbidden`: 401 / 403;
+ * - `network`: sin respuesta, o 502 / 503 / 504 (el proxy no llega a PocketBase);
+ * - `unknown`: el resto.
+ */
+export type LoadErrorCode = 'not-found' | 'forbidden' | 'network' | 'unknown';
+
+/** 502/503/504: el proxy responde pero PocketBase no. Para el usuario es lo mismo que no tener conexión. */
+const NO_SERVER = new Set([502, 503, 504]);
+
+/** Errores del SDK (`ClientResponseError`) o del transport (con un `code` como `CommitError`). */
+export function loadErrorCode(error: unknown): LoadErrorCode {
+  if (error instanceof ClientResponseError) {
+    if (isNetworkError(error) || NO_SERVER.has(error.status)) return 'network';
+    if (error.status === 404) return 'not-found';
+    if (error.status === 401 || error.status === 403) return 'forbidden';
+    return 'unknown';
+  }
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return code === 'not-found' || code === 'forbidden' || code === 'network' ? code : 'unknown';
+}
+
+// ---------------------------------------------------------------------------
 // Textos para las pantallas
 // ---------------------------------------------------------------------------
 
@@ -100,24 +128,41 @@ export function fieldErrors(error: unknown): Record<string, string> {
   return out;
 }
 
-/** Texto en español para mostrar el error de una query o mutación. */
+/**
+ * Textos de error. Los que tienen un mensaje estándar en docs/ui-ux.md §9.3 (red, desconocido, sesión vencida,
+ * rate limit, sin permiso) son exactamente ese; los demás no tienen uno en la spec.
+ */
+export const ERROR_MESSAGES = {
+  network: 'No pudimos conectarnos con el servidor. Revisá tu conexión.',
+  unknown: 'Algo salió mal. Probá de nuevo en un rato.',
+  sessionExpired: 'Tu sesión venció. Ingresá de nuevo para seguir.',
+  rateLimited: 'Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo.',
+  forbidden: 'No tenés permiso para hacer esto.',
+  notFound: 'No lo encontramos, o no tenés acceso.',
+  invalidData: 'El servidor rechazó los datos. Revisalos y probá de nuevo.',
+} as const;
+
+/**
+ * Texto en español para mostrar el error de una query o mutación. Sin respuesta, o 502/503/504 (el proxy no llega a
+ * PocketBase), es "sin conexión", igual que en la sesión (docs/ui-ux.md §4.4).
+ */
 export function errorMessage(error: unknown): string {
-  if (!(error instanceof ClientResponseError)) return 'Algo salió mal. Probá de nuevo.';
-  if (isNetworkError(error)) return 'No hay conexión con el servidor. Probá de nuevo en un momento.';
+  if (!(error instanceof ClientResponseError)) return ERROR_MESSAGES.unknown;
+  if (isNetworkError(error) || NO_SERVER.has(error.status)) return ERROR_MESSAGES.network;
   switch (error.status) {
     case 400: {
       const fields = Object.values(fieldErrors(error));
-      return fields.length > 0 ? fields.join(' ') : 'El servidor rechazó los datos. Revisalos y probá de nuevo.';
+      return fields.length > 0 ? fields.join(' ') : ERROR_MESSAGES.invalidData;
     }
     case 401:
-      return 'Tu sesión venció. Volvé a entrar.';
+      return ERROR_MESSAGES.sessionExpired;
     case 403:
-      return 'No tenés permiso para hacer esto.';
+      return ERROR_MESSAGES.forbidden;
     case 404:
-      return 'No lo encontramos, o no tenés acceso.';
+      return ERROR_MESSAGES.notFound;
     case 429:
-      return 'Demasiados intentos seguidos. Esperá un momento y probá de nuevo.';
+      return ERROR_MESSAGES.rateLimited;
     default:
-      return 'Algo salió mal en el servidor. Probá de nuevo.';
+      return ERROR_MESSAGES.unknown;
   }
 }

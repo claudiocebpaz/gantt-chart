@@ -208,7 +208,7 @@ function ProjectGroup({ group, today }: { group: MyTasksGroup; today: string }) 
         <ul className="my-tasks-list">
           {tasks.map((task) => (
             <li key={task.id}>
-              <TaskRow task={task} projectId={group.project.id} today={today} />
+              <TaskRow task={task} phase={group.phases.get(task.id) ?? null} projectId={group.project.id} today={today} />
             </li>
           ))}
         </ul>
@@ -217,14 +217,25 @@ function ProjectGroup({ group, today }: { group: MyTasksGroup; today: string }) 
   );
 }
 
-function TaskRow({ task, projectId, today }: { task: Task; projectId: string; today: string }) {
+function TaskRow({
+  task,
+  phase,
+  projectId,
+  today,
+}: {
+  task: Task;
+  /** Nombre de la fase que la contiene, o `null` si está en la raíz. */
+  phase: string | null;
+  projectId: string;
+  today: string;
+}) {
   const done = isDone(task);
   const due = dueState(task, today);
   const dates = formatDateRange(task.start, toDisplayEnd(task), today);
   const showProgress = task.type !== 'milestone';
   const dueLabel = due === 'overdue' ? 'Vencida' : due === 'due-today' ? 'Vence hoy' : null;
   const label = [
-    task.text,
+    phase ? `${task.text}, en la fase ${phase}` : task.text,
     `${TYPE_LABEL[task.type].toLocaleLowerCase('es')}, ${dates}`,
     done ? 'completada' : dueLabel?.toLocaleLowerCase('es'),
     showProgress && !done ? `avance ${Math.round(task.progress)}%` : null,
@@ -243,7 +254,10 @@ function TaskRow({ task, projectId, today }: { task: Task; projectId: string; to
       <span className="my-task__glyph" aria-hidden="true">
         {done ? <Icon name="check" size={16} /> : <span className={`my-task__type my-task__type--${task.type}`} />}
       </span>
-      <span className="my-task__name">{task.text}</span>
+      <span className="my-task__main">
+        <span className="my-task__name">{task.text}</span>
+        {phase ? <span className="my-task__phase">Fase: {phase}</span> : null}
+      </span>
       <span className="my-task__when">
         <span className="my-task__dates">{dates}</span>
         {dueLabel ? <Tag tone={due === 'overdue' ? 'danger' : 'warning'}>{dueLabel}</Tag> : null}

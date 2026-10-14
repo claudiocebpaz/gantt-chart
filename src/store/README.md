@@ -16,6 +16,7 @@ fábrica (`createXStore(deps)`) para tests. Fuera de React: `useX.getState()` y 
 | `notifications.ts` | `useNotifications` | Cola de avisos |
 | `result.ts` | — | `MutationResult<T>` y `LoadStatus` compartidos |
 | `session.ts` | `useSession` | Sesión (Fase 3) |
+| `reset.ts` | — | `resetDataStores()`: limpia todos los slices de datos al cerrar sesión (abajo) |
 
 **Selectores estables.** Zustand 5 compara por referencia: un selector que arma un array nuevo en
 cada llamada produce un loop de renders. Los selectores exportados acá devuelven la misma referencia
@@ -35,11 +36,22 @@ varios campos en un objeto, usar `useShallow` de `zustand/react/shallow`.
 | `projectId`, `userId` | `string \| null` | Proyecto abierto y autor de los cambios |
 | `status` | `LoadStatus` | |
 | `error` | `string \| null` | Error de carga en español |
+| `errorCode` | `ProjectErrorCode \| null` | Causa del error de carga: `'not-found' \| 'forbidden' \| 'network' \| 'unknown'` (abajo) |
 | `project` | `ProjectInfo \| null` | `{ id, name, description, owner, archived }` |
 | `members` | `UserSummary[]` | `{ id, name, avatarUrl (40x40), avatarLargeUrl (100x100) }` |
 | `state` | `ProjectState` | Todas las tareas y links, **incluidos los borrados**. Inmutable: cada cambio es un objeto nuevo |
 | `lastChange` | `StateChange \| null` | `{ origin, tasks: ids, links: ids }` del último cambio de `state` |
 | `pending` | `number` | Commits en vuelo o en cola |
+
+**`errorCode`** (con `status: 'error'`; `null` en cualquier otro estado) sale de los errores del SDK y del
+transport, para que la pantalla elija qué mostrar sin interpretar `error`:
+
+| Código | Cuándo | Qué muestra la pantalla |
+|---|---|---|
+| `not-found` | 404: el proyecto no existe **o** el usuario no es miembro (la view rule de PocketBase responde 404 en los dos casos) | "Este proyecto no existe o no tenés acceso" + Ir a proyectos |
+| `forbidden` | 401 / 403 | Lo mismo que `not-found` |
+| `network` | Sin respuesta del servidor, o 502 / 503 / 504 | "Sin conexión" + Reintentar |
+| `unknown` | El resto | "No pudimos abrir este proyecto" + `error` + Ir a proyectos y Reintentar |
 
 ### Acciones
 
@@ -141,7 +153,7 @@ Uso: `const tasks = useProject(selectVisibleTasks)`;
 
 `ChangesetEntry`: `{ id, project, user, summary, changes, reverts, created, author }`. `created` es
 UTC de PocketBase (`"YYYY-MM-DD HH:MM:SS.sssZ"`); `author` es `{ id, name, avatarUrl,
-avatarLargeUrl }` o `null`. `summary` ya está en español ("Movió 'Diseño' +3 días") y no lleva el
+avatarLargeUrl }` o `null`. `summary` ya está en español ("Movió «Diseño» +3 días") y no lleva el
 nombre del usuario.
 
 - `load(projectId, { user? })` — primera página (reinicia la lista).
@@ -169,7 +181,8 @@ created, updated }`.
   `setArchived(id, archived)`, `setMembers(id, ids)`, `addMember(id, userId)`,
   `removeMember(id, userId)`.
 
-Las mutaciones devuelven `MutationResult<ProjectSummary>` y actualizan `items`.
+Las mutaciones devuelven `MutationResult<ProjectSummary>` y actualizan `items`. `reset()` vuelve al
+estado inicial (lo usa `resetDataStores`).
 
 ## `users.ts` — `useUsers` (admin)
 
@@ -184,17 +197,24 @@ Estado: `items: UserAdminRow[]` (por nombre), `status`, `error`.
 - `resendInvitation(email)` → `MutationResult<null>`. PocketBase responde OK siempre; si ya mandó un
   mail hace muy poco, no manda otro.
 - `setRole(id, role)`, `setDisabled(id, disabled)` → `MutationResult<UserAdminRow>`.
+- `reset()` — vuelve al estado inicial (lo usa `resetDataStores`).
 
 ## `myTasks.ts` — `useMyTasks`
 
 Estado: `userId`, `filter: { status: 'open' | 'done' | 'all', project: string | null }`,
-`items: { task: Task, project: { id, name } }[]` (por inicio), `status`, `error`.
+`items: { task: Task, project: { id, name }, phase: { id, name } | null }[]` (por inicio), `status`,
+`error`.
 
 - `load(userId, filter?)` — las tareas asignadas a `userId`, no borradas, de proyectos no
   archivados. `done` = avance 100. Incluye todos los tipos (también fases e hitos asignados).
+  - `phase`: la fase que contiene a la tarea (su padre directo, que la query trae con
+    `expand: 'project,parent'`). `null` si está en la raíz o si su fase está borrada (igual que
+    `selectVisibleTasks`, que la muestra en la raíz).
 - `setFilter({ status?, project? })` — cambia el filtro y recarga.
 - `reset()`.
-- Selector: `selectMyTasksByProject(s): { project, tasks }[]` (proyectos por nombre).
+- Selector: `selectMyTasksByProject(s): { project, tasks, phases }[]` (proyectos por nombre).
+  `phases` es un `ReadonlyMap` de id de tarea → nombre de su fase, solo con las tareas que están
+  dentro de una fase: `group.phases.get(task.id) ?? null`.
 
 ## `notifications.ts` — `useNotifications`
 
@@ -218,3 +238,28 @@ type MutationResult<T> =
 `error` es un texto en español para un aviso; `fields` trae los errores por campo para el
 formulario (`{ email: 'El email ya está en uso.' }`). Los slices **no** avisan solos de estos
 errores: la pantalla decide.
+
+## `reset.ts` — al cerrar sesión
+
+`resetDataStores(): Promise<void>` deja todos los slices de datos en su estado inicial, para que otra
+cuenta que entra en la misma pestaña no vea, ni por un instante, lo que había cargado la anterior:
+
+- `useProject.close()`: cierra el proyecto abierto y su `SyncEngine` (`dispose`: corta las
+  suscripciones realtime);
+- `useHistory.reset()`, `useMyTasks.reset()`, `useProjects.reset()`, `useUsers.reset()`: vacían la
+  lista y descartan las cargas en curso (una respuesta que llega tarde no vuelve a llenarla; una
+  mutación que termina tarde tampoco);
+- `useNotifications.clear()`.
+
+El estado queda vacío apenas se llama (sincrónico); la promesa termina cuando el engine se cerró.
+`useSession` no se toca.
+
+**Quién la llama:** el singleton `useSession` la recibe como `onSignOut`
+(`createSessionStore(api, { onSignOut })`). La sesión la invoca cuando se va el usuario que estaba,
+después de actualizar su propio estado: `logout()`, un cierre de sesión en otra pestaña o el
+ingreso de otra cuenta (todo llega por `authStore.onChange`). Renovar el token o editar el perfil
+no la dispara, y tampoco una sesión vencida al arrancar (todavía no había datos cargados).
+
+Riesgo conocido: los commits que el engine tenía en cola se siguen mandando al cerrarse (regla 10
+de `core/sync/README.md`). Si alguno falla después del logout, su aviso aparece en la pantalla de
+ingreso.

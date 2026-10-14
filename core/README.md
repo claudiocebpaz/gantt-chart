@@ -127,7 +127,7 @@ fase, a cualquier nivel), `cycle` (también ciclos que pasan por fases) y `not-f
 
 ```ts
 const error = wouldCreateCycle(state, 'C', 'A');
-if (error) notify.error(error.message); // "'C' ya depende de 'A': el vínculo formaría un ciclo."
+if (error) notify.error(error.message); // "«C» ya depende de «A»: el vínculo formaría un ciclo."
 ```
 
 ### Historial: `revert`, `detectConflicts`, `buildChangeset`
@@ -164,7 +164,7 @@ if (conflicts.length === 0 || (await confirm(conflicts))) {
 ```ts
 interface ChangesetDraft {
   id: string; project: string; user: string;
-  summary: string;               // "Movió 'Diseño UI' +3 días (afectó 5 tareas)"
+  summary: string;               // "Movió «Diseño UI» +3 días (afectó 5 tareas)"
   changes: Change[];             // { entity, id, op: 'create'|'update'|'delete', before, after }
   reverts: string | null;
 }
@@ -174,12 +174,14 @@ interface ChangesetDraft {
   `delete` es borrado lógico (`after.deleted === true`).
 - **Orden estable**: primero tareas creadas (padres antes que hijas), después el resto de las tareas
   por id, después los links por id. En ese orden se puede mandar el batch.
-- Textos: `Creó la tarea|fase|el hito 'X'`, `Movió 'X' +3 días`, `Cambió la duración de 'X' a 5 días`,
-  `Cambió las fechas de 'X'`, `Renombró 'X' a 'Y'`, `Cambió el avance de 'X' a 50%`,
-  `Cambió el responsable de 'X'`, `Quitó el responsable de 'X'`, `Convirtió 'X' en hito`,
-  `Movió 'X' a la fase 'F'`, `Sacó 'X' de 'F'`, `Reordenó 'X'`, `Editó 'X'`, `Borró 'X' y 3 tareas más`,
-  `Vinculó 'A' → 'B'`, `Desvinculó 'A' → 'B'`, `Revirtió: …`. El sufijo ` (afectó N tareas)` cuenta las
+- Textos: `Creó la tarea|fase|el hito «X»`, `Movió «X» +3 días`, `Cambió la duración de «X» a 5 días`,
+  `Cambió las fechas de «X»`, `Renombró «X» a «Y»`, `Cambió el avance de «X» a 50%`,
+  `Cambió el responsable de «X»`, `Quitó el responsable de «X»`, `Convirtió «X» en hito`,
+  `Movió «X» a la fase «F»`, `Sacó «X» de «F»`, `Reordenó «X»`, `Editó «X»`, `Borró «X» y 3 tareas más`,
+  `Vinculó «A» → «B»`, `Desvinculó «A» → «B»`, `Revirtió: …`. El sufijo ` (afectó N tareas)` cuenta las
   tareas tocadas además de la principal. El nombre del usuario no va: la UI lo muestra aparte.
+- Los nombres de tareas van entre comillas latinas « » (docs/ui-ux.md §9.1), en los resúmenes y en los
+  mensajes de error del dominio (`quote` de `errors.ts`).
 
 ## Reglas de cascada
 

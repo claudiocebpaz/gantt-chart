@@ -141,6 +141,39 @@ describe('store de sesión: acciones', () => {
     expect(store.getState().status).toBe('anonymous');
   });
 
+  it('onSignOut: al irse el usuario (logout, otra pestaña u otra cuenta), una vez y con la sesión ya actualizada', async () => {
+    const { api, setCurrent } = fakeApi({}, ANA);
+    const seen: (string | null)[] = [];
+    const store = createSessionStore(api, { onSignOut: () => seen.push(store.getState().user?.id ?? null) });
+    await store.getState().init();
+
+    // Renovar el token o editar el perfil no es irse.
+    setCurrent(ANA);
+    await store.getState().updateProfile({ name: 'Ana P.' });
+    expect(seen).toEqual([]);
+
+    store.getState().logout();
+    expect(seen).toEqual([null]);
+    expect(store.getState().status).toBe('anonymous');
+
+    // Volver a entrar no dispara nada; otra cuenta desde otra pestaña, sí.
+    await store.getState().login('ana@empresa.com', 'x');
+    expect(seen).toEqual([null]);
+    setCurrent({ ...ANA, id: 'u2', name: 'Juan Gómez' });
+    expect(seen).toEqual([null, 'u2']);
+    setCurrent(null); // cierre desde otra pestaña
+    expect(seen).toEqual([null, 'u2', null]);
+  });
+
+  it('onSignOut no se llama si no había usuario (sesión vencida al arrancar)', async () => {
+    const { api } = fakeApi({ refresh: vi.fn(() => Promise.reject(pbError(401))) }, ANA);
+    const onSignOut = vi.fn();
+    const store = createSessionStore(api, { onSignOut });
+    await store.getState().init();
+    expect(store.getState().status).toBe('anonymous');
+    expect(onSignOut).not.toHaveBeenCalled();
+  });
+
   it('requestPasswordReset y confirmPasswordReset', async () => {
     const { api } = fakeApi();
     const store = createSessionStore(api);

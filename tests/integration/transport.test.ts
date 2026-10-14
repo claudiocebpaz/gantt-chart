@@ -1,4 +1,4 @@
-import { type Task, toTaskData } from '@core/domain';
+import { type Change, detectConflicts, type Task, toLinkData, toTaskData } from '@core/domain';
 import { type CommitBatch, SyncEngine, type Write } from '@core/sync';
 import { newId } from '@/pb/ids';
 import { PbTransport } from '@/pb/transport';
@@ -289,6 +289,56 @@ describe('PbTransport', () => {
       const paged = await member.loadChangesets(fx.project.id, { perPage: 1, page: 2 });
       expect(paged).toMatchObject({ page: 2, perPage: 1, hasMore: true });
       expect(paged.items).toHaveLength(1);
+    });
+
+    it('un changeset viejo o externo llega con el contrato del dominio y no da conflictos falsos', async () => {
+      const state = stateOf(await member.loadProject(fx.project.id));
+      const phase = state.tasks.get(fx.tasks.phase.id)!; // sin fase ni responsable
+      const a = state.tasks.get(fx.tasks.a.id)!;
+      const link = state.links.get(fx.link.id)!;
+      // Como lo escribiría un script con el formato de PocketBase: fechas completas, '' y version.
+      const asPb = (t: Task) => ({
+        ...t,
+        start: pbDate(t.start),
+        end: pbDate(t.end),
+        parent: t.parent ?? '',
+        assignee: t.assignee ?? '',
+      });
+      const external = await fx.superuser.collection('changesets').create<ChangesetRecord>({
+        project: fx.project.id,
+        user: adminId(),
+        summary: 'Importado',
+        changes: [
+          { entity: 'task', id: phase.id, op: 'update', before: { ...asPb(phase), text: 'Antes' }, after: asPb(phase) },
+          { entity: 'task', id: a.id, op: 'update', before: { ...asPb(a), assignee: '' }, after: asPb(a) },
+          { entity: 'link', id: link.id, op: 'create', before: null, after: link },
+        ],
+      });
+
+      // Sin normalizar, el dominio ve conflictos que no existen (lo que pasaba con el seed).
+      const raw = external.changes as unknown as Change[];
+      expect(detectConflicts({ ...external, changes: raw }, state).length).toBeGreaterThan(0);
+
+      for (const entry of [
+        await member.getChangeset(external.id),
+        (await member.loadChangesets(fx.project.id)).items.find((c) => c.id === external.id),
+      ]) {
+        expect(entry!.changes).toEqual([
+          {
+            entity: 'task',
+            id: phase.id,
+            op: 'update',
+            before: { ...toTaskData(phase), text: 'Antes' },
+            after: toTaskData(phase),
+          },
+          { entity: 'task', id: a.id, op: 'update', before: { ...toTaskData(a), assignee: null }, after: toTaskData(a) },
+          { entity: 'link', id: link.id, op: 'create', before: null, after: toLinkData(link) },
+        ]);
+        expect(detectConflicts(entry!, state)).toEqual([]);
+      }
+
+      // Un snapshot parcial queda parcial: solo se normalizan las claves que trae.
+      expect((await member.getChangeset(fx.changeset.id))!.changes[0]!.after).toEqual({ text: 'A' });
     });
   });
 

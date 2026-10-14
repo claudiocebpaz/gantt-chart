@@ -146,13 +146,30 @@
   transform: rotate(45deg);
 }
 
-.my-task__name {
+/* Nombre y, si está dentro de una fase, "Fase: Diseño" debajo (las dos líneas entran en los 44 px de la fila). */
+.my-task__main {
   grid-area: name;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.my-task__name,
+.my-task__phase {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.my-task__name {
   font-weight: var(--app-font-weight-medium);
+}
+
+.my-task__phase {
+  font-size: var(--app-font-size-xs);
+  line-height: var(--app-line-height-xs);
+  color: var(--app-color-text-muted);
 }
 
 .my-task--done .my-task__name {

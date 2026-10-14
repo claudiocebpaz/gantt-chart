@@ -15,7 +15,7 @@ describe('una sucesora movida antes del fin de su predecesora', () => {
     const s = state([task('A', '2026-03-02', '2026-03-05'), task('B', '2026-03-07', '2026-03-09')], [link('A', 'B')]);
     const r = expectOk(propagate(s, { id: 'B', fields: { start: '2026-03-03', end: '2026-03-05' } }, makeCtx()));
     expect(datesOf(next(s, r), 'B')).toEqual(['2026-03-05', '2026-03-07']);
-    expect(r.changeset.summary).toBe("Movió 'B' -2 días");
+    expect(r.changeset.summary).toBe('Movió «B» -2 días');
   });
 
   it('si ya estaba en la fecha mínima, no hay cambios', () => {
@@ -85,7 +85,7 @@ describe('links hacia y desde fases', () => {
     expect(datesOf(s2, 'C1')).toEqual(['2026-03-06', '2026-03-08']);
     expect(datesOf(s2, 'C2')).toEqual(['2026-03-08', '2026-03-10']);
     expect(datesOf(s2, 'S')).toEqual(['2026-03-06', '2026-03-10']);
-    expect(r.changeset.summary).toBe("Vinculó 'P' → 'S' (afectó 2 tareas)");
+    expect(r.changeset.summary).toBe('Vinculó «P» → «S» (afectó 2 tareas)');
   });
 
   it('una hija movida antes de la predecesora de su fase vuelve a la fecha mínima, sin tocar a sus hermanas', () => {
@@ -103,7 +103,7 @@ describe('links hacia y desde fases', () => {
     expect(updatedIds(r.updated).tasks).toEqual(['C2', 'S']);
     expect(datesOf(next(s, r), 'C2')).toEqual(['2026-03-05', '2026-03-07']);
     expect(datesOf(next(s, r), 'S')).toEqual(['2026-03-05', '2026-03-07']);
-    expect(r.changeset.summary).toBe("Movió 'C2' -3 días (afectó 1 tarea)");
+    expect(r.changeset.summary).toBe('Movió «C2» -3 días (afectó 1 tarea)');
   });
 });
 
@@ -125,7 +125,7 @@ describe('mover una fase hacia atrás', () => {
     const s2 = next(s, r);
     expect(datesOf(s2, 'C1')).toEqual(['2026-03-05', '2026-03-07']);
     expect(datesOf(s2, 'C2')).toEqual(['2026-03-07', '2026-03-09']);
-    expect(r.changeset.summary).toBe("Movió 'S' -2 días (afectó 2 tareas)");
+    expect(r.changeset.summary).toBe('Movió «S» -2 días (afectó 2 tareas)');
   });
 
   it('si ya está en la fecha mínima, no hay cambios', () => {
