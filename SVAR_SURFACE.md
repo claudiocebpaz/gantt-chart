@@ -64,11 +64,21 @@ No usamos `showModal` (las confirmaciones son `Modal` propio con botones nuestro
   `calendar.clear: 'Borrar'` (el paquete dice "Reinicio"), `formats.dateFormat: '%d/%m/%Y'`. Lunes primer día
   (`weekStart: 1` del paquete).
 
-### Clases CSS documentadas que usamos (`src/ui/components.css`)
+### Clases CSS documentadas que usamos
 
-`.wx-theme`, `.wx-willow-theme`, `.wx-willow-dark-theme`, `.wx-button`, `.wx-primary`, `.wx-text`, `.wx-input`,
-`.wx-error`, `.wx-icon-left`, `.wx-select`, `.wx-textarea`, `.wx-segmented`, `.wx-selected`, `.wx-tabs`, `.wx-active`,
-`.wx-sidearea`, `.wx-notices`, `.wx-avatar`, `.wx-popup`. Todas detrás de una clase propia (ver `EXTENSIONS.md` E-03).
+- En CSS (`src/ui/components.css`): `.wx-theme`, `.wx-willow-theme`, `.wx-willow-dark-theme`, `.wx-button`,
+  `.wx-primary`, `.wx-text`, `.wx-input`, `.wx-error`, `.wx-icon-left`, `.wx-select`, `.wx-textarea`, `.wx-segmented`,
+  `.wx-selected`, `.wx-tabs`, `.wx-active`, `.wx-sidearea`, `.wx-notices`, `.wx-avatar`, `.wx-menu`, `.wx-option`,
+  `.wx-separator`, `.wx-value`, `.wx-subtext`, `.wx-icon`, `.wx-toolbar`. Todas detrás de una clase propia
+  (`EXTENSIONS.md` E-03).
+- En JS, para ubicar markup (`EXTENSIONS.md` E-02): `.wx-segmented`, `.wx-tabs`, `.wx-toolbar`, `[data-id="$menu"]`,
+  `.wx-option` (react-menu) y `.wx-popup .wx-list` (lista abierta de Combo/MultiCombo, en `svarListOpen`).
+- Comportamiento de SVAR del que dependemos: la lista de Combo se cierra con Esc (`listnav`); `SideArea` llama a
+  `onCancel` con clic afuera y no lo hace si el clic cae en un popup abierto desde adentro (`clickOutside` de
+  lib-dom 0.14.0); `Modal` llama a `onCancel` con Esc y enfoca su fondo al montar; `Portal` agrega la clase del tema.
+- Limitaciones de 2.6.1 que el wrapper compensa: `Select` toma `value` solo al montar (se re-monta); `DatePicker` solo
+  abre con clic (↓ lo abre desde el wrapper) y no maneja Esc; `Button` no pone `type`; los íconos de cierre de toasts
+  y chips son `<i>` sin teclado.
 
 ### Clases `wxi-*` (íconos)
 

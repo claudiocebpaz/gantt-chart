@@ -71,16 +71,20 @@ La Fase 5 agrega acá las extensiones del Gantt y la grilla (templates, editor p
     `required`, `aria-required`, `aria-invalid`, `aria-describedby`, `role="combobox"`;
   - roles `group` (Segmented), `tablist`/`tab` + `aria-selected` + `tabindex` (Tabs), `toolbar` (Toolbar), `menu` /
     `menuitem` / `menuitemradio` + `aria-checked` + `tabindex` (react-menu);
-  - en Select, `hidden`/`disabled` en la opción vacía cuando no hay placeholder.
+  - en Select, `hidden`/`disabled` en la opción vacía cuando no hay placeholder;
+  - Esc y Enter con una lista de Combo/MultiCombo abierta (`svarListOpen`, busca `.wx-popup .wx-list`): no cierran el
+    Modal ni el Drawer y no envían el formulario, porque son para la lista.
 - **Puntos de SVAR que toca:** el markup que renderizan `Button`, `Text`, `TextArea`, `DatePicker`, `Select`, `Combo`,
   `MultiCombo`, `Checkbox`, `Segmented`, `Tabs`, `Toolbar` y `Menu` (react-menu). Se ubican por elemento (`button`,
   `input`, `select`, `textarea`, `option`) o por clases documentadas en la skill (`.wx-segmented`, `.wx-tabs`,
   `.wx-toolbar`, `.wx-option`, `[data-id="$menu"]`).
-- **Archivos:** `src/ui/internal/dom.ts` (`useDomPatch`, `setAttrs`) y su uso en `Button.tsx`, `TextInput.tsx`,
+- **Archivos:** `src/ui/internal/dom.ts` (`useDomPatch`, `setAttrs`, `svarListOpen`) y su uso en `Button.tsx`, `TextInput.tsx`,
   `TextArea.tsx`, `NumberInput.tsx`, `DateInput.tsx`, `Select.tsx`, `UserPicker.tsx`, `Checkbox.tsx`,
-  `SegmentedControl.tsx`, `Tabs.tsx`, `Toolbar.tsx` y `Menu.tsx` (teclado del menú: `useMenuA11y`).
+  `SegmentedControl.tsx`, `Tabs.tsx`, `Toolbar.tsx`, `Menu.tsx` (teclado del menú: `useMenuA11y`), `Modal.tsx` y
+  `Drawer.tsx`.
 - **Tests:** `tests/ui/Button.test.tsx`, `inputs.test.tsx`, `DateInput.test.tsx`, `selection.test.tsx`,
-  `menus.test.tsx` (cada atributo y rol se verifica por su API pública: `getByRole`, `getByLabelText`, teclado).
+  `menus.test.tsx`, `overlays.test.tsx` (cada atributo y rol se verifica por su API pública: `getByRole`,
+  `getByLabelText`, teclado).
 - **Criterio de retiro:** por componente, cuando SVAR Core acepte esos atributos por props (o pase `...rest` al
   elemento nativo) y cuando react-menu tenga roles y teclado propios. En cada upgrade (AGENTS §8.5) se revisa el
   changelog; si un test de los de arriba se rompe, el markup cambió y hay que ajustar el selector.
