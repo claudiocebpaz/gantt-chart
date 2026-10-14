@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '@/store/session';
 import { Header } from './Header';
 import { readSidebarCollapsed, writeSidebarCollapsed } from './navigation';
+import { NotificationsBridge } from './NotificationsBridge';
 import { Sidebar } from './Sidebar';
 import './layout.css';
 
@@ -59,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="shell-main" id="contenido" ref={mainRef} tabIndex={-1}>
         {children}
       </main>
+      <NotificationsBridge />
     </div>
   );
 }

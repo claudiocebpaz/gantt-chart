@@ -58,6 +58,23 @@ describe('Modal', () => {
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
+  it('en celular la ventana entra en la pantalla con margen a los costados', async () => {
+    await page.viewport(390, 800);
+    try {
+      renderUi(<ModalHarness />);
+      await userEvent.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
+      const dialog = screen.getByRole('dialog');
+      // La ventana visible es el contenedor de SVAR que envuelve al dialog.
+      const box = dialog.closest('.wx-window')!.getBoundingClientRect();
+      // 16 px de margen menos el borde de 1 px de la ventana; centrada.
+      expect(box.left).toBeGreaterThanOrEqual(15);
+      expect(box.right).toBeLessThanOrEqual(390 - 15);
+      expect(Math.abs(box.left - (390 - box.right))).toBeLessThan(1);
+    } finally {
+      await page.viewport(1280, 800);
+    }
+  });
+
   it('el botón × cierra', async () => {
     const onClose = vi.fn();
     renderUi(<ModalHarness onClose={onClose} />);
@@ -299,6 +316,33 @@ describe('ConfirmAction', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Revertir' }));
     expect((await screen.findByRole('alert')).textContent).toContain('No pudimos conectarnos con el servidor.');
+  });
+
+  it('el error de un intento fallido no reaparece al cancelar y volver a abrir', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Abrir</Button>
+          <ConfirmAction
+            open={open}
+            title="¿Archivar «Web»?"
+            confirmLabel="Archivar"
+            onConfirm={() => Promise.reject(new Error('No tenés permiso para hacer esto.'))}
+            onCancel={() => setOpen(false)}
+          />
+        </>
+      );
+    }
+    renderUi(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Archivar' }));
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    await screen.findByRole('dialog', { name: '¿Archivar «Web»?' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('useConfirm resuelve true al confirmar y false al cancelar', async () => {

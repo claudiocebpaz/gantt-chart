@@ -61,6 +61,32 @@ describe('Menu', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('el tono danger pinta el texto del ítem (salvo deshabilitado)', async () => {
+    renderUi(
+      <Menu
+        label="Opciones"
+        items={[
+          { id: 'edit', label: 'Editar' },
+          { id: 'archive', label: 'Archivar', tone: 'danger' },
+          { id: 'delete', label: 'Eliminar', tone: 'danger', disabled: true },
+        ]}
+        onSelect={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Opciones' }));
+    await findMenu();
+    const color = (name: string) => getComputedStyle(screen.getByRole('menuitem', { name }).querySelector('.wx-value')!).color;
+    const danger = getComputedStyle(document.documentElement).getPropertyValue('--app-color-danger-text').trim();
+    const probe = document.createElement('span');
+    probe.style.color = danger;
+    document.body.append(probe);
+    const dangerRgb = getComputedStyle(probe).color;
+    probe.remove();
+    expect(color('Archivar')).toBe(dangerRgb);
+    expect(color('Editar')).not.toBe(dangerRgb);
+    expect(color('Eliminar')).not.toBe(dangerRgb);
+  });
+
   it('clic en un ítem elige; clic afuera cierra', async () => {
     const onSelect = vi.fn();
     renderUi(

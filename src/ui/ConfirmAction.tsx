@@ -60,22 +60,24 @@ export function ConfirmAction({
 
   const shownError = error ?? failure;
 
+  // Cancelar, ×, Esc: el error de un intento anterior no tiene que reaparecer al volver a abrir.
+  const cancel = () => {
+    if (pending) return;
+    setFailure(null);
+    onCancel();
+  };
+
   return (
     <Modal
       open={open}
       title={title}
       size="sm"
-      onClose={() => {
-        if (!pending) {
-          setFailure(null);
-          onCancel();
-        }
-      }}
+      onClose={cancel}
       hideClose={pending}
       initialFocus={tone === 'danger' ? 'footer-first' : 'footer-last'}
       footer={
         <>
-          <Button variant="secondary" disabled={pending} onClick={onCancel}>
+          <Button variant="secondary" disabled={pending} onClick={cancel}>
             {cancelLabel}
           </Button>
           <Button
