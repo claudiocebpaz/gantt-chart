@@ -252,6 +252,18 @@ describe('update-task', () => {
       expectError(applyAction(base(), { type: 'update-task', id: 'S', fields: { end: '2026-03-12' } }, makeCtx()), 'invalid-dates');
     });
 
+    it('cambiar el inicio dejando el fin en su lugar (redimensionar el inicio) también se rechaza', () => {
+      const r = applyAction(base(), { type: 'update-task', id: 'S', fields: { start: '2026-03-05', end: '2026-03-09' } }, makeCtx());
+      expectError(r, 'invalid-dates');
+      if (!r.ok) expect(r.error.message).toBe('Las fechas de «S» se calculan a partir de sus tareas: mové la fase o sus tareas.');
+    });
+
+    it('inicio y fin desplazados juntos mueven el bloque', () => {
+      const s = base();
+      const r = expectOk(applyAction(s, { type: 'update-task', id: 'S', fields: { start: '2026-03-05', end: '2026-03-12' } }, makeCtx()));
+      expect(datesOf(next(s, r), 'S')).toEqual(['2026-03-05', '2026-03-12']);
+    });
+
     it('cambiar el inicio mueve todo el bloque', () => {
       const s = base();
       const s2 = next(s, applyAction(s, { type: 'update-task', id: 'S', fields: { start: '2026-03-05' } }, makeCtx()));

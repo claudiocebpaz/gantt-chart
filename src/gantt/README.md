@@ -123,7 +123,7 @@ o `<GanttToolbar gantt={gantt} zoom={…} onZoomChange={…} />` agregan el segm
 | El usuario… | SVAR emite | /core |
 |---|---|---|
 | arrastra una barra | `update-task {diff}` al soltar | `update-task {start, end}` → cascada |
-| redimensiona el fin / el inicio | `update-task {diff}` con `end` / `start` | `{end}` / `{start, end}` (conserva el fin) |
+| redimensiona el fin / el inicio | `update-task {diff}` con `end` / `start` | `{end}` / `{start, end}` (conserva el fin). En una fase con hijas, los dos bordes se rechazan con aviso y la barra vuelve (SVAR 2.8.1 MIT igual no muestra bordes de resize en una `summary`: arrastrarla desde el borde la mueve) |
 | arrastra el avance | `update-task {progress, inProgress}` | solo el final |
 | une el final de una barra con el inicio de otra | `add-link` | `create-link` (ciclos, fase ancestro, duplicados: aviso) |
 | une otros extremos | `add-link` con `s2s`/`e2e`/`s2e` | se rechaza con aviso (v2) |

@@ -129,6 +129,47 @@ describe('update-task: arrastrar y redimensionar barras', () => {
     expectInSync(g.api, store);
   });
 
+  it('SVAR 2.8.1 (MIT) no ofrece redimensionar una fase: arrastrar su borde la mueve entera', async () => {
+    const { g, store } = await standard();
+    const calls = spyAction<UpdatePayload>(g.api, 'update-task');
+
+    await dragBar('F', 40, 'start');
+
+    const user = userCalls(calls);
+    expect(user).toHaveLength(1);
+    expect(Object.keys(user[0]!.task).sort()).toEqual(['end', 'start']);
+    expect(storeDates(store, 'F')).toEqual({ start: '2026-09-02', end: '2026-09-09' });
+    expectInSync(g.api, store);
+  });
+
+  it.each([
+    ['inicio', 'start', '2026-08-31', -1],
+    ['fin', 'end', '2026-09-09', 1],
+  ] as const)(
+    'redimensionar el %s de una fase con hijas (payload de resize): /core lo rechaza con aviso y la barra vuelve',
+    async (_, edge, date, diff) => {
+      const { g, store, transport } = await standard();
+      const before = bar('F').getBoundingClientRect();
+
+      // El payload que manda SVAR al soltar un borde: `diff` y solo la fecha del borde arrastrado.
+      await act(async () => {
+        await g.api.exec('update-task', { id: 'F', task: { [edge]: toSvarDate(date) }, diff });
+      });
+      await settle();
+
+      expect(transport.commits).toHaveLength(0);
+      expect(storeDates(store, 'F')).toEqual({ start: '2026-09-01', end: '2026-09-08' });
+      expect(storeDates(store, 'A')).toEqual({ start: '2026-09-01', end: '2026-09-04' });
+      expect(notificationTexts()).toEqual([
+        'Las fechas de «Fase» se calculan a partir de sus tareas: mové la fase o sus tareas.',
+      ]);
+      const after = bar('F').getBoundingClientRect();
+      expect(after.left).toBeCloseTo(before.left, 0);
+      expect(after.width).toBeCloseTo(before.width, 0);
+      expectInSync(g.api, store);
+    },
+  );
+
   it('un hito se mueve', async () => {
     const { g, store } = await standard();
 

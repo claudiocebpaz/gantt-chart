@@ -210,8 +210,11 @@ interface ChangesetDraft {
    recalculado hacia arriba hasta la raíz. Una fase sin hijas se comporta como una tarea.
 7. **Mover una fase** (`move-task`, o cambiar su `start`) mueve a todas sus descendientes con el mismo
    delta y después propaga a las sucesoras de cualquiera de ellas. Hacia atrás, el bloque se frena
-   entero en la fecha mínima que le imponen sus predecesoras (no se comprimen las hijas). Cambiar solo
-   el `end` de una fase con hijas es `invalid-dates`.
+   entero en la fecha mínima que le imponen sus predecesoras (no se comprimen las hijas). Redimensionar
+   una fase con hijas es `invalid-dates`, por cualquiera de los dos bordes y con el mismo mensaje
+   ("Las fechas de «F» se calculan a partir de sus tareas…"): cambiar solo el `end`, o cambiar el
+   `start` mandando el `end` actual (`{ start: nuevo, end: span.end }`, lo que manda el adapter al
+   soltar el borde de inicio). `{ start }` solo, o con otro `end`, es mover el bloque.
 8. **Las tareas y links borrados no participan** (ni como predecesoras ni en el rango de una fase).
 
 ### Decisiones
