@@ -13,6 +13,7 @@ import {
   EmptyState,
   Icon,
   ICON_NAMES,
+  Page,
   PageHeader,
   ProgressBar,
   Spinner,
@@ -151,6 +152,17 @@ describe('Tag, Alert, EmptyState, Spinner, ProgressBar, Card, PageHeader', () =>
     const bar = screen.getByRole('progressbar', { name: 'Avance de «Diseño»' });
     expect(bar.getAttribute('aria-valuenow')).toBe('100');
     expect(screen.getByText('100%')).toBeTruthy();
+  });
+
+  it('Page limita el ancho según la variante', () => {
+    const { container } = renderUi(
+      <Page width="narrow">
+        <p>contenido</p>
+      </Page>,
+    );
+    const page = container.querySelector<HTMLElement>('.app-page')!;
+    expect(page.classList.contains('app-page--narrow')).toBe(true);
+    expect(getComputedStyle(page).maxWidth).toBe('768px');
   });
 
   it('Card y PageHeader', () => {

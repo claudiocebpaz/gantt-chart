@@ -13,7 +13,7 @@ export { Icon, ICON_NAMES } from './Icon';
 export type { IconName, IconProps } from './Icon';
 
 export { Button } from './Button';
-export type { ButtonProps, ButtonVariant } from './Button';
+export type { ButtonProps, ButtonVariant, PopupTriggerAttrs } from './Button';
 export { IconButton } from './IconButton';
 export type { IconButtonProps } from './IconButton';
 
@@ -63,11 +63,13 @@ export { ProgressBar } from './ProgressBar';
 export type { ProgressBarProps } from './ProgressBar';
 export { Card } from './Card';
 export type { CardProps } from './Card';
+export { Page } from './Page';
+export type { PageProps } from './Page';
 export { PageHeader } from './PageHeader';
 export type { PageHeaderProps } from './PageHeader';
 
 export { ContextMenu, Menu } from './Menu';
-export type { ContextMenuHandle, ContextMenuProps, MenuEntry, MenuItem, MenuProps, MenuTriggerProps } from './Menu';
+export type { ContextMenuHandle, ContextMenuProps, MenuEntry, MenuItem, MenuLabel, MenuProps, MenuTriggerProps } from './Menu';
 export { Toolbar } from './Toolbar';
 export type { ToolbarButton, ToolbarElement, ToolbarItem, ToolbarProps } from './Toolbar';
 export { HistoryTimeline, formatDayHeading } from './HistoryTimeline';

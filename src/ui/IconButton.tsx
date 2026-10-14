@@ -13,7 +13,7 @@ export interface IconButtonProps {
   /** Estado de toggle (aria-pressed). */
   pressed?: boolean;
   onClick?: () => void;
-  /** Uso interno de Menu: atributos de disparador. */
+  /** Atributos ARIA de disparador (aria-expanded, aria-controls, aria-haspopup) para menús y paneles. */
   trigger?: PopupTriggerAttrs;
   buttonRef?: Ref<HTMLButtonElement>;
 }

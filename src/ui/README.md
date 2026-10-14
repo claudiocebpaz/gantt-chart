@@ -28,12 +28,12 @@ props, mismo comportamiento. El aspecto está en [`docs/ui-ux.md`](../../docs/ui
 | Componente | API |
 |---|---|
 | `Button` | `{ children, variant?: 'primary' \| 'secondary' (def.) \| 'ghost' \| 'danger' \| 'ghost-danger', size?: 'md' \| 'lg', icon?: IconName, type?: 'button' (def.) \| 'submit', disabled?, loading?, loadingLabel?, block?, title?, onClick?() }` |
-| `IconButton` | `{ icon: IconName, label: string (obligatorio), variant?: 'ghost' (def.) \| 'secondary' \| 'primary', size?: 'sm' \| 'md', disabled?, pressed?: boolean (aria-pressed), onClick?() }` |
+| `IconButton` | `{ icon: IconName, label: string (obligatorio), variant?: 'ghost' (def.) \| 'secondary' \| 'primary', size?: 'sm' \| 'md', disabled?, pressed?: boolean (aria-pressed), trigger?: { 'aria-expanded'?, 'aria-controls'?, 'aria-haspopup'? }, onClick?() }` |
 | `Menu` | `{ items: MenuEntry[], onSelect(id), label: string, trigger?: 'icon' (def.) \| 'button', triggerIcon?: IconName, renderTrigger?(props: MenuTriggerProps), align?: 'start' \| 'end', disabled? }` |
 | `ContextMenu<C>` | `{ items: MenuEntry[] \| (ctx: C) => MenuEntry[], onSelect(id, ctx: C), resolveContext?(target: HTMLElement) => C \| null, label: string, children?, ref?: Ref<ContextMenuHandle<C>> }` — `ContextMenuHandle = { open({x, y}, ctx, anchor?), close() }` |
 | `Toolbar` | `{ items: ToolbarItem[], ariaLabel: string }` — `ToolbarItem = { id, label, icon?, variant?: 'primary' \| 'secondary', iconOnly?, disabled?, onClick() } \| { type: 'element', id, element: ReactNode } \| { type: 'separator' } \| { type: 'spacer' }` |
 
-`MenuEntry = { id, label, icon?, hint?, tone?: 'danger', disabled?, checked?: boolean } | { type: 'separator' }`.
+`MenuEntry = { id, label, icon?, hint?, tone?: 'danger', disabled?, checked?: boolean } | { type: 'label', label, hint? } | { type: 'separator' }` (`label` es un encabezado no clickeable).
 Menús con teclado completo (↑/↓, Inicio/Fin, Enter, Esc; el foco vuelve al disparador). Los ítems con `checked` se
 anuncian como `menuitemradio`.
 
@@ -78,8 +78,16 @@ Todos los controles toman `id`, `aria-describedby`, `aria-invalid` y requerido d
 | `Spinner` | `{ size?: 'sm' \| 'md' \| 'lg', label? = 'Cargando…', showLabel?, delay? (ms), decorative?, centered? }` |
 | `ProgressBar` | `{ value: 0–100, label: string, showValue?, width? }` |
 | `Card` | `{ children, padding?: 'none' \| 'md' (def.) \| 'lg', as?: 'section' \| 'div' \| 'article', ariaLabel? }` |
+| `Page` | `{ children, width?: 'default' (1120 px) \| 'narrow' (720 px) \| 'full' }` — contenedor de cada pantalla. |
 | `PageHeader` | `{ title, description?, actions?, eyebrow? }` — el único `h1` de la pantalla. |
 | `HistoryTimeline` | `{ entries: HistoryEntry[], onRevert?(id), revertingId?, now?: Date, hasMore?, loadingMore?, onLoadMore?() }` — `HistoryEntry = { id, user: AvatarUser, summary: ReactNode, at: ISO, details?, tags?: { label, tone? }[], canRevert? }`. `formatDayHeading(date, now)`. |
+
+## Clases utilitarias
+
+`/src/ui` no depende del router. Para que un `<Link>` de TanStack Router se vea como botón, las pantallas y el layout
+usan estas clases propias (definidas en `components.css`): `app-link-button`, `app-link-button app-link-button--primary`,
+`app-link-button app-link-button--ghost`. Los `<a>` comunes ya tienen estilo de link por `theme.css`.
+`app-visually-hidden` oculta texto que solo es para lectores de pantalla.
 
 ## Cómo se implementa (para una migración)
 
@@ -100,7 +108,7 @@ Todos los controles toman `id`, `aria-describedby`, `aria-invalid` y requerido d
 | Avatar, AvatarGroup | `Avatar` |
 | Menu, ContextMenu | `Menu` de `@svar-ui/react-menu` + `Portal` |
 | Toolbar | `Toolbar` de `@svar-ui/react-toolbar` |
-| AvatarUpload, Tag, Alert, EmptyState, Spinner, ProgressBar, Card, PageHeader, HistoryTimeline, FormField, AppLogo | HTML/CSS propio |
+| AvatarUpload, Tag, Alert, EmptyState, Spinner, ProgressBar, Card, Page, PageHeader, HistoryTimeline, FormField, AppLogo | HTML/CSS propio |
 
 Lo que la API de SVAR no expone (aria-*, `autocomplete`, `name`, `type` de los botones, roles de menú y pestañas) se
 agrega sobre su markup con `internal/dom.ts → useDomPatch`. Es una extensión registrada en `EXTENSIONS.md`.

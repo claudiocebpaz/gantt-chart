@@ -99,6 +99,21 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Oscuro' }).getAttribute('aria-checked')).toBe('false');
   });
 
+  it('un encabezado (type: label) no es un ítem ni recibe foco', async () => {
+    renderUi(
+      <Menu
+        label="Cuenta"
+        items={[{ type: 'label', label: 'Ana Pérez', hint: 'ana@empresa.com' }, { type: 'separator' }, { id: 'out', label: 'Cerrar sesión' }]}
+        onSelect={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cuenta' }));
+    const menu = await findMenu();
+    expect(menu.textContent).toContain('ana@empresa.com');
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Cerrar sesión']);
+    await waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Cerrar sesión'));
+  });
+
   it('renderTrigger permite un disparador propio con los atributos correctos', async () => {
     renderUi(
       <Menu

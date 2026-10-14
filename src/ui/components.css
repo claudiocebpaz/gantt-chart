@@ -1146,3 +1146,96 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar .wx-b
 .app-logo__bar--strong {
   opacity: 1;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Page                                                                       */
+/* ------------------------------------------------------------------------- */
+
+.app-page {
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--app-space-6);
+}
+
+.app-page--default {
+  max-width: calc(var(--app-content-max-width) + 2 * var(--app-space-6));
+}
+
+.app-page--narrow {
+  max-width: calc(720px + 2 * var(--app-space-6));
+}
+
+.app-page--full {
+  height: 100%;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .app-page:not(.app-page--full) {
+    padding: var(--app-space-4);
+  }
+}
+
+/* Encabezado no clickeable dentro de un menú (nombre y email del usuario). */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  cursor: default;
+  pointer-events: none;
+  opacity: 1;
+  background: transparent;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-value {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-subtext {
+  margin: 0;
+  color: var(--app-color-text-subtle);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Links con aspecto de botón (para el <Link> del router en features/layout)  */
+/* ------------------------------------------------------------------------- */
+
+.app-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--app-control-height);
+  padding: 0 14px;
+  border: 1px solid var(--app-color-border-strong);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-weight: var(--app-font-weight-medium);
+  white-space: nowrap;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
+}
+
+.app-link-button:hover {
+  background: var(--app-color-surface-hover);
+  text-decoration: none;
+}
+
+.app-link-button--primary {
+  border-color: transparent;
+  background: var(--app-color-primary);
+  color: var(--app-color-on-primary);
+}
+
+.app-link-button--primary:hover {
+  background: var(--app-color-primary-hover);
+}
+
+.app-link-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}

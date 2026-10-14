@@ -31,10 +31,25 @@ export interface MenuItem {
   checked?: boolean;
 }
 
-export type MenuEntry = MenuItem | { type: 'separator' };
+/** Encabezado no clickeable (por ejemplo nombre y email del usuario arriba del menú de cuenta). */
+export interface MenuLabel {
+  type: 'label';
+  label: string;
+  hint?: string;
+}
+
+export type MenuEntry = MenuItem | MenuLabel | { type: 'separator' };
 
 function isSeparator(entry: MenuEntry): entry is { type: 'separator' } {
   return 'type' in entry && entry.type === 'separator';
+}
+
+function isLabel(entry: MenuEntry): entry is MenuLabel {
+  return 'type' in entry && entry.type === 'label';
+}
+
+function isItem(entry: MenuEntry): entry is MenuItem {
+  return !('type' in entry);
 }
 
 /*
@@ -45,9 +60,12 @@ type SvarOption = IMenuOption & { disabled?: boolean };
 const SvarMenuTyped = SvarMenu as unknown as FC<Omit<Parameters<typeof SvarMenu>[0], 'options'> & { options: SvarOption[] }>;
 
 function toSvarOptions(entries: MenuEntry[]): SvarOption[] {
-  const withChecks = entries.some((e) => !isSeparator(e) && e.checked !== undefined);
+  const withChecks = entries.some((e) => isItem(e) && e.checked !== undefined);
   return entries.map((entry, index) => {
     if (isSeparator(entry)) return { id: `separator-${index}`, comp: 'separator' };
+    if (isLabel(entry)) {
+      return { id: `label-${index}`, text: entry.label, subtext: entry.hint, css: 'app-menu-option--label', disabled: true };
+    }
     const icon = withChecks ? (entry.checked ? 'wxi-check' : 'wxi-empty') : wxiClass(entry.icon);
     return {
       id: entry.id,
@@ -93,18 +111,24 @@ function useMenuA11y(options: {
         return;
       }
       const items = Array.from(menu.querySelectorAll<HTMLElement>(':scope > .wx-option'));
-      const realEntries = entries.filter((e): e is MenuItem => !isSeparator(e));
+      const optionEntries = entries.filter((e): e is MenuItem | MenuLabel => !isSeparator(e));
       setAttrs(menu, { role: 'menu', id: menuId, 'aria-labelledby': labelledBy, 'aria-label': label });
       items.forEach((item, index) => {
-        const entry = realEntries[index];
+        const entry = optionEntries[index];
+        if (!entry || isLabel(entry)) {
+          setAttrs(item, { role: 'presentation', tabindex: null });
+          return;
+        }
         setAttrs(item, {
-          role: entry?.checked !== undefined ? 'menuitemradio' : 'menuitem',
-          'aria-checked': entry?.checked !== undefined ? String(entry.checked) : null,
-          'aria-disabled': entry?.disabled ? 'true' : null,
+          role: entry.checked !== undefined ? 'menuitemradio' : 'menuitem',
+          'aria-checked': entry.checked !== undefined ? String(entry.checked) : null,
+          'aria-disabled': entry.disabled ? 'true' : null,
           tabindex: '-1',
         });
       });
-      const enabled = items.filter((item) => item.getAttribute('aria-disabled') !== 'true');
+      const enabled = items.filter(
+        (item) => item.getAttribute('role') !== 'presentation' && item.getAttribute('aria-disabled') !== 'true',
+      );
       enabled[0]?.focus();
 
       const onKeyDown = (event: KeyboardEvent) => {
