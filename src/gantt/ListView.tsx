@@ -28,12 +28,12 @@ import { selectMembersById, useProject } from '@/store/project';
 import { Avatar, LocaleTexts, ProgressBar, useThemePreference } from '@/ui';
 import { projectView } from './bridge';
 import { durationDays, formatCellDate, formatDurationDays, formatLongDate } from './columns';
-import { useCompactLayout } from './GanttView';
 import { isFromCore } from './handlers/context';
 import { GANTT_LOCALE_ES } from './locale-es';
 import { FROM_CORE, fromListCell, fromSvarDate, toSvarDate } from './mapping';
 import { GanttStoreContext, type ProjectStore, useMember } from './storeContext';
 import { useDeleteTask, useTaskMenu } from './taskMenu';
+import { useCompact } from './useCompact';
 import type { GanttTaskView } from './types';
 
 export interface ListViewProps {
@@ -272,7 +272,8 @@ function ListSurface({
 }: ListViewProps & { store: ProjectStore }) {
   const state = store((s) => s.state);
   const members = store(selectMembersById);
-  const compact = useCompactLayout();
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const compact = useCompact(surfaceRef);
   const [api, setApi] = useState<GridApi | null>(null);
   const closed = useRef(new Set<string>());
 
@@ -326,7 +327,7 @@ function ListSurface({
         const editor = api.getState().editor as { id: unknown; column: unknown } | null | undefined;
         const column = idOf(editor?.column);
         if (!editor || !PICK_COLUMNS.has(column)) return;
-        void api.exec('update-cell', { id: editor.id, column, value: ev.value });
+        void api.exec('update-cell', { id: idOf(editor.id), column, value: ev.value as Date | string });
         void api.exec('close-editor', { ignore: true });
       },
       { tag },
@@ -416,7 +417,7 @@ function ListSurface({
   const columnStyle = useCallback((column: { id?: unknown }) => `list-col list-col--${String(column.id)}`, []);
 
   return (
-    <div className="list-surface" onContextMenu={handleContextMenu}>
+    <div ref={surfaceRef} className="list-surface" onContextMenu={handleContextMenu}>
       <Grid
         data={data}
         columns={columns}

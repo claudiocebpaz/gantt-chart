@@ -14,6 +14,13 @@ export function useGanttStore(): ProjectStore {
   return useContext(GanttStoreContext);
 }
 
+/** La tarea seleccionada en el Gantt (o `null`), para que el template dibuje la selección. */
+export const GanttSelectionContext = createContext<string | null>(null);
+
+export function useIsSelected(id: string): boolean {
+  return useContext(GanttSelectionContext) === id;
+}
+
 /** Un miembro del proyecto por id (o `null`). */
 export function useMember(id: string | null): UserSummary | null {
   const members = useGanttStore()(selectMembersById);

@@ -10,7 +10,7 @@
 import { type DateOnly, toDisplayEnd } from '@core/domain';
 import { Avatar, formatDateRange } from '@/ui';
 import { durationDays } from '../columns';
-import { useMember } from '../storeContext';
+import { useIsSelected, useMember } from '../storeContext';
 import type { GanttBarProps, GanttTaskView } from '../types';
 
 /** Ancho mínimo de una barra para escribir adentro (spec §7.2). */
@@ -69,11 +69,12 @@ export function describeBar(task: GanttTaskView, assignee: string | null, today?
 
 export function TaskBar({ task, width }: GanttBarProps) {
   const member = useMember(task.assignee);
+  const selected = useIsSelected(task.id) ? ' gantt-bar--selected' : '';
   const title = describeBar(task, member?.name ?? null);
 
   if (task.type === 'milestone') {
     return (
-      <div className="gantt-bar gantt-bar--milestone" title={title}>
+      <div className={`gantt-bar gantt-bar--milestone${selected}`} title={title}>
         <span className="gantt-bar__diamond" />
         <span className="gantt-bar__outside">
           <span className="gantt-bar__name">{task.text}</span>
@@ -84,7 +85,7 @@ export function TaskBar({ task, width }: GanttBarProps) {
 
   if (task.type === 'summary') {
     return (
-      <div className="gantt-bar gantt-bar--summary" title={title}>
+      <div className={`gantt-bar gantt-bar--summary${selected}`} title={title}>
         <span className="gantt-bar__bracket">
           <span className="gantt-bar__progress" style={{ width: `${task.progress}%` }} />
         </span>
@@ -102,7 +103,7 @@ export function TaskBar({ task, width }: GanttBarProps) {
     </span>
   ) : null;
   return (
-    <div className={`gantt-bar gantt-bar--task${inside ? '' : ' gantt-bar--label-out'}`} title={title}>
+    <div className={`gantt-bar gantt-bar--task${inside ? '' : ' gantt-bar--label-out'}${selected}`} title={title}>
       <span className="gantt-bar__body">
         <span className="gantt-bar__progress" style={{ width: `${task.progress}%` }} />
         {inside ? (

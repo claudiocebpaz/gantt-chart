@@ -24,7 +24,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { addCalendarDays, type DateOnly } from '@core/domain';
 import { pushNotification } from '@/store/notifications';
@@ -46,8 +45,9 @@ import {
 import { registerHandlers } from './handlers';
 import { GANTT_LOCALE_ES } from './locale-es';
 import { fromSvarId, todayDateOnly } from './mapping';
-import { GanttStoreContext, type ProjectStore } from './storeContext';
+import { GanttSelectionContext, GanttStoreContext, type ProjectStore } from './storeContext';
 import { useTaskMenu } from './taskMenu';
+import { useCompact } from './useCompact';
 import { TaskBar } from './templates/TaskBar';
 import type {
   GanttBarProps,
@@ -61,20 +61,6 @@ import { highlightDay as defaultHighlightDay, pixelsPerDay } from './zoom';
 
 export type { ProjectStore } from './storeContext';
 export { useGanttStore } from './storeContext';
-
-/** Ancho a partir del cual la grilla muestra todas sus columnas (docs/ui-ux.md §7.1). */
-const COMPACT_QUERY = '(max-width: 767px)';
-
-function subscribeCompact(onChange: () => void): () => void {
-  const query = window.matchMedia(COMPACT_QUERY);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-/** ¿Pantalla angosta? (< 768 px) */
-export function useCompactLayout(): boolean {
-  return useSyncExternalStore(subscribeCompact, () => window.matchMedia(COMPACT_QUERY).matches, () => false);
-}
 
 export interface GanttViewProps {
   zoom: GanttZoom;
@@ -156,7 +142,7 @@ function GanttSurface({
   const [snapshot, setSnapshot] = useState(() => buildSnapshot(store.getState().state));
   const [api, setApi] = useState<IApi | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const compact = useCompactLayout();
+  const compact = useCompact(surfaceRef);
   const columns = columnsProp ?? (compact ? GANTT_COLUMNS_COMPACT : DEFAULT_COLUMNS);
   const gridWidth = compact ? GANTT_GRID_WIDTH_COMPACT : GANTT_GRID_WIDTH;
 
@@ -194,6 +180,16 @@ function GanttSurface({
       }),
     [store, bridge],
   );
+
+  // La selección de SVAR (para que el template dibuje la barra seleccionada: SVAR no le pone clase a la barra).
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    const reactive = api?.getReactiveState().selected;
+    if (!reactive) return;
+    return reactive.subscribe((ids) => {
+      setSelected(ids?.length === 1 && ids[0] !== undefined ? fromSvarId(ids[0]) : null);
+    });
+  }, [api]);
 
   // Handlers sobre la api de SVAR.
   useEffect(() => {
@@ -282,7 +278,9 @@ function GanttSurface({
 
   return (
     <div ref={surfaceRef} className="gantt-surface" onContextMenu={handleContextMenu}>
-      <Gantt {...config} />
+      <GanttSelectionContext value={selected}>
+        <Gantt {...config} />
+      </GanttSelectionContext>
       {onContextMenu ? null : taskMenu.menu}
     </div>
   );

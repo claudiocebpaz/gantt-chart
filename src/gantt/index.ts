@@ -2,7 +2,7 @@
  * Adapter de SVAR Gantt y Grid (AGENTS §8). Es lo único que las pantallas usan del Gantt y la Lista: ningún tipo de
  * SVAR sale de acá. Contrato en src/gantt/README.md.
  */
-export { GanttView, useCompactLayout, useGanttStore } from './GanttView';
+export { GanttView, useGanttStore } from './GanttView';
 export type { GanttViewProps, ProjectStore } from './GanttView';
 export { ListView } from './ListView';
 export type { ListViewProps } from './ListView';
