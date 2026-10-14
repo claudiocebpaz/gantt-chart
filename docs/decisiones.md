@@ -91,7 +91,7 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - Si `PB_ENCRYPTION_KEY` está vacía, avisa y arranca sin cifrar.
   - Si no tiene 32 caracteres, corta con error.
   - `superuser upsert` recibe también `--migrationsDir` y `--hooksDir`, porque carga el jsvm: el hook de settings va a correr también en el CLI, así que tiene que ser idempotente.
-- **Valores por defecto en `.env.example`.** Rate limits: API 300 cada 10 s, auth 10 cada 60 s, reset 3 cada 300 s. `BATCH_MAX_REQUESTS=200`, `BATCH_TIMEOUT=10`.
+- **Valores por defecto en `.env.example`.** Rate limits: API 300 cada 10 s, auth 10 cada 60 s, reset 3 cada 300 s (después subido a 10 cada 300 s; ver Fase 4). `BATCH_MAX_REQUESTS=200`, `BATCH_TIMEOUT=10`.
 - **`@testing-library/dom` no se declara.** Lo instala pnpm como peer de `@testing-library/react` (fijado en el lockfile), y RTL re-exporta toda su API, así que no hace falta importarlo directo.
 - **`productTrial: true` de react-gantt 2.8.1.** Es solo un dato del `package.json`: el bundle no tiene código de trial y la licencia es MIT. Igual, no se usa nada que la documentación marque como PRO.
 - **Copias duplicadas de librerías internas de SVAR.**
