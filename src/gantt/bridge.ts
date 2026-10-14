@@ -68,6 +68,26 @@ export function domainNeighbours(view: ProjectView, id: string): { prev: Task | 
   return { prev: siblings[index - 1] ?? null, next: siblings[index + 1] ?? null };
 }
 
+const linksByTaskCache = new WeakMap<ProjectState['links'], ReadonlyMap<string, readonly string[]>>();
+
+/** Ids de los links (también borrados) que tocan cada tarea, como origen o destino. */
+function linksByTask(state: ProjectState): ReadonlyMap<string, readonly string[]> {
+  const cached = linksByTaskCache.get(state.links);
+  if (cached) return cached;
+  const index = new Map<string, string[]>();
+  const add = (task: string, link: string) => {
+    const list = index.get(task);
+    if (list) list.push(link);
+    else index.set(task, [link]);
+  };
+  for (const link of state.links.values()) {
+    add(link.source, link.id);
+    add(link.target, link.id);
+  }
+  linksByTaskCache.set(state.links, index);
+  return index;
+}
+
 /** Links activos cuyas dos tareas están visibles. */
 function activeLinks(state: ProjectState, view: ProjectView): Link[] {
   const out: Link[] = [];
@@ -229,8 +249,11 @@ export class GanttBridge {
     for (const task of view.order) if (dirty.has(task.id) && !this.svarTask(task.id)) this.applyTask(task, view);
     this.pruneMirror();
 
-    // 4. Links, con las dos tareas ya en su lugar.
+    // 4. Links, con las dos tareas ya en su lugar. También los que tocan una tarea que cambió: un link cuyo evento
+    //    llegó antes que el de su tarea no se pudo dibujar, y se dibuja cuando la tarea aparece.
     const links = new Set(ids.links ?? []);
+    const touching = linksByTask(state);
+    for (const id of dirty) for (const linkId of touching.get(id) ?? []) links.add(linkId);
     for (const id of links) this.applyLink(id, state, view);
   }
 
