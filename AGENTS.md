@@ -330,3 +330,33 @@ Si el MCP de Context7 o el de SVAR no responden en una sesión, avisar al humano
 - [ ] Si es una extensión: entrada en EXTENSIONS.md con criterio de retiro.
 - [ ] Toda API externa usada se verificó con Context7, el MCP o la skill de SVAR contra la versión instalada.
 - [ ] `make test` pasa completo dentro de Docker.
+
+## 16. Orquestación con subagentes
+
+Cuando un agente trabaja como orquestador y delega en subagentes, sigue estas reglas.
+
+### 16.1 Modelo según el tipo de trabajo
+
+| Tipo de trabajo | Modelo | Ejemplos |
+|---|---|---|
+| Diseño y lógica crítica: definir contratos, resolver ambigüedad, código donde un error es caro y difícil de detectar | El más capaz (hoy **Opus**) | dominio de `/core`, sync engine, API rules y concurrencia, handlers del adapter SVAR, QA final |
+| Trabajo manual: implementar sobre un contrato ya definido, configurar, escribir tests a partir de una especificación, documentar | Intermedio (hoy **Sonnet**) | scaffolding, Docker, Makefile, CI, seed, wrappers de `/src/ui`, rutas, pantallas, template de barra, grilla, strings de locale, e2e, README, SVAR_SURFACE.md y EXTENSIONS.md |
+| Investigar o ubicar algo sin escribir | Agente de exploración, solo lectura | verificar APIs y versiones, buscar en el repo |
+
+- No se usa un modelo más chico que Sonnet para escribir código o documentación del repo.
+- **Ante la duda, Sonnet.** Si un subagente Sonnet encuentra una decisión de diseño no cubierta por el contrato, no la resuelve: se detiene y se la devuelve al orquestador.
+- **Una fase que mezcla los dos tipos se parte.** Opus hace el contrato y la parte crítica; Sonnet implementa el resto sobre ese contrato.
+  - Cuando un test verifica algo crítico (por ejemplo la matriz de permisos), conviene que lo escriba un subagente distinto del que escribió el código, y a partir de la especificación, no del código.
+
+### 16.2 Cómo se delega
+
+- **Prompt autocontenido**, con:
+  - qué leer: AGENTS.md y la sección del plan;
+  - qué directorios le pertenecen;
+  - el criterio de terminado;
+  - el formato de salida: hecho / decisiones / desvíos / verificación / riesgos.
+- **Pasar lo ya verificado** (versiones, APIs, gotchas), así el subagente no re-investiga. Igual confirma con Context7, la skill de SVAR o los tipos instalados cada API que use.
+- **Directorios disjuntos.** Los archivos compartidos los edita solo el orquestador: `AGENTS.md`, `docs/decisiones.md`, `package.json` y el lockfile. Las dependencias se instalan antes de paralelizar.
+- **Trabajo en paralelo en git worktrees aislados.** El orquestador mergea, verifica con `make` y commitea. Un subagente no commitea en `main`.
+- **Las paradas de §13 aplican igual a los subagentes:** hook, parche, algo PRO, dependencia nueva, contradicción. Devuelven el control en vez de improvisar.
+- **La QA final la hace siempre un subagente que no escribió el código.**

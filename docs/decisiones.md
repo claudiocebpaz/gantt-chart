@@ -23,7 +23,12 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - El dominio, PocketBase y SVAR guardan `end` **exclusivo**, que es la convención de SVAR.
   - La UI la muestra **inclusiva**: una tarea de 1 día se ve como "2–2 mar".
   - La conversión vive en `calendar.ts`.
-- **Modelos de subagentes.** Opus 5.5 para dominio, sync, permisos, Docker y QA; Sonnet 5.5 para UI y wrappers; Haiku 5.5 para lo mecánico.
+- **Modelos de subagentes.** El criterio de origen era: Opus para dominio, sync, permisos, Docker y QA; Sonnet para UI; Haiku para lo mecánico. El humano lo ajustó el mismo día (AGENTS §16):
+  - Opus solo para diseño y lógica crítica: dominio, sync, rules y concurrencia, handlers SVAR y QA.
+  - Todo lo manual con Sonnet, incluidos Docker y la infraestructura.
+  - Sin Haiku.
+  - Las fases mixtas se parten: 2a/2b y 5a/5b.
+  - La matriz de permisos la escribe un subagente distinto del que escribió las rules, a partir de la especificación.
 - **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow.
 
 ### Tomadas durante la planificación

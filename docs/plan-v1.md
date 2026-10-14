@@ -16,7 +16,7 @@ orquestador con subagentes.
 | Íconos SVAR (wxi) | Se vendorea **solo el asset** (css + woff/woff2, MIT) del repo `svar-widgets/wxi-font`, fijado por commit, en `src/ui/assets/wxi/`, con `fonts={false}`. Queda en EXTENSIONS.md con criterio de retiro: cuando SVAR lo publique en npm | AGENTS §8.1, §12 |
 | Dependencias extra | Aprobadas: `@fontsource-variable/inter`, tooling de test, tooling de lint/tipos, router-plugin + zod, menu/toolbar/core-locales | AGENTS §4 |
 | Fecha fin | Dominio, PB y SVAR guardan `end` **exclusivo**. La UI lo muestra **inclusivo** (tarea de 1 día: "2–2 mar") | `core/README.md` |
-| Modelos | Opus 5.5 para lo crítico, Sonnet 5.5 para UI y wrappers, Haiku 5.5 para lo mecánico | — |
+| Modelos | Opus 5.5 solo para diseño y lógica crítica (dominio, sync, rules/concurrencia, handlers SVAR, QA). **Todo lo manual, con Sonnet 5.5.** Sin Haiku. Las fases mixtas se parten (2a/2b, 5a/5b) | AGENTS §16 |
 | Git | Solo git local, commit por fase. "CI verde" = `make lint typecheck test` local, idéntico al workflow | docs/decisiones.md |
 
 Decisiones mías, que también van a `docs/decisiones.md`:
@@ -106,7 +106,8 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
 
 ## Fases
 
-### Fase 0 — Fundaciones (secuencial) · 1 subagente Opus
+### Fase 0 — Fundaciones (secuencial) · Sonnet
+Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus antes de este criterio y se deja terminar, porque reiniciarla cuesta más.
 - **Scaffold:** Vite + React + TS estricto. Tipos que pide TS 6: `vite/client` en el tsconfig de la app, `node` en el de configs. Alias con `paths` + `resolve.tsconfigPaths`.
 - **Estructura:** la de AGENTS §7, con `.gitkeep` donde haga falta.
 - **Dependencias:** se instalan **todas** acá (versiones exactas, `packageManager: pnpm@10.34.6`), para que las fases paralelas no toquen `package.json` ni el lockfile.
@@ -160,22 +161,30 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
 - Más `core/README.md` con la convención de fechas y ejemplos.
 - **Terminado:** verde y cobertura ≥ 90%.
 
-**Fase 2 — Backend · Opus.** Escribe `pb_migrations/*`, `pb_hooks/settings_from_env.pb.js`, `scripts/seed.ts` (Node con type stripping, idempotente), `tests/integration/*` y `docs/permisos.md`.
-- **Seed:** 1 admin, 2 members, un proyecto con ~12 tareas, 2 fases, 1 milestone y dependencias encadenadas.
+**Fase 2 — Backend.** Se parte en dos, en el mismo worktree y en secuencia.
+
+**2a · Opus (lo crítico).** Escribe `pb_migrations/*` y `pb_hooks/settings_from_env.pb.js`, y extiende el helper de `tests/integration/helpers`.
 - **Migraciones:** settings (appName, appURL, SMTP, batch on, rate limits con reglas propias para `*:auth` y `*:requestPasswordReset`, backups con cron y retención), users, projects, tasks, links, changesets.
-- **Helper** que lanza un PB efímero por suite: tmpfs, puerto libre, migraciones, superuser y seed.
-- **Tests:**
-  - Matriz de permisos completa, table-driven: 4 actores × 5 colecciones × 5 operaciones.
+- **Helper** que lanza un PB efímero por suite: tmpfs, puerto libre, migraciones, superuser, y fixtures de actores (admin, member, no member).
+- **Tests críticos:**
   - Concurrencia: dos escrituras con la misma versión, más N batches **concurrentes** donde exactamente uno pasa.
   - Atomicidad del batch y changesets append-only.
-  - Que un member no pueda cambiar `role` ni `disabled`, y que un usuario deshabilitado quede bloqueado.
+  - Que un member no pueda cambiar `role` ni `disabled`.
+- Si la concurrencia falla por la carrera entre rule y write, **me detengo y te aviso** antes del hook de versión preaprobado.
+
+**2b · Sonnet (lo manual).** Trabaja a partir de los **contratos del plan, no del código de las rules**, así la matriz sirve como verificación independiente.
+- Escribe `scripts/seed.ts` (Node con type stripping, idempotente): 1 admin, 2 members, un proyecto con ~12 tareas, 2 fases, 1 milestone y dependencias encadenadas. Completa los targets `make seed` y `make backup-now`.
+- **Tests:**
+  - Matriz de permisos completa, table-driven: 4 actores × 5 colecciones × 5 operaciones.
+  - Usuario deshabilitado bloqueado.
   - Rate limit de login.
   - Settings aplicados por la migración, y re-aplicados por el hook al reiniciar con otro env.
   - Reset de contraseña leyendo el mail de Mailpit (buscado por destinatario único).
-  - Backup por API.
-- Si la concurrencia falla por la carrera entre rule y write, **me detengo y te aviso** antes del hook de versión preaprobado.
+  - Backup por API y thumbs de avatar.
+- Más `docs/permisos.md`.
+- Si la matriz difiere de las rules, lo reporta y la corrección la hace 2a.
 
-**Fase 3 — UI base · Sonnet** (más Haiku para los strings en español). Escribe `src/ui/*`, `tests/ui/*`, `src/layout/*`, `src/routes/*` (file-based, `routeTree.gen.ts` commiteado), `src/pb/client.ts` y `src/pb/auth.ts`, `src/store/session`, `src/features/{auth,profile}`.
+**Fase 3 — UI base · Sonnet.** Escribe `src/ui/*`, `tests/ui/*`, `src/layout/*`, `src/routes/*` (file-based, `routeTree.gen.ts` commiteado), `src/pb/client.ts` y `src/pb/auth.ts`, `src/store/session`, `src/features/{auth,profile}`.
 - **Wrappers** según el mapeo verificado:
   - Text/TextArea/Counter/DatePicker/Select/Combo/Checkbox/Tabs/Modal/SideArea/Avatar.
   - `Globals` para Notify y ConfirmAction.
@@ -207,9 +216,20 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
   - Transport fake: commit OK, conflicto, evento remoto y eco ignorado.
   - Integración de `PbTransport` contra PB efímero.
 
-**Fase 5 — Adapter del Gantt · Opus** (Haiku para el locale es de gantt/grid).
-- **Archivos:** `src/gantt/{mapping.ts, GanttView, ListView, handlers/*, registerHandlers, templates/TaskBar, locale-es, overrides.css}`.
-- **Handlers** según AGENTS §8.3:
+**Fase 5 — Adapter del Gantt.** Se parte en dos, en secuencia.
+
+**5a · Opus (lo crítico):** `src/gantt/{mapping.ts, GanttView, handlers/*, registerHandlers}` y sus tests de contrato.
+
+**5b · Sonnet (lo manual), sobre el contrato de 5a:**
+- `ListView` (Grid en árbol + edición inline).
+- `templates/TaskBar`.
+- `locale-es` de gantt y grid.
+- Escalas de zoom.
+- Toolbar y menú contextual con `/src/ui`.
+- `overrides.css`.
+- Completar `SVAR_SURFACE.md` y `EXTENSIONS.md`.
+
+- **Handlers** (5a) según AGENTS §8.3:
   - `update-task` (drag/resize con `diff` en días: `lengthUnit` "day" fijo) → propagate.
   - `add-link` → ciclos.
   - `delete-task` / `delete-link` → borrado lógico.
@@ -229,7 +249,7 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
 - **(b)** Proyecto (header, toggle Gantt/Lista, zoom, toolbar nueva tarea/fase/milestone) y TaskDrawer (nombre, tipo, fechas inclusivas, responsable, avance, fase padre, predecesoras).
 - **(c)** Historial (HistoryTimeline, revertir, ConfirmAction si hay conflictos, filtro `user`) y Mis tareas (agrupadas por proyecto, filtros status/project, click → proyecto con la tarea seleccionada).
 
-**Fase 7 — E2E y docs.** Sonnet para e2e y Haiku para el borrador de docs (lo reviso yo).
+**Fase 7 — E2E y docs · Sonnet ×2 en paralelo.** Uno hace e2e y restore de backup, el otro README y docs. Las docs las reviso yo.
 - **E2E** con Playwright contra la imagen de prod (compose.test):
   - login → mover una tarea con dependencias → verificar la cascada → revertir desde el historial → fechas originales;
   - realtime con dos contextos;
@@ -253,7 +273,14 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
   - Sin dependencias nuevas.
   - Sin nada PRO.
   - Si algo no se puede expresar, me lo devuelven en vez de improvisar.
-- **Paralelismo:** las fases 1, 2 y 3 juntas y las 3 pantallas de la 6 juntas, con `isolation: worktree`. El resto es secuencial.
+- **Paralelismo:** las fases 1, 2 y 3 juntas, las 3 pantallas de la 6 juntas y los 2 subagentes de la 7 juntos, con `isolation: worktree`. El resto es secuencial.
+- **Modelos (AGENTS §16):**
+
+  | Opus | Sonnet |
+  |---|---|
+  | 1 dominio · 2a rules/concurrencia/hook · 4 sync · 5a handlers · QA | 0 fundaciones · 2b seed/matriz/tests de infraestructura · 3 UI base · 5b grilla/template/locale/registros · 6 pantallas · 7 e2e y docs |
+
+  Los prompts llevan los hallazgos ya verificados (PocketBase 0.40.5, SVAR 2.8.1, tooling), para no re-investigar.
 - **Paradas obligatorias:** rule inexpresable, otro hook, parche a SVAR, algo PRO, dependencia nueva, o contradicción con AGENTS.
 
 ## Riesgos y cómo se cubren
