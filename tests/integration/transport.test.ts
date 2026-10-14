@@ -191,10 +191,14 @@ describe('PbTransport', () => {
         ok: false,
         error: { code: 'version-conflict', status: 404, index: staleIndex, message: expect.any(String) as string },
       });
-      // Atómico: ni A ni el changeset se escribieron.
+      // Atómico: ni el changeset ni ninguna de las otras escrituras quedaron guardadas (la vieja
+      // tiene la versión que escribió el admin).
       await expectStatus(fx.superuser.collection('changesets').getOne(memberBatch.changeset.id), 404);
-      const a = await fx.superuser.collection('tasks').getOne<TaskRecord>(fx.tasks.a.id);
-      expect(a.version).toBe(memberSnapshot.tasks.find((t) => t.id === fx.tasks.a.id)?.version);
+      for (const w of memberBatch.writes) {
+        if (w.op !== 'update') continue;
+        const record = await fx.superuser.collection('tasks').getOne<TaskRecord>(w.id);
+        expect(record.version).toBe(w.id === stale.id ? stale.version : w.version - 1);
+      }
 
       // fetch trae lo del admin.
       const [fresh] = await member.fetch('task', [stale.id]);
@@ -270,8 +274,14 @@ describe('PbTransport', () => {
       expect(await member.getChangeset('noexiste000000a')).toBeNull();
       expect(await new PbTransport(fx.nonMember.client).getChangeset(fx.changeset.id)).toBeNull();
 
+      // Al menos un changeset del admin, para el filtro.
+      const snapshot = await admin.loadProject(fx.project.id);
+      const own = batchFor(stateOf(snapshot), { type: 'update-task', id: fx.tasks.milestone.id, fields: { progress: 5 } }, domainCtx(adminId()));
+      expect((await admin.commit(own)).ok).toBe(true);
+
       const all = await member.loadChangesets(fx.project.id);
-      expect(all.items.length).toBeGreaterThan(2);
+      expect(all.items.length).toBeGreaterThan(1);
+      expect(all.items[0]?.id).toBe(own.changeset.id);
       expect(all.items.at(-1)?.id).toBe(fx.changeset.id); // del más nuevo al más viejo
       const byAdmin = await member.loadChangesets(fx.project.id, { user: adminId() });
       expect(byAdmin.items.length).toBeGreaterThan(0);
