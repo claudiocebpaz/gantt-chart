@@ -330,3 +330,9 @@ El detalle de UX está en `docs/ui-ux.md` §6.6 y §6.6.1.
 - **Abrir y cerrar el proyecto** van en la pantalla (`open` al montar, `close` al desmontar). Volver del Historial lo re-abre.
 - **Pendiente:** el indicador "Sin conexión" del realtime y el resaltado de la fila cambiada por otro necesitan el estado de la suscripción en el store (`docs/ui-ux.md` §11).
 - **`tests/ui/app.test.tsx`** desmonta antes de restaurar los stores y usa los stores de datos reales sobre dependencias en memoria. Un `afterEach` verifica que ninguna pantalla haya llamado a `/api/`.
+
+## 2026-10-14 — Correcciones de la QA final (revertir, fases, calendario, CSS)
+
+- **Conflictos colaterales al revertir.** `detectConflicts` suma las entidades activas que no están en el changeset y que revertir borraría por arrastre (hijas y links agregados después a una tarea cuya creación se revierte), con `collateral: true`. Salen de un dry-run de `revert`, así nunca divergen de lo que revert hace. El Historial las muestra entre lo que se pisa, como "se borraría".
+- **Redimensionar una fase con hijas se rechaza en /core por los dos bordes.** El pedido era hacerlo en el handler de `update-task`, pero eso ponía una regla de negocio en el adapter (AGENTS §8.3). /core interpreta `{ start: nuevo, end: el actual }` como redimensionar el inicio y lo rechaza con el mismo `invalid-dates` que el fin; el handler ya avisa y restaura la barra por el camino de siempre. En SVAR 2.8.1 MIT una `summary` no tiene bordes de resize (arrastrar el borde la mueve): la regla cubre cualquier otra vía que mande ese payload.
+- **Calendario del store.** `useProject` expone `calendar` y `previewRevert` devuelve el dry-run (`result`). Fuera de /core, la aritmética de fechas que tiene que coincidir con el dominio usa ese calendario (drawer: conservar y contar la duración). Quedan con días corridos fijos, a revisar en v2: `dragPatch` y `addTask` en `src/gantt`, y la columna de duración de la Lista.
