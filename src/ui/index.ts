@@ -6,6 +6,9 @@
 export { AppProviders, ThemeProvider, useThemePreference } from './ThemeProvider';
 export type { AppProvidersProps, ResolvedTheme, ThemePreference, ThemeProviderProps } from './ThemeProvider';
 
+export { LocaleTexts } from './LocaleTexts';
+export type { LocaleTextGroups, LocaleTextsProps } from './LocaleTexts';
+
 export { APP_NAME, AppLogo, useDocumentTitle } from './brand';
 export type { AppLogoProps } from './brand';
 
