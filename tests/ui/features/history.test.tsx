@@ -241,6 +241,32 @@ describe('Historial: revertir', () => {
     expect(within(dialog).getByRole('button', { name: 'Revertir igual' })).toBeTruthy();
   });
 
+  it('revertir la creación de una fase avisa que borraría las hijas y vínculos que otros le agregaron', async () => {
+    const scenario = new Scenario([]);
+    const phase = scenario.act(ANA, {
+      type: 'create-task',
+      task: { project: PROJECT, text: 'Diseño', type: 'summary', start: '2026-10-20', end: '2026-10-23' },
+    });
+    const phaseId = phase.changes[0]!.id;
+    // Misma fecha que la fase: la fase no cambia, así que el único rastro es la hija.
+    scenario.act(JUAN, {
+      type: 'create-task',
+      task: { project: PROJECT, text: 'Bocetos', start: '2026-10-20', end: '2026-10-23', parent: phaseId },
+    });
+    const next = scenario.act(JUAN, { type: 'create-task', task: { project: PROJECT, text: 'Desarrollo', start: '2026-10-23' } });
+    scenario.act(JUAN, { type: 'create-link', source: phaseId, target: next.changes[0]!.id });
+    setup = setupHistory(scenario.server());
+    renderApp(PATH);
+
+    const entry = await entryFor(/creó la fase «Diseño»/);
+    await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
+    const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
+    expect(within(dialog).getByText('Si revertís, vas a pisar estos cambios:')).toBeTruthy();
+    expect(dialog.textContent).toMatch(/«Bocetos»: se borraría \(Juan Gómez/);
+    expect(dialog.textContent).toMatch(/«Desarrollo» depende de «Diseño»: se borraría \(Juan Gómez/);
+    expect(within(dialog).getByRole('button', { name: 'Revertir igual' })).toBeTruthy();
+  });
+
   it('Cancelar no revierte nada', async () => {
     const { scenario } = baseScenario();
     setup = setupHistory(scenario.server());

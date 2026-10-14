@@ -264,6 +264,8 @@ function describeFields(entity: 'task' | 'link', fields: readonly AnyField[], cu
 /**
  * Los conflictos de revertir (`detectConflicts` de /core), listos para mostrar: por entidad, qué cambió después
  * del changeset que se revierte y, si está en el historial cargado, quién lo cambió por última vez y cuándo.
+ * Los colaterales (`collateral: true`: lo que revertir borra por arrastre sin estar en el cambio) van entre lo que
+ * se pisa, como "se borraría".
  *
  * `result` son las entidades como las deja `revert` de /core para ese changeset. Con eso se separa lo que revertir
  * va a pisar de lo que se conserva, sin repetir acá la regla de /core (revierte solo los campos que cambió el original).
@@ -298,6 +300,12 @@ export function describeConflicts(
         ? linkTitle(conflict.current ?? conflict.expected, taskName)
         : quoted(conflict.current?.text ?? conflict.expected.text);
     const current: TaskData | LinkData | null = conflict.current;
+    // Colateral: no estaba en el cambio, pero revertir la borra por arrastre (una hija o un vínculo agregados
+    // después a una tarea cuya creación se deshace). Se pierde entera.
+    if (conflict.collateral) {
+      summary.overwritten.push({ key, title, what: 'se borraría', by });
+      continue;
+    }
     if (current === null) {
       summary.kept.push({ key, title, what: 'ya no existe', by });
       continue;

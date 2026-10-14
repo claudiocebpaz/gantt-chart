@@ -133,13 +133,26 @@ if (error) notify.error(error.message); // "«C» ya depende de «A»: el víncu
 ### Historial: `revert`, `detectConflicts`, `buildChangeset`
 
 ```ts
-const conflicts = detectConflicts(changeset, state); // entidades cuyo estado actual ≠ su `after`
-// [{ entity: 'task', id: 'C', fields: ['start', 'end'], expected, current }]
+const conflicts = detectConflicts(changeset, state, ctx); // lo que revertir pisaría (ctx: solo usa `calendar`)
+// [{ entity: 'task', id: 'C', fields: ['start', 'end'], expected, current },
+//  { entity: 'link', id: 'L', fields: ['deleted'], expected: { …, deleted: true }, current, collateral: true }]
 if (conflicts.length === 0 || (await confirm(conflicts))) {
   const result = revert(changeset, state, ctx); // changeset nuevo, reverts = changeset.id
 }
 ```
 
+- `detectConflicts` reporta dos clases de conflicto:
+  - **Directos**: entidades del changeset cuyo estado actual ya no es su `after` (alguien las cambió
+    después). `fields` son los campos que difieren; vacío y `current: null` si la entidad ya no está.
+  - **Colaterales** (`collateral: true`): entidades activas que **no** están en el changeset y que
+    revertir borraría por arrastre. Ejemplo: U1 crea la fase X; U2 le agrega una hija y un link X→Y;
+    revertir la creación de X borra también la hija y el link. Siempre `fields: ['deleted']`,
+    `current` como está hoy y `expected` como la deja revertir (`deleted: true`). Salen de un dry-run
+    de `revert` (por eso el tercer parámetro opcional con el `calendar`; por defecto `calendarDays`),
+    así que coinciden con lo que `revert` hace. Si el dry-run falla, no hay colaterales: la UI muestra
+    el error de `revert`.
+  - El campo `collateral` es opcional: los conflictos directos no lo traen (forma compatible con la
+    anterior).
 - `revert` nunca modifica el original. Vuelve a los `before` **solo en los campos que el original
   cambió**; lo que otro usuario cambió después en otros campos se conserva.
 - Revertir una creación es un borrado lógico (con sus descendientes y links); revertir un borrado
