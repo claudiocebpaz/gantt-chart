@@ -300,3 +300,20 @@ Contrato en `src/gantt/README.md`. Las extensiones E-05 a E-11 están en `EXTENS
   - `make restore BACKUP=x.zip` pide confirmación y guarda el estado actual antes de reemplazarlo.
   - El restore por API funcionó en el host, pero es experimental en PocketBase 0.40.5: el procedimiento documentado es el manual.
   - La retención del cron solo poda los backups automáticos.
+
+## 2026-10-14 — Fase 5b (Gantt y Lista visual)
+
+El detalle está en `src/gantt/README.md`, en `docs/ui-ux.md` §6.7 y §7, y en las entradas E-12 a E-17 de `EXTENSIONS.md`.
+
+- **Zoom.**
+  - **Semana** lleva una fila de días: 18 px por día, arriba "12–18 oct" y abajo "L M M J V S D". SVAR aplica `highlightTime` solo a las escalas por día y `markers` está anulado en MIT, así que sin esa fila no había forma documentada de sombrear fines de semana ni de dibujar la línea de hoy en el zoom por defecto.
+  - **Mes** no tiene línea de hoy: se resalta el mes actual.
+- **La grilla del Gantt tiene 4 columnas** (Nombre, Responsable, Inicio y Fin inclusivo), como pide la spec §7.1. Con 6 se comía el timeline. Duración y Avance están en la Lista y en `GANTT_COLUMNS_FULL`.
+- **Las barras las dibuja nuestro template** (`TaskBar`): tarea de 24 px con avance y avatar, fase como corchete y hito como rombo.
+  - La caja de SVAR queda transparente y sigue recibiendo el mouse (E-13).
+  - La selección se lee de `getReactiveState().selected`, porque SVAR no marca la barra seleccionada (E-12).
+- **La grilla se compacta según el ancho del contenedor**, no según la ventana.
+- **Bug de react-grid 2.7.6.** Los editores `datepicker` y `richselect` llaman a `onApply` y a `onSave` en el mismo evento y la elección se descartaba sin guardar. Se resolvió con la acción pública `editor`, sin parches (E-16). Conviene reportarlo upstream.
+- **Test intermitente de fases anidadas.** SVAR descarta un arrastre que cae más allá del ancho del timeline, y ese ancho se mide con un `ResizeObserver` un cuadro después de montar. Los helpers de los tests ahora esperan dos cuadros (`layoutSettled`), sin cambiar ninguna aserción.
+- **Avance de una fase.** `/core` no lo deriva en v1: el Gantt, la Lista y el TaskDrawer muestran el valor guardado y no dejan editarlo. La regla de cálculo queda pendiente para cuando se defina.
+- **Locale.** Todas las claves de `gantt-locales` 2.8.1 y `grid-locales` 2.7.5 están en español, aplicadas con `LocaleTexts`, un `Locale` anidado en `/src/ui`. Un test compara las claves contra los `en.js` instalados.
