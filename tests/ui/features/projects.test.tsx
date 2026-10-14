@@ -254,7 +254,7 @@ describe('Proyectos: estados', () => {
       .mockResolvedValue([WEB]);
     setup({ api: { list } });
     expect(await screen.findByRole('heading', { name: 'No pudimos cargar los proyectos' })).toBeTruthy();
-    expect(screen.getByText(/No hay conexión con el servidor/)).toBeTruthy();
+    expect(screen.getByText(/No pudimos conectarnos con el servidor/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('link', { name: 'Lanzamiento web' })).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);

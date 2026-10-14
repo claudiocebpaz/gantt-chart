@@ -3,7 +3,7 @@ import type { ChangesetEntry } from '@core/sync';
 import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useHistory } from '@/store/history';
-import { selectMembersById, useProject } from '@/store/project';
+import { type ProjectErrorCode, selectMembersById, useProject } from '@/store/project';
 import { useSession } from '@/store/session';
 import {
   Alert,
@@ -75,6 +75,7 @@ export function HistoryScreen({ projectId, search, onSearchChange }: HistoryScre
   const openedId = useProject((s) => s.projectId);
   const projectStatus = useProject((s) => s.status);
   const projectError = useProject((s) => s.error);
+  const projectErrorCode = useProject((s) => s.errorCode);
   const project = useProject((s) => s.project);
   const members = useProject((s) => s.members);
   const membersById = useProject(selectMembersById);
@@ -248,20 +249,10 @@ export function HistoryScreen({ projectId, search, onSearchChange }: HistoryScre
   if (projectFailed) {
     return (
       <Page>
-        <EmptyState
-          headingLevel={1}
-          tone="danger"
-          icon="alert"
-          title="No pudimos abrir este proyecto"
-          description={projectError ?? 'Puede que no exista o que no seas miembro.'}
-          actions={
-            <>
-              <Link to="/projects" className="app-link-button app-link-button--primary">
-                Ir a proyectos
-              </Link>
-              <Button onClick={() => userId && void useProject.getState().open(projectId, userId)}>Reintentar</Button>
-            </>
-          }
+        <ProjectUnavailable
+          code={projectErrorCode}
+          message={projectError}
+          onRetry={() => userId && void useProject.getState().open(projectId, userId)}
         />
       </Page>
     );
@@ -367,6 +358,70 @@ export function HistoryScreen({ projectId, search, onSearchChange }: HistoryScre
         <RevertBlocked entry={dialog.entry} message={dialog.message} onClose={() => setDialog(null)} />
       ) : null}
     </Page>
+  );
+}
+
+/**
+ * El proyecto no se pudo abrir (docs/ui-ux.md §6.8), según la causa: no existe o no sos miembro (PocketBase no
+ * distingue los dos casos), sin conexión, o cualquier otro error.
+ */
+function ProjectUnavailable({
+  code,
+  message,
+  onRetry,
+}: {
+  code: ProjectErrorCode | null;
+  message: string | null;
+  onRetry: () => void;
+}) {
+  const toProjects = (primary: boolean) => (
+    <Link to="/projects" className={primary ? 'app-link-button app-link-button--primary' : 'app-link-button'}>
+      Ir a proyectos
+    </Link>
+  );
+  const retry = (primary: boolean) => (
+    <Button variant={primary ? 'primary' : 'secondary'} icon="refresh" onClick={onRetry}>
+      Reintentar
+    </Button>
+  );
+
+  if (code === 'not-found' || code === 'forbidden') {
+    return (
+      <EmptyState
+        headingLevel={1}
+        icon="alert"
+        title="Este proyecto no existe o no tenés acceso"
+        description="Si creés que deberías verlo, hablá con un administrador."
+        actions={toProjects(true)}
+      />
+    );
+  }
+  if (code === 'network') {
+    return (
+      <EmptyState
+        headingLevel={1}
+        tone="danger"
+        icon="alert"
+        title="Sin conexión"
+        description="No pudimos conectarnos con el servidor. Revisá tu conexión."
+        actions={retry(true)}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      headingLevel={1}
+      tone="danger"
+      icon="alert"
+      title="No pudimos abrir este proyecto"
+      description={message ?? 'Algo salió mal. Probá de nuevo en un rato.'}
+      actions={
+        <>
+          {toProjects(true)}
+          {retry(false)}
+        </>
+      }
+    />
   );
 }
 

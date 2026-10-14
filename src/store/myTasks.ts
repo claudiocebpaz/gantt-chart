@@ -75,18 +75,21 @@ export const useMyTasks = createMyTasksStore((userId, query) => listMyTasks(pb, 
 export interface MyTasksGroup {
   project: { id: string; name: string };
   tasks: Task[];
+  /** Nombre de la fase de cada tarea, por id de tarea. Solo las que están dentro de una fase. */
+  phases: ReadonlyMap<string, string>;
 }
 
 const groupsCache = new WeakMap<MyTask[], MyTasksGroup[]>();
 
-/** Tareas agrupadas por proyecto (proyectos por nombre; dentro, por inicio). */
+/** Tareas agrupadas por proyecto (proyectos por nombre; dentro, por inicio), con el nombre de su fase. */
 export function selectMyTasksByProject(s: Pick<MyTasksState, 'items'>): MyTasksGroup[] {
   const cached = groupsCache.get(s.items);
   if (cached) return cached;
-  const groups = new Map<string, MyTasksGroup>();
-  for (const { task, project } of s.items) {
-    const group = groups.get(project.id) ?? { project, tasks: [] };
+  const groups = new Map<string, { project: MyTasksGroup['project']; tasks: Task[]; phases: Map<string, string> }>();
+  for (const { task, project, phase } of s.items) {
+    const group = groups.get(project.id) ?? { project, tasks: [], phases: new Map<string, string>() };
     group.tasks.push(task);
+    if (phase) group.phases.set(task.id, phase.name);
     groups.set(project.id, group);
   }
   const result = [...groups.values()].sort((a, b) => a.project.name.localeCompare(b.project.name, 'es'));

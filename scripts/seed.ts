@@ -53,9 +53,14 @@ function mondayOf(ms: number): number {
   return ms - ((weekday + 6) % 7) * DAY_MS;
 }
 
+/** "YYYY-MM-DD": la fecha date-only del dominio. */
+function dateOnly(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
 /** "YYYY-MM-DD 00:00:00.000Z": el formato en que PocketBase guarda los campos date. */
 function pbDate(ms: number): string {
-  return `${new Date(ms).toISOString().slice(0, 10)} 00:00:00.000Z`;
+  return `${dateOnly(ms)} 00:00:00.000Z`;
 }
 
 /** Id de 15 caracteres [a-z0-9], como los que genera PocketBase (el cliente puede mandar el suyo). */
@@ -193,52 +198,57 @@ async function main(): Promise<void> {
 
   const base = mondayOf(todayUtc()) - 14 * DAY_MS; // arranca hace dos semanas: el Gantt se ve "vivo"
   const ids = new Map<string, string>(PLAN.map((t) => [t.key, newId()]));
-  const assigneeId = (a: TaskPlan['assignee']): string => {
-    if (a === null) return '';
+  const assigneeId = (a: TaskPlan['assignee']): string | null => {
+    if (a === null) return null;
     if (a === 'admin') return admin.id;
-    return members[a]?.id ?? '';
+    return members[a]?.id ?? null;
   };
 
+  // El changeset guarda los snapshots con el contrato del dominio (`TaskData` / `LinkData` de
+  // core/domain/types.ts): fechas date-only, relaciones vacías como `null` y **sin** `version`.
+  // Con el formato de PocketBase, `detectConflicts` marcaría conflictos falsos al revertirlo.
   const changes: unknown[] = [];
   const batch = pb.createBatch();
 
   PLAN.forEach((t, index) => {
-    const body = {
+    const start = base + t.start * DAY_MS;
+    const end = base + t.end * DAY_MS;
+    const after = {
       id: ids.get(t.key)!,
       project: project.id,
       text: t.text,
-      start: pbDate(base + t.start * DAY_MS),
-      end: pbDate(base + t.end * DAY_MS),
+      start: dateOnly(start),
+      end: dateOnly(end),
       progress: t.progress,
       type: t.type,
-      parent: t.parent ? ids.get(t.parent)! : '',
+      parent: t.parent ? ids.get(t.parent)! : null,
       assignee: assigneeId(t.assignee),
       sort: index,
-      version: 0,
       deleted: false,
     };
-    batch.collection('tasks').create(body);
-    changes.push({
-      entity: 'task',
-      id: body.id,
-      op: 'create',
-      before: null,
-      after: { ...body, start: body.start.slice(0, 10), end: body.end.slice(0, 10) },
+    // En PocketBase: fecha completa, `''` para una relación vacía y la versión inicial.
+    batch.collection('tasks').create({
+      ...after,
+      start: pbDate(start),
+      end: pbDate(end),
+      parent: after.parent ?? '',
+      assignee: after.assignee ?? '',
+      version: 0,
     });
+    changes.push({ entity: 'task', id: after.id, op: 'create', before: null, after });
   });
 
   for (const [source, target] of LINKS) {
-    const body = {
+    const after = {
       id: newId(),
       project: project.id,
       source: ids.get(source)!,
       target: ids.get(target)!,
       type: 'e2s',
-      version: 0,
       deleted: false,
     };
-    batch.collection('links').create(body);
-    changes.push({ entity: 'link', id: body.id, op: 'create', before: null, after: body });
+    batch.collection('links').create({ ...after, version: 0 });
+    changes.push({ entity: 'link', id: after.id, op: 'create', before: null, after });
   }
 
   batch.collection('changesets').create({

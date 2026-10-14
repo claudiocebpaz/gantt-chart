@@ -52,7 +52,7 @@ describe('create-task', () => {
       version: 0,
       deleted: false,
     });
-    expect(r.changeset).toMatchObject({ id: 'n2', summary: "Creó la tarea 'Nueva'", reverts: null });
+    expect(r.changeset).toMatchObject({ id: 'n2', summary: 'Creó la tarea «Nueva»', reverts: null });
     expect(r.changeset.changes).toEqual([
       { entity: 'task', id: 'n1', op: 'create', before: null, after: data(created ?? task('x', '', '')) },
     ]);
@@ -68,13 +68,13 @@ describe('create-task', () => {
       ),
     );
     expect(m.updated.tasks[0]).toMatchObject({ start: '2026-03-10', end: '2026-03-10', type: 'milestone' });
-    expect(m.changeset.summary).toBe("Creó el hito 'Entrega'");
+    expect(m.changeset.summary).toBe('Creó el hito «Entrega»');
 
     const f = expectOk(
       applyAction(s, { type: 'create-task', task: { project: 'p1', text: 'Fase 2', start: '2026-03-10', type: 'summary' } }, makeCtx()),
     );
     expect(f.updated.tasks[0]).toMatchObject({ start: '2026-03-10', end: '2026-03-11', type: 'summary' });
-    expect(f.changeset.summary).toBe("Creó la fase 'Fase 2'");
+    expect(f.changeset.summary).toBe('Creó la fase «Fase 2»');
   });
 
   it('dentro de una fase: extiende la fase y queda al final de sus hermanas', () => {
@@ -92,7 +92,7 @@ describe('create-task', () => {
     expect(updatedIds(r.updated).tasks).toEqual(['n1', 'S']);
     expect(r.updated.tasks[0]).toMatchObject({ parent: 'S', sort: 3, assignee: 'u2', progress: 10 });
     expect(datesOf(next(s, r), 'S')).toEqual(['2026-03-02', '2026-03-12']);
-    expect(r.changeset.summary).toBe("Creó la tarea 'QA' (afectó 1 tarea)");
+    expect(r.changeset.summary).toBe('Creó la tarea «QA» (afectó 1 tarea)');
   });
 
   it('dentro de una fase con predecesora: arranca después de la predecesora de la fase', () => {
@@ -161,18 +161,18 @@ describe('update-task', () => {
   });
 
   it.each([
-    [{ text: 'Diseño' }, "Renombró 'A' a 'Diseño'"],
-    [{ progress: 50 }, "Cambió el avance de 'A' a 50%"],
-    [{ assignee: 'u2' }, "Cambió el responsable de 'A'"],
-    [{ sort: 7 }, "Reordenó 'A'"],
-    [{ text: 'Otra', progress: 20 }, "Editó 'A'"],
-    [{ start: '2026-03-04' }, "Movió 'A' +2 días (afectó 1 tarea)"],
-    [{ start: '2026-03-01' }, "Movió 'A' -1 día"],
-    [{ end: '2026-03-03' }, "Cambió la duración de 'A' a 1 día"],
-    [{ start: '2026-03-01', end: '2026-03-03' }, "Cambió las fechas de 'A'"],
-    [{ type: 'milestone' }, "Convirtió 'A' en hito"],
-    [{ type: 'summary' }, "Convirtió 'A' en fase"],
-    [{ parent: 'S' }, "Movió 'A' a la fase 'S'"],
+    [{ text: 'Diseño' }, 'Renombró «A» a «Diseño»'],
+    [{ progress: 50 }, 'Cambió el avance de «A» a 50%'],
+    [{ assignee: 'u2' }, 'Cambió el responsable de «A»'],
+    [{ sort: 7 }, 'Reordenó «A»'],
+    [{ text: 'Otra', progress: 20 }, 'Editó «A»'],
+    [{ start: '2026-03-04' }, 'Movió «A» +2 días (afectó 1 tarea)'],
+    [{ start: '2026-03-01' }, 'Movió «A» -1 día'],
+    [{ end: '2026-03-03' }, 'Cambió la duración de «A» a 1 día'],
+    [{ start: '2026-03-01', end: '2026-03-03' }, 'Cambió las fechas de «A»'],
+    [{ type: 'milestone' }, 'Convirtió «A» en hito'],
+    [{ type: 'summary' }, 'Convirtió «A» en fase'],
+    [{ parent: 'S' }, 'Movió «A» a la fase «S»'],
   ] as const)('%j → %s', (fields, text) => {
     const r = expectOk(applyAction(base(), { type: 'update-task', id: 'A', fields }, makeCtx()));
     expect(r.changeset.summary).toBe(text);
@@ -181,7 +181,7 @@ describe('update-task', () => {
   it('quitar el responsable', () => {
     const s = state([task('A', '2026-03-02', '2026-03-03', { assignee: 'u2' })]);
     const r = expectOk(applyAction(s, { type: 'update-task', id: 'A', fields: { assignee: null } }, makeCtx()));
-    expect(r.changeset.summary).toBe("Quitó el responsable de 'A'");
+    expect(r.changeset.summary).toBe('Quitó el responsable de «A»');
     expect(r.updated.tasks[0]?.assignee).toBeNull();
   });
 
@@ -228,7 +228,7 @@ describe('update-task', () => {
       const s = base();
       const r = expectOk(applyAction(s, { type: 'update-task', id: 'M', fields: { type: 'task' } }, makeCtx()));
       expect(datesOf(next(s, r), 'M')).toEqual(['2026-03-09', '2026-03-10']);
-      expect(r.changeset.summary).toBe("Convirtió 'M' en tarea");
+      expect(r.changeset.summary).toBe('Convirtió «M» en tarea');
       const r2 = expectOk(applyAction(s, { type: 'update-task', id: 'M', fields: { type: 'task', end: '2026-03-12' } }, makeCtx()));
       expect(datesOf(next(s, r2), 'M')).toEqual(['2026-03-09', '2026-03-12']);
     });
@@ -237,7 +237,7 @@ describe('update-task', () => {
       const s = base();
       const r = expectOk(applyAction(s, { type: 'update-task', id: 'M', fields: { start: '2026-03-11', end: '2026-03-15' } }, makeCtx()));
       expect(datesOf(next(s, r), 'M')).toEqual(['2026-03-11', '2026-03-11']);
-      expect(r.changeset.summary).toBe("Movió 'M' +2 días");
+      expect(r.changeset.summary).toBe('Movió «M» +2 días');
     });
 
     it('una fase con tareas no puede dejar de ser fase; una vacía sí', () => {
@@ -298,10 +298,10 @@ describe('update-task', () => {
       expect(s2.tasks.get('X')).toMatchObject({ parent: 'S2', sort: 5 });
       expect(datesOf(s2, 'S1')).toEqual(['2026-03-05', '2026-03-09']);
       expect(datesOf(s2, 'S2')).toEqual(['2026-03-02', '2026-03-12']);
-      expect(r.changeset.summary).toBe("Movió 'X' a la fase 'S2' (afectó 2 tareas)");
+      expect(r.changeset.summary).toBe('Movió «X» a la fase «S2» (afectó 2 tareas)');
 
       const out = expectOk(applyAction(s, { type: 'update-task', id: 'X', fields: { parent: null } }, makeCtx()));
-      expect(out.changeset.summary).toBe("Sacó 'X' de 'S1' (afectó 1 tarea)");
+      expect(out.changeset.summary).toBe('Sacó «X» de «S1» (afectó 1 tarea)');
     });
 
     it('dentro de una subfase', () => {
@@ -342,7 +342,7 @@ describe('update-task', () => {
       );
       const r = expectOk(applyAction(s, { type: 'update-task', id: 'X', fields: { parent: 'S' } }, makeCtx()));
       expect(datesOf(next(s, r), 'X')).toEqual(['2026-03-07', '2026-03-09']);
-      expect(r.changeset.summary).toBe("Movió 'X' a la fase 'S'");
+      expect(r.changeset.summary).toBe('Movió «X» a la fase «S»');
     });
 
     it('se rechaza si formaría un ciclo de dependencias', () => {
@@ -389,7 +389,7 @@ describe('delete-task', () => {
       [link('C1', 'C2')],
     );
     const r = expectOk(applyAction(s, { type: 'delete-task', id: 'C2' }, makeCtx()));
-    expect(r.changeset.summary).toBe("Borró 'C2'");
+    expect(r.changeset.summary).toBe('Borró «C2»');
     expect(r.changeset.changes.map((c) => [c.id, c.op])).toEqual([
       ['C2', 'delete'],
       ['S', 'update'],
@@ -400,7 +400,7 @@ describe('delete-task', () => {
 
   it('una fase con una sola hija', () => {
     const s = state([summary('S', '2026-03-02', '2026-03-05'), task('C', '2026-03-02', '2026-03-05', { parent: 'S' })]);
-    expect(expectOk(applyAction(s, { type: 'delete-task', id: 'S' }, makeCtx())).changeset.summary).toBe("Borró 'S' y 1 tarea más");
+    expect(expectOk(applyAction(s, { type: 'delete-task', id: 'S' }, makeCtx())).changeset.summary).toBe('Borró «S» y 1 tarea más');
   });
 });
 
@@ -413,7 +413,7 @@ describe('create-link', () => {
     ]);
     expect(r.updated.tasks).toEqual([{ ...task('B', '2026-03-05', '2026-03-06') }]);
     expect(r.changeset.id).toBe('n2');
-    expect(r.changeset.summary).toBe("Vinculó 'A' → 'B' (afectó 1 tarea)");
+    expect(r.changeset.summary).toBe('Vinculó «A» → «B» (afectó 1 tarea)');
     expect(r.changeset.changes.map((c) => [c.entity, c.id, c.op])).toEqual([
       ['task', 'B', 'update'],
       ['link', 'n1', 'create'],
@@ -422,7 +422,7 @@ describe('create-link', () => {
 
   it('sin empuje', () => {
     const r = expectOk(applyAction(base(), { type: 'create-link', source: 'B', target: 'M', linkType: 'e2s' }, makeCtx()));
-    expect(r.changeset.summary).toBe("Vinculó 'B' → 'M'");
+    expect(r.changeset.summary).toBe('Vinculó «B» → «M»');
     expect(r.updated.tasks).toEqual([]);
   });
 
@@ -457,14 +457,14 @@ describe('create-link', () => {
 describe('delete-link', () => {
   it('borra lógicamente el link', () => {
     const r = expectOk(applyAction(base(), { type: 'delete-link', id: 'A>B' }, makeCtx()));
-    expect(r.changeset.summary).toBe("Desvinculó 'A' → 'B'");
+    expect(r.changeset.summary).toBe('Desvinculó «A» → «B»');
     expect(r.updated).toEqual({ tasks: [], links: [link('A', 'B', { deleted: true })] });
     expect(r.changeset.changes[0]).toMatchObject({ entity: 'link', op: 'delete', after: { deleted: true } });
   });
 
   it('si las tareas no están cargadas, el texto usa sus ids', () => {
     const r = expectOk(applyAction(state([], [link('A', 'B')]), { type: 'delete-link', id: 'A>B' }, makeCtx()));
-    expect(r.changeset.summary).toBe("Desvinculó 'A' → 'B'");
+    expect(r.changeset.summary).toBe('Desvinculó «A» → «B»');
   });
 
   it('rechaza links inexistentes o ya borrados', () => {

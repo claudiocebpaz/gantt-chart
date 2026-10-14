@@ -132,7 +132,7 @@ describe('wouldCreateCycle (más casos)', () => {
       [task('A', '2026-03-02', '2026-03-03', { text: 'Diseño' }), task('B', '2026-03-03', '2026-03-04', { text: 'Build' })],
       [link('A', 'B')],
     );
-    expect(wouldCreateCycle(s, 'B', 'A')?.message).toContain("'Diseño'");
+    expect(wouldCreateCycle(s, 'B', 'A')?.message).toContain('«Diseño»');
   });
 });
 

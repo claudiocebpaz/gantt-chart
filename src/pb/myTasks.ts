@@ -15,6 +15,14 @@ export interface MyTasksQuery {
 export interface MyTask {
   task: Task;
   project: { id: string; name: string };
+  /** Fase que la contiene (el padre directo), o `null` si está en la raíz o su fase está borrada. */
+  phase: { id: string; name: string } | null;
+}
+
+/** La fase expandida de una tarea, si sigue activa (una tarea con la fase borrada se muestra en la raíz). */
+function phaseOf(r: TaskRecord): MyTask['phase'] {
+  const parent = r.expand?.parent;
+  return r.parent && parent && !parent.deleted ? { id: parent.id, name: parent.text } : null;
 }
 
 const STATUS_FILTER: Record<MyTasksStatus, string> = {
@@ -24,9 +32,9 @@ const STATUS_FILTER: Record<MyTasksStatus, string> = {
 };
 
 /**
- * Tareas asignadas a `userId`, de cualquier tipo, ordenadas por inicio. Las API rules limitan el
- * resultado a los proyectos donde el usuario es miembro (o a todos, si es admin). Se excluyen las
- * de proyectos archivados.
+ * Tareas asignadas a `userId`, de cualquier tipo, ordenadas por inicio, con su proyecto y su fase.
+ * Las API rules limitan el resultado a los proyectos donde el usuario es miembro (o a todos, si es
+ * admin). Se excluyen las de proyectos archivados.
  */
 export async function listMyTasks(pb: PocketBase, userId: string, query: MyTasksQuery = {}): Promise<MyTask[]> {
   const status = query.status ?? 'open';
@@ -37,12 +45,14 @@ export async function listMyTasks(pb: PocketBase, userId: string, query: MyTasks
   const records = await pb.collection('tasks').getFullList<TaskRecord>({
     filter,
     sort: 'start,sort,id',
-    expand: 'project',
+    // La fase viene expandida para mostrar su nombre; la view rule de tasks es la misma (mismo proyecto).
+    expand: 'project,parent',
     batch: 500,
     requestKey: null,
   });
   return records.map((r) => ({
     task: toTask(r),
     project: { id: r.project, name: r.expand?.project?.name ?? '' },
+    phase: phaseOf(r),
   }));
 }

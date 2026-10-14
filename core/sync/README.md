@@ -32,6 +32,11 @@ interface Transport {
   que cambiaron más `version = versión_leída + 1`. El borrado es lógico: un `update` con
   `deleted: true`. El orden es el del changeset (padres antes que hijas, tareas antes que links), y
   el changeset va último en el batch.
+- **Changesets leídos** (`loadProject`, `getChangeset`, `loadChangesets` y el realtime): sus
+  snapshots llegan con el contrato del dominio (`TaskData` / `LinkData`): sin `version`, `null`
+  en las relaciones vacías y fechas date-only. El `PbTransport` normaliza al leer
+  (`toChangesetEntry`), así un changeset viejo o escrito por fuera de la app no da conflictos
+  falsos en `detectConflicts`.
 - **`CommitError.code`**: `version-conflict` (404 en un update: la update rule exige
   `@request.body.version > version`), `forbidden` (401/403), `validation` (400: campo inválido,
   índice único, create rule), `network` (sin respuesta) o `unknown`. `index` es la escritura que
@@ -65,7 +70,7 @@ await engine.dispose();
    fechas que no existen). Se deshace lo optimista de todas, de la más nueva a la más vieja
    (`origin = 'rollback'`), y se avisa una sola vez, contando las descartadas. Si fue un
    `version-conflict`, además se recarga lo que tocaban (`fetch`, `origin = 'reload'`) y el aviso es
-   "Alguien modificó esta tarea mientras la editabas; recargamos los datos.". Mientras se recarga, la
+   "Otra persona cambió esta tarea recién. Actualizamos la vista con su versión.". Mientras se recarga, la
    cola sigue bloqueada: una acción nueva espera detrás.
 5. **Rollback por identidad.** Se restaura una entidad solo si en el store sigue el mismo objeto que
    puso lo optimista. Si mientras tanto llegó algo más nuevo por realtime, se respeta.

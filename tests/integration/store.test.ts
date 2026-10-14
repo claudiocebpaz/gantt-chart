@@ -4,8 +4,9 @@ import { listChangesets } from '@/pb/history';
 import { newId } from '@/pb/ids';
 import { listMyTasks } from '@/pb/myTasks';
 import { PbTransport } from '@/pb/transport';
-import { createHistoryStore } from '@/store/history';
-import { createMyTasksStore, selectMyTasksByProject } from '@/store/myTasks';
+import { pb as appClient } from '@/pb/client';
+import { createHistoryStore, useHistory } from '@/store/history';
+import { createMyTasksStore, selectMyTasksByProject, useMyTasks } from '@/store/myTasks';
 import { pushNotification, useNotifications } from '@/store/notifications';
 import {
   createProjectStore,
@@ -14,12 +15,14 @@ import {
   selectPredecessors,
   selectTask,
   selectVisibleTasks,
+  useProject,
 } from '@/store/project';
-import { createProjectsStore, projectsApi } from '@/store/projects';
-import { createUsersStore, usersApi } from '@/store/users';
+import { createProjectsStore, projectsApi, useProjects } from '@/store/projects';
+import { useSession } from '@/store/session';
+import { createUsersStore, usersApi, useUsers } from '@/store/users';
 import type PocketBase from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Fixture, createFixture, taskBody, type TaskRecord } from './helpers/fixtures';
+import { type Fixture, createFixture, newClient, taskBody, type TaskRecord } from './helpers/fixtures';
 import { type EphemeralPocketBase, startPb } from './helpers/pb';
 import { waitFor } from './helpers/sync';
 
@@ -169,9 +172,27 @@ describe('store', () => {
     it('si no puede cargar el proyecto queda en error, y reabrir lo reintenta', async () => {
       const { project } = projectStoreFor(fx.nonMember.client, []);
       await project.getState().open(fx.project.id, fx.nonMember.record.id);
-      expect(project.getState()).toMatchObject({ status: 'error', error: 'No lo encontramos, o no tenés acceso.' });
+      expect(project.getState()).toMatchObject({
+        status: 'error',
+        error: 'No lo encontramos, o no tenés acceso.',
+        errorCode: 'not-found',
+      });
       await project.getState().open(fx.otherProject.id, fx.nonMember.record.id);
-      expect(project.getState()).toMatchObject({ status: 'ready', project: { name: 'Otro proyecto' } });
+      expect(project.getState()).toMatchObject({ status: 'ready', project: { name: 'Otro proyecto' }, errorCode: null });
+      await project.getState().close();
+
+      // Un proyecto que no existe da lo mismo que uno ajeno (PocketBase responde 404 en los dos casos).
+      await project.getState().open('noexiste000000a', fx.nonMember.record.id);
+      expect(project.getState()).toMatchObject({ status: 'error', errorCode: 'not-found' });
+      await project.getState().close();
+      expect(project.getState().errorCode).toBeNull();
+    });
+
+    it('sin servidor, el error de carga es de red', async () => {
+      const offline = newClient('http://127.0.0.1:9');
+      const { project } = projectStoreFor(offline, [], new PbTransport(offline));
+      await project.getState().open(fx.project.id, fx.member.record.id);
+      expect(project.getState()).toMatchObject({ status: 'error', errorCode: 'network' });
       await project.getState().close();
     });
 
@@ -253,6 +274,8 @@ describe('store', () => {
       expect(store.getState().status).toBe('ready');
       const groups = selectMyTasksByProject(store.getState());
       expect(groups.map((g) => [g.project.name, g.tasks.map((t) => t.id)])).toEqual([['Proyecto', [fx.tasks.a.id]]]);
+      expect(store.getState().items[0]?.phase).toEqual({ id: fx.tasks.phase.id, name: 'Fase' });
+      expect([...groups[0]!.phases]).toEqual([[fx.tasks.a.id, 'Fase']]);
       expect(selectMyTasksByProject(store.getState())).toBe(groups);
 
       await store.getState().setFilter({ status: 'done' });
@@ -272,6 +295,68 @@ describe('store', () => {
       expect(useNotifications.getState().items).toEqual([expect.objectContaining({ kind: 'info', text: 'Dos' })]);
       useNotifications.getState().clear();
       expect(useNotifications.getState().items).toEqual([]);
+    });
+  });
+
+  // Con los singletons de la app (los que usan las pantallas) sobre el cliente `pb` real.
+  describe('al cerrar sesión', () => {
+    it('logout vacía todos los stores de datos, descarta lo que estaba en vuelo y cierra el engine', async () => {
+      appClient.baseURL = fx.pb.url;
+      const adminId = fx.admin.record.id;
+      await fx.superuser
+        .collection('tasks')
+        .create(taskBody({ project: fx.project.id, text: 'Del admin', assignee: adminId, sort: 30 }));
+
+      expect((await useSession.getState().login(fx.admin.email, fx.admin.password)).ok).toBe(true);
+      await useProject.getState().open(fx.project.id, adminId);
+      await useHistory.getState().load(fx.project.id);
+      await useMyTasks.getState().load(adminId);
+      await useProjects.getState().load();
+      await useUsers.getState().load();
+      pushNotification({ kind: 'info', text: 'Aviso para Admin' });
+
+      expect(useProject.getState()).toMatchObject({ status: 'ready', projectId: fx.project.id, userId: adminId });
+      expect(useProject.getState().state.tasks.size).toBeGreaterThan(0);
+      expect(useHistory.getState().items.length).toBeGreaterThan(0);
+      expect(useMyTasks.getState().items.map((m) => m.task.text)).toEqual(['Del admin']);
+      expect(useProjects.getState().items.length).toBeGreaterThan(0);
+      expect(useUsers.getState().items.length).toBeGreaterThan(0);
+      expect(useNotifications.getState().items).toHaveLength(1);
+      await waitFor(() => appClient.realtime.isConnected, 10_000, 'el realtime del proyecto');
+
+      // Cargas en vuelo al cerrar sesión: su respuesta llega tarde y no vuelve a llenar nada.
+      const late = [useProjects.getState().load(), useMyTasks.getState().load(adminId), useUsers.getState().load()];
+      useSession.getState().logout();
+
+      // Sincrónico: apenas cierra sesión, no queda nada de la cuenta anterior.
+      expect(useSession.getState()).toMatchObject({ status: 'anonymous', user: null });
+      expect(useProject.getState()).toMatchObject({
+        status: 'idle',
+        projectId: null,
+        userId: null,
+        project: null,
+        members: [],
+        error: null,
+        errorCode: null,
+        lastChange: null,
+        pending: 0,
+      });
+      expect(useProject.getState().state.tasks.size).toBe(0);
+      expect(useProject.getState().state.links.size).toBe(0);
+      expect(useHistory.getState()).toMatchObject({ projectId: null, user: null, items: [], status: 'idle' });
+      expect(useMyTasks.getState()).toMatchObject({ userId: null, items: [], status: 'idle' });
+      expect(useProjects.getState()).toMatchObject({ items: [], status: 'idle', includeArchived: false });
+      expect(useUsers.getState()).toMatchObject({ items: [], status: 'idle' });
+      expect(useNotifications.getState().items).toEqual([]);
+
+      await Promise.all(late);
+      expect(useProjects.getState().items).toEqual([]);
+      expect(useMyTasks.getState().items).toEqual([]);
+      expect(useUsers.getState().items).toEqual([]);
+
+      // El engine se cerró: sin suscripciones, el SDK corta la conexión realtime.
+      await waitFor(() => !appClient.realtime.isConnected, 10_000, 'el cierre del realtime');
+      expect(useProject.getState().dispatch({ type: 'move-task', id: fx.tasks.a.id, days: 1 }).ok).toBe(false);
     });
   });
 });

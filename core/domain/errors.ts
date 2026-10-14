@@ -9,9 +9,9 @@ export function failure(code: DomainErrorCode, message: string): { ok: false; er
   return { ok: false, error: domainError(code, message) };
 }
 
-/** Nombre de una tarea para los mensajes: `'Diseño UI'`. */
+/** Nombre de una tarea para los mensajes, entre comillas latinas (docs/ui-ux.md §9.1): `«Diseño UI»`. */
 export function quote(text: string): string {
-  return `'${text}'`;
+  return `«${text}»`;
 }
 
 export const NO_CHANGES = 'No hay cambios para guardar.';

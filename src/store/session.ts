@@ -4,6 +4,7 @@
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { pbAuth, toAuthError, type AuthApi, type AuthError, type ProfileChanges, type SessionUser } from '@/pb/auth';
+import { resetDataStores } from './reset';
 
 export type { AuthError, AuthErrorCode, SessionUser, UserRole } from '@/pb/auth';
 
@@ -29,8 +30,16 @@ export interface SessionState {
 
 export type SessionStore = UseBoundStore<StoreApi<SessionState>>;
 
+export interface SessionStoreOptions {
+  /**
+   * Se llama cuando se va el usuario que estaba (cerró sesión, acá o en otra pestaña, o entró otra cuenta), después
+   * de actualizar la sesión. La app limpia ahí los datos del cliente (`resetDataStores`).
+   */
+  onSignOut?: () => void;
+}
+
 /** Crea el store sobre una AuthApi (PocketBase en la app, un fake en los tests). */
-export function createSessionStore(api: AuthApi): SessionStore {
+export function createSessionStore(api: AuthApi, options: SessionStoreOptions = {}): SessionStore {
   let initPromise: Promise<void> | null = null;
 
   const store = create<SessionState>()((set, get) => ({
@@ -110,14 +119,16 @@ export function createSessionStore(api: AuthApi): SessionStore {
 
   // Login, logout, refresh o cambios desde otra pestaña (LocalAuthStore escucha `storage`).
   api.onChange((user) => {
+    const previous = store.getState().user;
     if (store.getState().status === 'loading' && user) return; // init todavía no terminó de validar
     store.setState({ user, status: user ? 'authenticated' : 'anonymous' });
+    if (previous && previous.id !== user?.id) options.onSignOut?.();
   });
 
   return store;
 }
 
-export const useSession = createSessionStore(pbAuth);
+export const useSession = createSessionStore(pbAuth, { onSignOut: () => void resetDataStores() });
 
 /** Atajo: el usuario de la sesión (o null). */
 export function useSessionUser(): SessionUser | null {

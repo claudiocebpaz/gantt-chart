@@ -283,3 +283,20 @@ Contrato en `src/gantt/README.md`. Las extensiones E-05 a E-11 están en `EXTENS
 - **`locateTask`.** Está exportado y tipado en los `.d.ts` de react-gantt 2.8.1; se usa para el menú contextual y está registrado en SVAR_SURFACE.
 - **`markers` está anulado en MIT** (`isCommunity()`): la línea de "Hoy" sale de `highlightDay` o de una capa propia.
 - **`optimizeDeps.include` en `vitest.config.ts`.** Lista todos los paquetes que importa la app. Sin eso, en una primera corrida Vite re-optimiza dependencias a mitad de la suite y fallan tests en masa, o quedan dos copias de React. Al agregar un import de un paquete nuevo en `src/`, hay que sumarlo ahí.
+
+## 2026-10-14 — Ajustes entre capas y documentación de operación
+
+- **Changesets normalizados al leerlos.** `toChangesetEntry` (`src/pb/records.ts`) pasa `''` → `null` en `parent`/`assignee`, quita `version` y lleva las fechas a date-only. Así un changeset viejo o externo no da conflictos falsos. El seed ya guarda el formato correcto.
+- **`useProject.errorCode`:** `not-found` | `forbidden` | `network` | `unknown`. PocketBase responde 404 tanto si el proyecto no existe como si no hay acceso, así que la UI los muestra igual.
+- **Mis tareas muestra la fase** (padre directo) con `expand: 'project,parent'`.
+- **Textos del dominio con « ».** Los textos de error (`src/pb/errors.ts`) y el aviso de conflicto del sync son exactamente los de `docs/ui-ux.md` §9.3.
+- **Reset de stores al cerrar sesión.**
+  - `resetDataStores()` se dispara cuando se va el usuario: logout, cierre en otra pestaña o cambio de cuenta. Se escucha en `authStore.onChange`.
+  - Cierra el engine y el realtime.
+  - Los commits encolados se terminan de mandar.
+- **Operación** (`docs/operacion.md`).
+  - El backup no incluye `PB_ENCRYPTION_KEY`: se restaura con la misma clave. Con otra clave o sin clave, PocketBase no arranca, sin dañar datos.
+  - Rotar la clave no tiene comando nativo. El procedimiento verificado borra `_params.settings` y la fila de la migración de settings, para que la migración y el hook los regeneren.
+  - `make restore BACKUP=x.zip` pide confirmación y guarda el estado actual antes de reemplazarlo.
+  - El restore por API funcionó en el host, pero es experimental en PocketBase 0.40.5: el procedimiento documentado es el manual.
+  - La retención del cron solo poda los backups automáticos.

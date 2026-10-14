@@ -477,7 +477,7 @@ describe('revert', () => {
       id: 'cs-viejo',
       project: PROJECT,
       user: USER,
-      summary: "Renombró 'C' a 'Vieja'",
+      summary: 'Renombró «C» a «Vieja»',
       changes: [
         {
           entity: 'task',
@@ -496,7 +496,7 @@ describe('revert', () => {
 
     expect(await s.engine.previewRevert('cs-viejo')).toMatchObject({ ok: true, conflicts: [] });
     const reverted = await s.engine.revert('cs-viejo');
-    expect(reverted.ok && reverted.changeset.summary).toBe("Revirtió: Renombró 'C' a 'Vieja'");
+    expect(reverted.ok && reverted.changeset.summary).toBe('Revirtió: Renombró «C» a «Vieja»');
     expect(s.store.task('C').text).toBe('Original');
 
     expect(await s.engine.previewRevert('no-existe')).toMatchObject({ ok: false, error: { code: 'not-found' } });

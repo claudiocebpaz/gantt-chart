@@ -165,7 +165,7 @@ describe('Usuarios: estados', () => {
       .mockResolvedValue(USERS);
     setup({ api: { list } });
     expect(await screen.findByRole('heading', { name: 'No pudimos cargar los usuarios' })).toBeTruthy();
-    expect(screen.getByText('Algo salió mal en el servidor. Probá de nuevo.')).toBeTruthy();
+    expect(screen.getByText('Algo salió mal. Probá de nuevo en un rato.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await table()).toBeTruthy();
   });
@@ -257,7 +257,7 @@ describe('Usuarios: alta con invitación', () => {
     expect(await userRow('Marta Ríos')).toBeTruthy();
     // Primer reenvío: límite de envíos (el error queda en el modal).
     await userEvent.click(within(result).getByRole('button', { name: 'Reenviar invitación' }));
-    expect((await within(result).findByRole('alert')).textContent).toContain('Demasiados intentos seguidos');
+    expect((await within(result).findByRole('alert')).textContent).toContain('Hiciste muchos intentos seguidos');
     // Segundo: sale.
     await userEvent.click(within(result).getByRole('button', { name: 'Reenviar invitación' }));
     expect(await screen.findByText('Invitación enviada a marta@empresa.com.')).toBeTruthy();

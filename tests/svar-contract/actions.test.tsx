@@ -69,7 +69,7 @@ describe('update-task: arrastrar y redimensionar barras', () => {
     expect(storeDates(store, 'C')).toEqual({ start: '2026-09-10', end: '2026-09-12' });
     expect(storeDates(store, 'F')).toEqual({ start: '2026-09-03', end: '2026-09-10' });
     expect(transport.commits).toHaveLength(1);
-    expect(transport.commits[0]?.changeset.summary).toBe("Movió 'Diseño' +2 días (afectó 3 tareas)");
+    expect(transport.commits[0]?.changeset.summary).toBe("Movió «Diseño» +2 días (afectó 3 tareas)");
     expectInSync(g.api, store);
   });
 
@@ -178,7 +178,7 @@ describe('update-task: edición de campos', () => {
     if (change?.entity !== 'task') throw new Error('Se esperaba un cambio de tarea');
     expect(change.id).toBe('D');
     expect(change.after?.start).toBe(change.before?.start);
-    expect(transport.commits[0]?.changeset.summary).toBe("Renombró 'Soporte' a 'Soporte técnico'");
+    expect(transport.commits[0]?.changeset.summary).toBe("Renombró «Soporte» a «Soporte técnico»");
     expect(svarDates(g.api, 'D')).toEqual({ start: '2026-09-14', end: '2026-09-16' });
     expectInSync(g.api, store);
   });
@@ -193,7 +193,7 @@ describe('update-task: edición de campos', () => {
 
     expect(transport.commits).toHaveLength(0);
     expect(notificationTexts()).toEqual([
-      "Las fechas de 'Fase' se calculan a partir de sus tareas: mové la fase o sus tareas.",
+      "Las fechas de «Fase» se calculan a partir de sus tareas: mové la fase o sus tareas.",
     ]);
     expectInSync(g.api, store);
   });
@@ -267,7 +267,7 @@ describe('move-task', () => {
     expect(user.at(-1)).toMatchObject({ id: 'D', inProgress: false });
     expect(transport.commits).toHaveLength(1);
     expect(store.getState().state.tasks.get('D')).toMatchObject({ parent: 'F', sort: 0.5 });
-    expect(transport.commits[0]?.changeset.summary).toBe("Movió 'Soporte' a la fase 'Fase' (afectó 1 tarea)");
+    expect(transport.commits[0]?.changeset.summary).toBe("Movió «Soporte» a la fase «Fase» (afectó 1 tarea)");
     expect(storeDates(store, 'F')).toEqual({ start: '2026-09-01', end: '2026-09-16' });
     expectInSync(g.api, store);
   });
@@ -314,7 +314,7 @@ describe('move-task', () => {
     await settle();
 
     expect(transport.commits).toHaveLength(0);
-    expect(notificationTexts()).toEqual(["'Entrega' no es una fase: solo las fases pueden contener tareas."]);
+    expect(notificationTexts()).toEqual(["«Entrega» no es una fase: solo las fases pueden contener tareas."]);
     expectInSync(g.api, store);
   });
 });

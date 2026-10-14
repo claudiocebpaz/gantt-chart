@@ -508,7 +508,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 - `HistoryTimeline`:
   - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual). "Ahora"
     se refresca cada minuto.
-  - Cada entrada: avatar 28, **nombre** + resumen de `/core` con la primera letra en minúscula ("movió 'Diseño' +3 días
+  - Cada entrada: avatar 28, **nombre** + resumen de `/core` con la primera letra en minúscula ("movió «Diseño» +3 días
     (afectó 5 tareas)"), hora "14:32" en `text-subtle` con la fecha completa como tooltip ("miércoles, 14 de octubre
     de 2026, 14:32"), y botón ghost **Revertir** (aparece en hover, con foco y mientras revierte; siempre visible en
     táctil). En < 600 px, Revertir baja debajo del contenido para que el resumen y el detalle usen todo el ancho.
@@ -520,7 +520,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
     datos nació. Las dependencias se leen "«Desarrollo» depende de «Diseño»" con `Tag` **Nueva** / **Quitada** /
     **Restaurada**. Más de 40 filas: "Y N cambios más."
   - Una entrada revertida muestra `Tag` "Revertido" y no ofrece Revertir. Una reversión muestra `Tag` primary
-    "Reversión" y el texto "revirtió [un cambio de Ana]: movió 'Diseño' +3 días": el link lleva a la entrada original
+    "Reversión" y el texto "revirtió [un cambio de Ana]: movió «Diseño» +3 días": el link lleva a la entrada original
     (scroll, foco y resaltado `primary-soft` 2 s). Revertir una reversión vuelve a aplicar el cambio ("deshizo [una
     reversión de Juan]"). "Revertido" se calcula con lo cargado: la reversión vigente más reciente (una reversión
     revertida deja de contar).
@@ -528,7 +528,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   1. `previewRevert` y, con el `revert` de `/core` sin despachar, si se puede. Mientras tanto el botón muestra
      "Revirtiendo…".
   2. Si `/core` no lo permite: `Modal` sm "No se puede revertir este cambio" con el cambio citado y el motivo
-     ("La fase de 'Bocetos' está borrada o ya no es una fase. Revertí primero el cambio que la eliminó."; si no
+     ("La fase de «Bocetos» está borrada o ya no es una fase. Revertí primero el cambio que la eliminó."; si no
      cambiaría nada: "Las tareas ya están como antes de este cambio, así que no hay nada para revertir.") →
      **Entendido**.
   3. `ConfirmAction` "¿Revertir este cambio?" con el cambio citado (avatar, autor, resumen, "14 oct, 13:01") y "Las
@@ -548,8 +548,14 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   ninguna entrada ofrece Revertir.
 - Estados: cargando (`Spinner` "Cargando historial…" a los 300 ms, también mientras abre el proyecto); error al cargar
   (`EmptyState` danger "No pudimos cargar el historial" + causa + **Reintentar**); error en "Cargar más" (`Alert`
-  danger "No pudimos cargar más cambios" + **Reintentar**, la lista queda); proyecto inexistente o sin acceso
-  (`EmptyState` h1 danger "No pudimos abrir este proyecto" + causa + **Ir a proyectos** y **Reintentar**).
+  danger "No pudimos cargar más cambios" + **Reintentar**, la lista queda). Si el proyecto no se puede abrir, según
+  `useProject.errorCode`:
+  - inexistente o sin acceso (`not-found` / `forbidden`; PocketBase no distingue los dos casos): `EmptyState` h1 con
+    ícono `alert` "Este proyecto no existe o no tenés acceso" / "Si creés que deberías verlo, hablá con un
+    administrador." + **Ir a proyectos**;
+  - sin conexión (`network`): `EmptyState` h1 danger "Sin conexión" / "No pudimos conectarnos con el servidor. Revisá
+    tu conexión." + **Reintentar**;
+  - otro error: `EmptyState` h1 danger "No pudimos abrir este proyecto" + causa + **Ir a proyectos** y **Reintentar**.
 - Vacío: "Todavía no hay cambios" / "Cada cambio en las tareas queda registrado acá." Con filtro: "Ana Pérez no hizo
   cambios en este proyecto" / "Probá con otra persona o mirá los cambios de todo el equipo." + **Ver todos**.
 - Paginación: de a 30 (`HISTORY_PAGE_SIZE` del store) con botón **Cargar más** al final.
@@ -564,15 +570,14 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   `text-muted`, `Tag` danger "1 vencida" si hay, y link "Abrir proyecto ›" al Gantt) y filas de 44 px:
   - un glifo con el lenguaje del Gantt: barra `--app-gantt-task` (tarea), corchete `--app-gantt-summary` (fase) o
     rombo `--app-gantt-milestone` (hito); las completadas, check `success` y nombre en `text-muted`;
-  - nombre (500, una línea con elipsis);
+  - nombre (500, una línea con elipsis) y, si la tarea está dentro de una fase, debajo "Fase: Diseño" (12 px,
+    `text-muted`, una línea con elipsis; las dos líneas entran en los 44 px de la fila);
   - fechas inclusivas "12–16 oct" (tabular; un hito, "12 oct"), con `Tag` danger "Vencida" si su último día ya pasó y
     no está completa, o `Tag` warning "Vence hoy";
   - avance: barra de 64 px + "60%" (los hitos no muestran avance);
-  - Toda la fila es un link a `/projects/$id?view=gantt&task=$taskId`, con nombre accesible "Maqueta. tarea, 13–18
-    oct. vencida. avance 40%".
-  - En < 768 px la fila pasa a dos líneas: glifo + nombre arriba; fechas, tag y avance abajo.
-  - Pendiente: la línea "Fase: Diseño" debajo del nombre necesita que `useMyTasks` traiga el nombre de la fase (hoy
-    trae solo el id del padre).
+  - Toda la fila es un link a `/projects/$id?view=gantt&task=$taskId`, con nombre accesible "Maqueta, en la fase
+    Diseño. tarea, 13–18 oct. vencida. avance 40%" (sin fase: "Maqueta. tarea, 13–18 oct. …").
+  - En < 768 px la fila pasa a dos renglones: glifo + nombre (y la fase debajo) arriba; fechas, tag y avance abajo.
 - Orden: vencidas primero, después las que vencen hoy, el resto de las abiertas y al final las completadas; dentro, por
   fecha de fin. "Hoy" se revisa cada minuto.
 - Cargando: `Spinner` "Cargando tus tareas…" (300 ms); al cambiar de filtro, la lista anterior queda atenuada mientras

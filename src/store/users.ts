@@ -34,6 +34,8 @@ export interface UsersState {
   setRole: (id: string, role: Role) => Promise<MutationResult<UserAdminRow>>;
   /** Desactivar (`true`) o reactivar (`false`). */
   setDisabled: (id: string, disabled: boolean) => Promise<MutationResult<UserAdminRow>>;
+  /** Vuelve al estado inicial y descarta las cargas en curso (al cerrar sesión). */
+  reset: () => void;
 }
 
 export interface UsersApi {
@@ -50,14 +52,19 @@ function byName(a: UserAdminRow, b: UserAdminRow): number {
 
 export function createUsersStore(api: UsersApi) {
   let request = 0;
+  // Sube con cada `reset`: una mutación que termina después (de la sesión anterior) no toca la lista.
+  let epoch = 0;
 
   return create<UsersState>()((set) => {
-    const upsert = (user: UserAdminRow) =>
+    const upsert = (user: UserAdminRow, since: number) => {
+      if (since !== epoch) return;
       set((s) => ({ items: [...s.items.filter((u) => u.id !== user.id), user].sort(byName) }));
+    };
     const mutate = async (run: () => Promise<UserAdminRow>): Promise<MutationResult<UserAdminRow>> => {
+      const mine = epoch;
       try {
         const user = await run();
-        upsert(user);
+        upsert(user, mine);
         return ok(user);
       } catch (error) {
         return failure(error);
@@ -80,9 +87,10 @@ export function createUsersStore(api: UsersApi) {
         }
       },
       invite: async (input) => {
+        const mine = epoch;
         try {
           const result = await api.invite(input);
-          upsert(result.user);
+          upsert(result.user, mine);
           return ok(result);
         } catch (error) {
           return failure(error);
@@ -98,6 +106,11 @@ export function createUsersStore(api: UsersApi) {
       },
       setRole: (id, role) => mutate(() => api.setRole(id, role)),
       setDisabled: (id, disabled) => mutate(() => api.setDisabled(id, disabled)),
+      reset: () => {
+        request += 1;
+        epoch += 1;
+        set({ items: [], status: 'idle', error: null });
+      },
     };
   });
 }

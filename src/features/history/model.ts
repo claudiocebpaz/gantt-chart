@@ -23,7 +23,7 @@ export function toIsoTimestamp(created: string): string {
   return created.includes('T') ? created : created.replace(' ', 'T');
 }
 
-/** "Movió 'X' +3 días" → "movió 'X' +3 días" (va después del nombre del autor). */
+/** "Movió «X» +3 días" → "movió «X» +3 días" (va después del nombre del autor). */
 export function lowerFirst(text: string): string {
   return text ? text.charAt(0).toLocaleLowerCase('es') + text.slice(1) : text;
 }
@@ -37,7 +37,7 @@ export function quoted(name: string): string {
   return `«${name}»`;
 }
 
-/** Resumen de una reversión sin el prefijo de /core: "Revirtió: Movió 'X'" → "movió 'X'". `null` si no lo tiene. */
+/** Resumen de una reversión sin el prefijo de /core: "Revirtió: Movió «X»" → "movió «X»". `null` si no lo tiene. */
 export function revertedSummary(summary: string): string | null {
   return summary.startsWith(REVERT_PREFIX) ? lowerFirst(summary.slice(REVERT_PREFIX.length)) : null;
 }

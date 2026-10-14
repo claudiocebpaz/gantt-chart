@@ -1,8 +1,10 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { type Change, detectConflicts, revert } from '@core/domain';
 import type PocketBase from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PbTransport } from '@/pb/transport';
 import {
   type ChangesetRecord,
   type LinkRecord,
@@ -13,6 +15,7 @@ import {
   superuserClient,
 } from './helpers/fixtures';
 import { type EphemeralPocketBase, startPb } from './helpers/pb';
+import { domainCtx, stateOf } from './helpers/sync';
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -185,6 +188,42 @@ describe('seed (scripts/seed.ts)', () => {
     expect(changeset!.changes.every((c) => c.op === 'create' && c.before === null && c.after !== null)).toBe(true);
     expect(changeset!.changes.filter((c) => c.entity === 'task')).toHaveLength(12);
     expect(changeset!.changes.filter((c) => c.entity === 'link')).toHaveLength(10);
+  });
+
+  it('changeset inicial con el contrato del dominio: revertirlo contra lo recién sembrado no da conflictos', async () => {
+    const [stored] = await su.collection('changesets').getFullList<ChangesetRecord>();
+    const raw = stored!.changes as unknown as Change[];
+
+    // Lo guardado ya es TaskData / LinkData: sin `version`, relaciones vacías en null, fechas date-only.
+    for (const change of raw) {
+      expect(change.after).not.toHaveProperty('version');
+      if (change.entity !== 'task') continue;
+      expect(change.after!.parent === null || change.after!.parent.length === 15).toBe(true);
+      expect(change.after!.assignee === null || change.after!.assignee.length === 15).toBe(true);
+      expect(change.after!.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(change.after!.end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    expect(raw.some((c) => c.entity === 'task' && c.after!.parent === null)).toBe(true);
+    expect(raw.some((c) => c.entity === 'task' && c.after!.assignee === null)).toBe(true);
+
+    const admin = await login(pb.url, ADMIN_EMAIL, ADMIN_PASSWORD);
+    const transport = new PbTransport(admin);
+    const [project] = await su.collection('projects').getFullList<ProjectRecord>();
+    const state = stateOf(await transport.loadProject(project!.id));
+
+    // Tal cual está guardado (sin la normalización de src/pb) y como lo entrega el transport.
+    expect(detectConflicts({ ...stored!, changes: raw }, state)).toEqual([]);
+    const entry = await transport.getChangeset(stored!.id);
+    expect(entry!.changes).toEqual(raw);
+    expect(detectConflicts(entry!, state)).toEqual([]);
+
+    // Revertirlo deshace la creación: borra lógicamente las 12 tareas y los 10 links.
+    const reverted = revert(entry!, state, domainCtx(admin.authStore.record!.id));
+    expect(reverted.ok).toBe(true);
+    if (!reverted.ok) return;
+    expect(reverted.updated.tasks).toHaveLength(12);
+    expect(reverted.updated.links).toHaveLength(10);
+    expect([...reverted.updated.tasks, ...reverted.updated.links].every((e) => e.deleted)).toBe(true);
   });
 
   it('un member del seed ve el proyecto y sus tareas con las API rules reales', async () => {
