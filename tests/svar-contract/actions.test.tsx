@@ -143,7 +143,7 @@ describe('update-task: avance', () => {
   it('el arrastre en curso (inProgress: true) no se persiste; el final sí, una vez', async () => {
     const { g, store, transport } = await standard();
     const commitsDuringDrag: number[] = [];
-    g.api.intercept('update-task', (ev: UpdatePayload) => {
+    g.api.intercept('update-task', (ev) => {
       if (ev.inProgress === true) commitsDuringDrag.push(transport.commits.length);
       return true;
     });
@@ -175,8 +175,9 @@ describe('update-task: edición de campos', () => {
     await settle();
 
     const change = transport.commits[0]?.changeset.changes[0];
-    expect(change?.id).toBe('D');
-    expect(change?.after?.start).toBe(change?.before?.start);
+    if (change?.entity !== 'task') throw new Error('Se esperaba un cambio de tarea');
+    expect(change.id).toBe('D');
+    expect(change.after?.start).toBe(change.before?.start);
     expect(transport.commits[0]?.changeset.summary).toBe("Renombró 'Soporte' a 'Soporte técnico'");
     expect(svarDates(g.api, 'D')).toEqual({ start: '2026-09-14', end: '2026-09-16' });
     expectInSync(g.api, store);
@@ -411,7 +412,7 @@ describe('delete-link', () => {
     const line = document.querySelector('.wx-links g[data-link-id=":B>C"]');
     expect(line).not.toBeNull();
 
-    await act(async () => {
+    act(() => {
       line!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     await settle();
@@ -431,7 +432,7 @@ describe('show-editor', () => {
     const { g } = await standard({ onOpenTask });
     const calls = spyAction<{ id: string }>(g.api, 'show-editor');
 
-    await act(async () => {
+    act(() => {
       fireEvent.doubleClick(bar('D'));
     });
     await settle();

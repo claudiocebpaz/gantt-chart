@@ -63,7 +63,7 @@ describe('api de SVAR', () => {
   it('on corre después de que SVAR aplicó la acción', async () => {
     const { g } = await standard();
     let seen = '';
-    g.api.on('update-task', (ev: { id: string }) => {
+    g.api.on('update-task', (ev) => {
       seen = String(g.api.getTask(ev.id).text);
     });
 
@@ -209,7 +209,7 @@ describe('puntos de extensión (Fase 5b)', () => {
 
     const target = bar('C');
     const rect = target.getBoundingClientRect();
-    await act(async () => {
+    act(() => {
       fireEvent.contextMenu(target, { clientX: rect.left + 5, clientY: rect.top + 5 });
     });
     await settle();
@@ -217,7 +217,7 @@ describe('puntos de extensión (Fase 5b)', () => {
     expect(onSelectTask).toHaveBeenLastCalledWith('C');
 
     const surface = document.querySelector<HTMLElement>('.gantt-surface')!;
-    await act(async () => {
+    act(() => {
       fireEvent.contextMenu(surface, { clientX: 5, clientY: 5 });
     });
     expect(onContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ taskId: null }));
@@ -230,7 +230,7 @@ describe('puntos de extensión (Fase 5b)', () => {
     const g = await mountGantt(h.store, { ref: handle });
     expect(g.api.getState().scrollLeft).toBe(0);
 
-    await act(async () => {
+    act(() => {
       handle.current?.scrollToDate('2026-09-14');
     });
     await settle();
@@ -247,7 +247,7 @@ describe('montaje', () => {
     store.getState().dispatch({ type: 'update-task', id: 'D', fields: { text: 'Cambiado' } });
     await settle();
 
-    await act(async () => {
+    act(() => {
       setThemePreference('dark');
     });
     await waitFor(() => expect(g.apis.at(-1)).not.toBe(first));
@@ -256,7 +256,7 @@ describe('montaje', () => {
     expect(document.querySelector('.gantt-host .wx-willow-dark-theme')).not.toBeNull();
     expect(g.api.getTask('D').text).toBe('Cambiado');
     expectInSync(g.api, store);
-    await act(async () => {
+    act(() => {
       setThemePreference('system');
     });
   });

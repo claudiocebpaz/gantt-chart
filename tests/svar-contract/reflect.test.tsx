@@ -41,7 +41,7 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     const h = await standard();
     const moved = { ...current(h, 'C'), start: '2026-09-09', end: '2026-09-11', version: 2 };
 
-    await act(async () => {
+    act(() => {
       h.server.write(moved);
       h.transport.emitTask('update', moved);
     });
@@ -60,7 +60,7 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     const newLink: Link = { ...link('B', 'E'), version: 0 };
     const phase = { ...current(h, 'F'), end: '2026-09-09', version: 2 };
 
-    await act(async () => {
+    act(() => {
       h.transport.emitLink('create', newLink); // llega antes que su tarea: todavía no se puede dibujar
       h.transport.emitTask('update', phase);
       h.transport.emitTask('create', created);
@@ -81,7 +81,7 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     const bc = { ...link('B', 'C'), deleted: true, version: 2 };
     const phase = { ...current(h, 'F'), end: '2026-09-04', version: 2 };
 
-    await act(async () => {
+    act(() => {
       h.transport.emitLink('update', ab);
       h.transport.emitTask('update', b);
       h.transport.emitTask('update', phase);
@@ -103,14 +103,14 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     const g = await mountGantt(h.store);
     expect(svarOrder(g.api)).toEqual(['C']);
 
-    await act(async () => {
+    act(() => {
       h.transport.emitTask('update', { ...current(h, 'A'), deleted: false, version: 2 });
     });
     await settle();
     expect(svarParent(g.api, 'A')).toBeNull(); // su fase todavía está borrada: va a la raíz
     expectInSync(g.api, h.store);
 
-    await act(async () => {
+    act(() => {
       h.transport.emitTask('update', { ...current(h, 'F'), deleted: false, version: 2 });
     });
     await settle();
@@ -125,7 +125,7 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     const a = { ...current(h, 'A'), start: '2026-09-03', end: '2026-09-06', version: 2 };
     const b = { ...current(h, 'B'), start: '2026-09-06', end: '2026-09-10', version: 2 };
 
-    await act(async () => {
+    act(() => {
       h.transport.emitTask('update', f);
     });
     await settle();
@@ -133,7 +133,7 @@ describe('remote: cambios de otros usuarios por realtime', () => {
     expect(svarDates(h.g.api, 'A')).toEqual({ start: '2026-09-01', end: '2026-09-04' });
     expect(svarDates(h.g.api, 'B')).toEqual({ start: '2026-09-04', end: '2026-09-08' });
 
-    await act(async () => {
+    act(() => {
       h.transport.emitTask('update', b);
       h.transport.emitTask('update', a);
     });
@@ -151,7 +151,7 @@ describe('rollback y reload: un guardado que falla', () => {
     expect(svarDates(h.g.api, 'A')).toEqual({ start: '2026-09-03', end: '2026-09-06' });
     expect(svarDates(h.g.api, 'C')).toEqual({ start: '2026-09-10', end: '2026-09-12' });
 
-    await act(async () => {
+    act(() => {
       h.transport.settle({ code: 'unknown', message: 'boom', status: 500 });
     });
     await settle();
@@ -171,7 +171,7 @@ describe('rollback y reload: un guardado que falla', () => {
 
     // Otro usuario guardó antes.
     h.server.write({ ...current(h, 'D'), start: '2026-09-21', end: '2026-09-23', version: 7 });
-    await act(async () => {
+    act(() => {
       h.transport.settle({ code: 'version-conflict', message: 'not found', status: 404, index: 0 });
     });
     await settle();
@@ -186,7 +186,7 @@ describe('local: acciones de la toolbar o del TaskDrawer (dispatch directo al st
   it('cambiar fechas, crear, reparentar, vincular y borrar se ven en SVAR', async () => {
     const h = await standard();
     const dispatch = async (action: Parameters<ReturnType<typeof h.store.getState>['dispatch']>[0]) => {
-      await act(async () => {
+      act(() => {
         const result = h.store.getState().dispatch(action);
         expect(result.ok).toBe(true);
       });
@@ -237,7 +237,7 @@ describe('load: una carga re-inicializa SVAR con un snapshot nuevo', () => {
     // Mientras no había conexión: otro movió C y creó E.
     h.server.write({ ...current(h, 'C'), start: '2026-09-12', end: '2026-09-14', version: 3 });
     h.server.write(task('E', '2026-09-20', '2026-09-21', { text: 'Nueva', sort: 9, version: 0 }));
-    await act(async () => {
+    act(() => {
       h.transport.handlers?.reconnect?.();
     });
     await settle();

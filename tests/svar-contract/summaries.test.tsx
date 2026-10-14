@@ -147,7 +147,7 @@ describe('fases: SVAR deriva lo mismo que /core', () => {
     const h = await openProject(tasks, links);
     const g = await mountGantt(h.store);
 
-    await act(async () => {
+    act(() => {
       h.store.getState().dispatch({
         type: 'create-task',
         task: { project: 'p1', text: 'Nueva', start: '2026-09-07', end: '2026-09-12', parent: 'F' },

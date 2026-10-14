@@ -1,6 +1,5 @@
 // Contrato de src/gantt/mapping.ts: las conversiones SVAR ↔ dominio, en Chromium con TZ America/Santiago (el
 // 2026-09-06 no tiene 00:00: el reloj pasa de 23:59 a 01:00), fin de mes, fin de año y 29 de febrero.
-import type { ITask } from '@svar-ui/react-gantt';
 import { describe, expect, it } from 'vitest';
 import { addCalendarDays, calendarDays, createState, propagate } from '@core/domain';
 import {
@@ -193,7 +192,7 @@ describe('tareas', () => {
       assignee: 'u2',
       parent: 'F',
     });
-    const m = toTaskView({ ...toSvarTask(milestone('M', '2026-09-06'), { parent: null }) } as ITask);
+    const m = toTaskView({ ...toSvarTask(milestone('M', '2026-09-06'), { parent: null }) });
     expect(m.end).toBe('2026-09-06');
     expect(m.parent).toBeNull();
   });

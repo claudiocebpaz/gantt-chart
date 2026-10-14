@@ -133,7 +133,7 @@ export function svarOrder(api: IApi): string[] {
   const out: string[] = [];
   const walk = (parent: string | number) => {
     const node = api.getState().tasks.byId(parent) as ITask | undefined;
-    for (const child of (node?.data ?? []) as ITask[]) {
+    for (const child of node?.data ?? []) {
       out.push(String(child.id));
       walk(child.id as string);
     }
@@ -171,16 +171,16 @@ export async function dragBar(id: string, dx: number, grip: 'move' | 'start' | '
   const rect = el.getBoundingClientRect();
   const x = grip === 'start' ? rect.left + 2 : grip === 'end' ? rect.right - 2 : rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
-  await act(async () => {
+  act(() => {
     fireEvent.mouseDown(el, { clientX: x, clientY: y, button: 0 });
   });
-  await act(async () => {
+  act(() => {
     fireEvent.mouseMove(el, { clientX: x + dx, clientY: y });
   });
-  await act(async () => {
+  act(() => {
     fireEvent.mouseMove(el, { clientX: x + dx, clientY: y });
   });
-  await act(async () => {
+  act(() => {
     fireEvent.mouseUp(window, { clientX: x + dx, clientY: y });
   });
   await settle();
@@ -194,15 +194,15 @@ export async function dragProgress(id: string, dx: number, steps = 3): Promise<v
   const rect = marker.getBoundingClientRect();
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
-  await act(async () => {
+  act(() => {
     fireEvent.mouseDown(marker, { clientX: x, clientY: y, button: 0 });
   });
   for (let i = 1; i <= steps; i++) {
-    await act(async () => {
+    act(() => {
       fireEvent.mouseMove(el, { clientX: x + (dx * i) / steps, clientY: y });
     });
   }
-  await act(async () => {
+  act(() => {
     fireEvent.mouseUp(window, { clientX: x + dx, clientY: y });
   });
   await settle();
@@ -222,23 +222,23 @@ export async function dragRowBelow(id: string, targetId: string): Promise<void> 
   const targetRect = row(targetId).getBoundingClientRect();
   const x = sourceRect.left + 20;
   const targetY = targetRect.top + targetRect.height / 2;
-  await act(async () => {
+  act(() => {
     fireEvent.mouseDown(source, { clientX: x, clientY: sourceRect.top + sourceRect.height / 2, button: 0 });
   });
   const direction = targetY < sourceRect.top ? -1 : 1;
   for (const y of [sourceRect.top + sourceRect.height / 2 + direction * 10, targetY + 2, targetY + 4, targetY + 6]) {
-    await act(async () => {
+    act(() => {
       fireEvent.mouseMove(source, { clientX: x, clientY: y });
     });
   }
-  await act(async () => {
+  act(() => {
     fireEvent.mouseUp(window, { clientX: x, clientY: targetY + 6 });
   });
   await settle();
 }
 
 export async function click(el: Element, init: MouseEventInit = {}): Promise<void> {
-  await act(async () => {
+  act(() => {
     fireEvent.click(el, init);
   });
   await settle();
@@ -249,7 +249,7 @@ export async function pressKey(key: string, code: string, init: KeyboardEventIni
   const layout = document.querySelector<HTMLElement>('.wx-gantt .wx-layout');
   if (!layout) throw new Error('No está el layout del Gantt');
   layout.focus();
-  await act(async () => {
+  act(() => {
     fireEvent.keyDown(layout, { key, code, ...init });
   });
   await settle();
@@ -267,7 +267,7 @@ export function expectInSync(api: IApi, store: ProjectStore): void {
     const svar = api.getTask(t.id);
     expect({ id: t.id, ...svarDates(api, t.id) }).toEqual({ id: t.id, start: t.start, end: t.type === 'milestone' ? t.start : t.end });
     expect({ id: t.id, parent: svarParent(api, t.id) }).toEqual({ id: t.id, parent: view.parentOf.get(t.id) ?? null });
-    expect({ id: t.id, text: svar.text, type: svar.type, progress: svar.progress, assignee: svar.assignee ?? null }).toEqual({
+    expect({ id: t.id, text: svar.text, type: svar.type, progress: svar.progress, assignee: (svar.assignee as string | null | undefined) ?? null }).toEqual({
       id: t.id,
       text: t.text,
       type: t.type,
