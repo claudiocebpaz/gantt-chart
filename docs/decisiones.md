@@ -140,3 +140,45 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - No setea `verified`, porque es v2.
 - **`make backup-now`** ejecuta `docker/backup-now.sh` dentro del contenedor `app` de producción. Autentica como superuser y crea `gantt-pm-manual-AAAAMMDD-HHMMSS.zip`.
 - **Los tests de reset leen `MAILPIT_URL`/`SMTP_HOST`/`SMTP_PORT` del entorno.** Si `MAILPIT_URL` no está, la suite se saltea con un aviso: en el host hace falta un Mailpit local, y en Docker lo provee `compose.test`.
+
+## 2026-10-14 — Fase 1 (dominio)
+
+API y reglas completas en `core/README.md`. Las decisiones de comportamiento:
+
+- **Cascada.**
+  - Una sucesora movida antes del fin de su predecesora vuelve a la fecha mínima. Si queda donde estaba, el resultado es `no-changes`.
+  - La cascada recorre solo lo alcanzable desde lo que cambió el usuario: no arregla violaciones que ya existían en otras partes.
+- **Links con fases.**
+  - Se permiten links desde y hacia fases. Una fase predecesora termina con su última hija.
+  - Si la fase es sucesora, la restricción la heredan sus descendientes (como en MS Project): al empujarla, se mueven solo las hijas que arrancarían antes de la fecha mínima.
+  - El link entre una tarea y una fase que la contiene, a cualquier nivel, se rechaza con `link-to-ancestor`.
+  - Para detectar ciclos que pasan por fases, cada tarea tiene dos nodos en el grafo, inicio y fin.
+- **Mover fases.**
+  - Mover una fase hacia atrás frena el bloque entero en su fecha mínima, sin comprimir las hijas.
+  - Cambiar solo el `end` de una fase con hijas da `invalid-dates`.
+- **Jerarquía.**
+  - Solo una `summary` puede contener tareas (si no, `invalid-parent`).
+  - Meter una tarea en sí misma o en una descendiente da `hierarchy-cycle`.
+  - Al reparentar se recalculan la fase vieja y la nueva.
+- **Cambio de tipo.**
+  - A milestone, `end = start`. De milestone a tarea, 1 día.
+  - Una fase con hijas no puede dejar de ser fase (`invalid-type`).
+- **Edición.**
+  - Cambiar solo el `start` mueve la tarea y conserva la duración; cambiar el `end` la alarga o acorta.
+  - `parent: ''` y `assignee: ''` se toman como `null`.
+- **Changesets.**
+  - Nunca hay changeset vacío: sin cambios, el resultado es `{ ok: false, error: { code: 'no-changes' } }`.
+  - Orden estable, el mismo en que se puede mandar el batch:
+    1. tareas creadas, padres antes que hijas;
+    2. el resto de las tareas, por id;
+    3. los links, por id.
+- **Revert por campos.** Vuelve atrás solo los campos que cambió el changeset original, así que conserva lo que otros cambiaron después en otros campos.
+  - Revertir una creación la borra lógicamente, con sus descendientes y links.
+  - No restaura links hacia tareas que siguen borradas.
+  - `revert` no se niega si hay conflictos: la UI llama antes a `detectConflicts` y pide confirmación.
+- **El avance de una fase no se deriva de sus hijas** en v1.
+- **Firmas.**
+  - `propagate`, `revert` y `applyAction` reciben `ctx` (calendario, `newId`, `userId`).
+  - `wouldCreateCycle` devuelve el `DomainError`, o `null` si el link es válido.
+  - `updated` es `{ tasks, links }`; el ejemplo de AGENTS §8.3 ya está actualizado.
+- **IDs.** `ctx.newId()` tiene que generar ids de 15 caracteres `[a-z0-9]` (formato por defecto de PocketBase).

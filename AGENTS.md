@@ -192,10 +192,10 @@ Nunca saltar escalones por comodidad.
 // src/gantt/handlers/cascade.ts
 api.intercept("update-task", (ev) => {
   if (ev.__fromCore) return true;              // lo que emite /core pasa directo
-  const result = core.propagate(store.getSnapshot(), { id: ev.id, fields: fromSvarTask(ev.task) });
+  const result = core.propagate(store.getSnapshot(), { id: ev.id, fields: fromSvarTask(ev.task) }, ctx);
   if (!result.ok) { notify.error(result.error); return false; }
   sync.commit(result.changeset);               // batch atómico + log
-  for (const t of result.updated) {
+  for (const t of result.updated.tasks) {        // updated = { tasks, links }
     api.exec("update-task", { id: t.id, task: toSvarTask(t), __fromCore: true });
   }
   return false;                                // la acción original la reemplazamos
