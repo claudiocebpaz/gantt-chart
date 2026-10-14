@@ -1052,10 +1052,36 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar .wx-b
   gap: var(--app-space-3);
   align-items: start;
   padding: var(--app-space-3) var(--app-space-4);
+  transition: background-color var(--app-duration-slow) var(--app-ease);
+  scroll-margin-top: var(--app-space-12);
 }
 
 .app-timeline__entry + .app-timeline__entry {
   border-top: 1px solid var(--app-color-border);
+}
+
+.app-timeline__entry:first-child {
+  border-top-left-radius: calc(var(--app-radius-lg) - 1px);
+  border-top-right-radius: calc(var(--app-radius-lg) - 1px);
+}
+
+.app-timeline__entry:last-child {
+  border-bottom-left-radius: calc(var(--app-radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--app-radius-lg) - 1px);
+}
+
+/* Entrada a la que se llegó desde un enlace (por ejemplo, el cambio original de una reversión). */
+.app-timeline__entry--highlighted {
+  background: var(--app-color-primary-soft);
+}
+
+.app-timeline__entry:focus {
+  outline: none;
+}
+
+.app-timeline__entry:focus-visible {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: -2px;
 }
 
 .app-timeline__content {
@@ -1113,13 +1139,27 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar .wx-b
 }
 
 .app-timeline__entry:hover .app-timeline__actions,
-.app-timeline__actions:focus-within {
+.app-timeline__actions:focus-within,
+.app-timeline__actions:has([aria-busy='true']) {
   opacity: 1;
 }
 
 @media (hover: none) {
   .app-timeline__actions {
     opacity: 1;
+  }
+}
+
+/* En pantallas angostas Revertir baja debajo del contenido: así el resumen y el detalle usan todo el ancho. */
+@media (max-width: 599px) {
+  .app-timeline__entry {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .app-timeline__actions {
+    grid-column: 2;
+    justify-self: start;
+    margin-inline-start: -14px;
   }
 }
 

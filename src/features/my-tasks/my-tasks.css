@@ -1,0 +1,217 @@
+/* Mis tareas (docs/ui-ux.md §6.9). Solo variables --app-*. */
+
+.my-tasks__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+.my-tasks__project .app-select {
+  width: 220px;
+}
+
+.my-tasks__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+/* Lista anterior mientras carga otro filtro. */
+.my-tasks__stale {
+  opacity: 0.55;
+  transition: opacity var(--app-duration-base) var(--app-ease);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Grupo por proyecto                                                         */
+/* ------------------------------------------------------------------------- */
+
+.my-tasks-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-4);
+  padding: var(--app-space-3) var(--app-space-5);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.my-tasks-group__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-1) var(--app-space-2);
+  min-width: 0;
+}
+
+.my-tasks-group__name {
+  min-width: 0;
+  font-size: var(--app-font-size-lg);
+  line-height: var(--app-line-height-lg);
+  font-weight: var(--app-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.my-tasks-group__count {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.my-tasks-group__open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  font-weight: var(--app-font-weight-medium);
+  white-space: nowrap;
+}
+
+.my-tasks-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-tasks-list > li + li {
+  border-top: 1px solid var(--app-color-border);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Fila de tarea (toda la fila es un link al proyecto con la tarea elegida)   */
+/* ------------------------------------------------------------------------- */
+
+.my-task {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 200px 112px 16px;
+  grid-template-areas: 'glyph name when progress chevron';
+  align-items: center;
+  column-gap: var(--app-space-3);
+  min-height: 44px;
+  padding: var(--app-space-1) var(--app-space-5);
+  color: var(--app-color-text);
+  transition: background-color var(--app-duration-fast) var(--app-ease);
+}
+
+.my-task:hover {
+  background: var(--app-color-surface-hover);
+  text-decoration: none;
+}
+
+.my-task:focus-visible {
+  outline-offset: -2px;
+}
+
+.my-tasks-list > li:last-child .my-task {
+  border-bottom-left-radius: calc(var(--app-radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--app-radius-lg) - 1px);
+}
+
+.my-task__glyph {
+  grid-area: glyph;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.my-task--done .my-task__glyph {
+  color: var(--app-color-success);
+}
+
+/* Mismo lenguaje que las barras del Gantt: tarea, fase (corchete) e hito (rombo). */
+.my-task__type--task {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--app-gantt-task);
+}
+
+.my-task__type--summary {
+  width: 14px;
+  height: 8px;
+  background: var(--app-gantt-summary);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 78% 55%, 22% 55%, 0 100%);
+}
+
+.my-task__type--milestone {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--app-gantt-milestone);
+  transform: rotate(45deg);
+}
+
+.my-task__name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--app-font-weight-medium);
+}
+
+.my-task--done .my-task__name {
+  color: var(--app-color-text-muted);
+}
+
+.my-task__when {
+  grid-area: when;
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.my-task__dates {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.my-task__progress {
+  grid-area: progress;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.my-task__chevron {
+  grid-area: chevron;
+  display: inline-flex;
+  color: var(--app-color-text-subtle);
+}
+
+/* En pantallas angostas la fila pasa a dos líneas: nombre arriba; fechas y avance abajo. */
+@media (max-width: 767px) {
+  .my-tasks__filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .my-tasks__project .app-select {
+    width: 100%;
+  }
+
+  .my-tasks-group__header {
+    padding: var(--app-space-3) var(--app-space-4);
+  }
+
+  .my-task {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'glyph name chevron'
+      '. when progress';
+    row-gap: 2px;
+    padding: var(--app-space-2) var(--app-space-4);
+  }
+
+  .my-task__chevron {
+    justify-self: end;
+  }
+}

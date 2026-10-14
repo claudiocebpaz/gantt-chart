@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Avatar, type AvatarUser } from './Avatar';
 import { Button } from './Button';
+import { cx } from './internal/dom';
 import { Tag, type Tone } from './Tag';
 
 export interface HistoryEntry {
@@ -15,6 +16,10 @@ export interface HistoryEntry {
   tags?: { label: string; tone?: Tone }[];
   /** Muestra el botón Revertir. */
   canRevert?: boolean;
+  /** `id` del elemento, para enlazar la entrada desde otra (por ejemplo, una reversión a su original). */
+  anchorId?: string;
+  /** Resalta la entrada (fondo `primary-soft`): por ejemplo, al llegar desde un enlace. */
+  highlighted?: boolean;
 }
 
 export interface HistoryTimelineProps {
@@ -38,6 +43,15 @@ const dayWithYearFormat = new Intl.DateTimeFormat('es-AR', {
   year: 'numeric',
 });
 const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const fullFormat = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
 
 function dayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
@@ -128,14 +142,20 @@ function TimelineEntry({
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   return (
-    <li className="app-timeline__entry">
+    <li
+      className={cx('app-timeline__entry', entry.highlighted && 'app-timeline__entry--highlighted')}
+      id={entry.anchorId}
+      tabIndex={entry.anchorId ? -1 : undefined}
+    >
       <Avatar user={entry.user} size={28} decorative />
       <div className="app-timeline__content">
         <p className="app-timeline__summary">
           <strong>{entry.user.name}</strong> {entry.summary}
         </p>
         <div className="app-timeline__meta">
-          <time dateTime={entry.at}>{timeFormat.format(entry.date)}</time>
+          <time dateTime={entry.at} title={fullFormat.format(entry.date)}>
+            {timeFormat.format(entry.date)}
+          </time>
           {entry.tags?.map((tag) => (
             <Tag key={tag.label} tone={tag.tone}>
               {tag.label}

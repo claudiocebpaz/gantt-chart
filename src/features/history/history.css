@@ -1,0 +1,209 @@
+/* Historial (docs/ui-ux.md §6.8). Solo variables --app-*. */
+
+.history-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  color: var(--app-color-text-muted);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.history-back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-back:hover {
+  color: var(--app-color-primary-text);
+}
+
+/* Filtro por persona, a la derecha del título (abajo en móvil). */
+.history-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.history-filter__label {
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+  color: var(--app-color-text-muted);
+}
+
+.history-filter .app-select {
+  width: 220px;
+}
+
+@media (max-width: 767px) {
+  .history-filter {
+    flex: 1;
+  }
+
+  .history-filter .app-select {
+    flex: 1;
+    width: auto;
+  }
+}
+
+.history-archived,
+.history-more-error {
+  margin-bottom: var(--app-space-4);
+}
+
+.history-more-error {
+  margin-top: var(--app-space-4);
+}
+
+/* Link dentro del resumen ("revirtió un cambio de Ana"): lleva a la entrada original. */
+.history-link {
+  border-radius: var(--app-radius-sm);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Detalle de un cambio                                                       */
+/* ------------------------------------------------------------------------- */
+
+.history-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-change + .history-change {
+  padding-top: var(--app-space-3);
+  border-top: 1px solid var(--app-color-border);
+}
+
+.history-change__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.history-change__title {
+  font-weight: var(--app-font-weight-semibold);
+  color: var(--app-color-text);
+  overflow-wrap: anywhere;
+}
+
+.history-change__fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--app-space-4);
+  row-gap: 2px;
+  margin: var(--app-space-1) 0 0;
+}
+
+.history-change__field {
+  display: contents;
+}
+
+.history-change__field dt {
+  color: var(--app-color-text-subtle);
+}
+
+.history-change__field dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--app-color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+/* Cada valor se corta como bloque ("13 oct – 1 nov" no se parte si entra en la línea). */
+.history-change__before,
+.history-change__after {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.history-change__before {
+  color: var(--app-color-text-muted);
+}
+
+.history-change__arrow {
+  margin: 0 var(--app-space-2);
+  color: var(--app-color-text-subtle);
+}
+
+.history-change__after {
+  font-weight: var(--app-font-weight-medium);
+}
+
+.history-changes__empty,
+.history-changes__more {
+  color: var(--app-color-text-muted);
+}
+
+.history-changes__more {
+  margin-top: var(--app-space-3);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Diálogos de revertir                                                       */
+/* ------------------------------------------------------------------------- */
+
+.history-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+}
+
+.history-dialog__reason {
+  color: var(--app-color-text);
+}
+
+.history-quote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface-alt);
+  color: var(--app-color-text);
+}
+
+.history-quote__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.history-quote__text strong {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.history-quote__when {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-conflicts__group + .history-conflicts__group {
+  margin-top: var(--app-space-3);
+}
+
+.history-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  margin: var(--app-space-1) 0 0;
+  padding-left: var(--app-space-5);
+}
+
+.history-conflicts strong {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.history-conflicts__by {
+  color: var(--app-color-text-muted);
+}

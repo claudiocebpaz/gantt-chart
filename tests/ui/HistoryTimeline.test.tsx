@@ -84,6 +84,23 @@ describe('HistoryTimeline', () => {
     expect(onLoadMore).toHaveBeenCalledOnce();
   });
 
+  it('anchorId y highlighted: la entrada se puede enlazar, enfocar y resaltar', () => {
+    const linked = ENTRIES.map((e) => ({ ...e, anchorId: `cambio-${e.id}`, highlighted: e.id === 'c1' }));
+    renderUi(<HistoryTimeline entries={linked} now={NOW} />);
+    const target = document.getElementById('cambio-c1');
+    expect(target?.tagName).toBe('LI');
+    expect(target?.getAttribute('tabindex')).toBe('-1');
+    expect(target?.className).toContain('app-timeline__entry--highlighted');
+    expect(document.getElementById('cambio-c3')?.className).not.toContain('app-timeline__entry--highlighted');
+  });
+
+  it('la hora tiene la fecha completa como tooltip', () => {
+    renderUi(<HistoryTimeline entries={ENTRIES} now={NOW} />);
+    const time = screen.getByText('14:32');
+    expect(time.tagName).toBe('TIME');
+    expect(time.getAttribute('title')).toMatch(/miércoles, 14 de octubre de 2026.*14:32/);
+  });
+
   it('formatDayHeading', () => {
     expect(formatDayHeading(new Date(2026, 9, 14, 1), NOW)).toBe('Hoy');
     expect(formatDayHeading(new Date(2026, 9, 13, 23), NOW)).toBe('Ayer');

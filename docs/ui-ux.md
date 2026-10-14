@@ -460,40 +460,88 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 
 ### 6.8 Historial (`/projects/$projectId/history?user=`)
 
-- `PageHeader` con breadcrumb "‹ Lanzamiento web" (link al proyecto), título "Historial" y filtro **Persona**
-  (`Select`: "Todas" + miembros) que actualiza `user`.
+- Al entrar abre el proyecto (`useProject.open`, idempotente: si se viene del Gantt ya está abierto) porque revertir
+  es una acción del proyecto, y carga el historial con el filtro de la URL. Los cambios nuevos, propios y de otros,
+  aparecen solos (realtime). Título del documento: "Historial · Lanzamiento web".
+- `PageHeader` con breadcrumb "‹ Lanzamiento web" (link al Gantt del proyecto), título "Historial", descripción "Cada
+  cambio en las tareas queda registrado acá y se puede revertir." y filtro **Persona** (etiqueta visible + `Select`:
+  "Todas" + miembros por nombre) que actualiza `user`. En móvil el filtro ocupa todo el ancho.
 - `HistoryTimeline`:
-  - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual).
-  - Cada entrada: avatar 28, **nombre** + resumen de `/core` ("movió «Diseño» y 3 tareas más"), hora "14:32" en
-    `text-subtle`, y botón ghost **Revertir** (aparece en hover y siempre con foco; siempre visible en táctil).
-  - "Ver detalle" despliega la lista de cambios: por tarea, campo, antes → después (fechas inclusivas, "Sin asignar",
-    etc.).
-  - Una entrada revertida muestra `Tag` "Revertido" y no ofrece Revertir; una reversión muestra `Tag` primary
-    "Reversión" y el texto "revirtió un cambio de Ana".
-- **Revertir:** `ConfirmAction` "¿Revertir este cambio?" / "Las tareas vuelven a como estaban antes de este cambio. La
-  reversión queda en el historial." → **Revertir**. Si `/core` detecta conflictos: `Alert` warning dentro del modal
-  "Algunas tareas cambiaron después de este cambio" + lista ("«Diseño»: fin, cambiado por Juan el 13/10") y botón
-  **Revertir igual** (danger).
-- Éxito: toast success "Cambio revertido." y la nueva entrada aparece arriba.
-- Vacío: "Todavía no hay cambios" / "Cada cambio en las tareas queda registrado acá." Con filtro: "Ana no hizo
-  cambios en este proyecto." + "Ver todos".
-- Paginación: carga de a 50 con botón **Cargar más** al final.
+  - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual). "Ahora"
+    se refresca cada minuto.
+  - Cada entrada: avatar 28, **nombre** + resumen de `/core` con la primera letra en minúscula ("movió 'Diseño' +3 días
+    (afectó 5 tareas)"), hora "14:32" en `text-subtle` con la fecha completa como tooltip ("miércoles, 14 de octubre
+    de 2026, 14:32"), y botón ghost **Revertir** (aparece en hover, con foco y mientras revierte; siempre visible en
+    táctil). En < 600 px, Revertir baja debajo del contenido para que el resumen y el detalle usen todo el ancho.
+  - "Ver detalle" despliega la lista de cambios, en orden de lectura del plan (tareas por inicio, después las
+    dependencias): por tarea, su nombre en «», un `Tag` si es **Nueva** (success), **Eliminada** (danger) o
+    **Restaurada** (primary), y por campo antes → después: **Nombre**, **Tipo**, **Fechas** como rango inclusivo
+    ("12–16 oct → 14–18 oct"; **Fecha** en un hito), **Avance** ("20% → 50%"), **Responsable** ("Sin asignar → Ana
+    Pérez"), **Fase** ("Sin fase → «Diseño»"); el orden solo si es lo único que cambió. Una creación muestra con qué
+    datos nació. Las dependencias se leen "«Desarrollo» depende de «Diseño»" con `Tag` **Nueva** / **Quitada** /
+    **Restaurada**. Más de 40 filas: "Y N cambios más."
+  - Una entrada revertida muestra `Tag` "Revertido" y no ofrece Revertir. Una reversión muestra `Tag` primary
+    "Reversión" y el texto "revirtió [un cambio de Ana]: movió 'Diseño' +3 días": el link lleva a la entrada original
+    (scroll, foco y resaltado `primary-soft` 2 s). Revertir una reversión vuelve a aplicar el cambio ("deshizo [una
+    reversión de Juan]"). "Revertido" se calcula con lo cargado: la reversión vigente más reciente (una reversión
+    revertida deja de contar).
+- **Revertir** (la decisión es de `/core`; la pantalla la muestra y pide confirmación):
+  1. `previewRevert` y, con el `revert` de `/core` sin despachar, si se puede. Mientras tanto el botón muestra
+     "Revirtiendo…".
+  2. Si `/core` no lo permite: `Modal` sm "No se puede revertir este cambio" con el cambio citado y el motivo
+     ("La fase de 'Bocetos' está borrada o ya no es una fase. Revertí primero el cambio que la eliminó."; si no
+     cambiaría nada: "Las tareas ya están como antes de este cambio, así que no hay nada para revertir.") →
+     **Entendido**.
+  3. `ConfirmAction` "¿Revertir este cambio?" con el cambio citado (avatar, autor, resumen, "14 oct, 13:01") y "Las
+     tareas vuelven a como estaban antes de este cambio. La reversión queda en el historial." → **Revertir**.
+  4. Si `/core` detecta conflictos, `Alert` "Algunas tareas cambiaron después de este cambio" con la lista
+     ("«Maqueta»: cambió las fechas (Juan Gómez, 13 oct)"), separada según lo que hace `/core`, que revierte solo
+     los campos que cambió el original:
+     - lo que revertir **va a pisar** (incluido todo lo de una tarea que revertir elimina): `Alert` warning "Si
+       revertís, vas a pisar estos cambios:" y botón **Revertir igual** (danger, foco inicial en Cancelar);
+     - lo que **se conserva**: "Estos otros se conservan:", o, si no se pisa nada, `Alert` info "Esos cambios se
+       conservan: solo vuelve atrás lo que cambió este." con el botón **Revertir** normal.
+  5. Un error del dominio al confirmar queda dentro del modal.
+- Éxito: el modal se cierra, Revertir queda en "Revirtiendo…" hasta que se guarda, toast success "Cambio revertido."
+  y la nueva entrada aparece arriba. Si el guardado falla, el sync engine deshace y avisa; la pantalla no repite el
+  aviso.
+- Proyecto archivado: `Alert` info "Este proyecto está archivado. Podés ver el historial, pero no revertir cambios." y
+  ninguna entrada ofrece Revertir.
+- Estados: cargando (`Spinner` "Cargando historial…" a los 300 ms, también mientras abre el proyecto); error al cargar
+  (`EmptyState` danger "No pudimos cargar el historial" + causa + **Reintentar**); error en "Cargar más" (`Alert`
+  danger "No pudimos cargar más cambios" + **Reintentar**, la lista queda); proyecto inexistente o sin acceso
+  (`EmptyState` h1 danger "No pudimos abrir este proyecto" + causa + **Ir a proyectos** y **Reintentar**).
+- Vacío: "Todavía no hay cambios" / "Cada cambio en las tareas queda registrado acá." Con filtro: "Ana Pérez no hizo
+  cambios en este proyecto" / "Probá con otra persona o mirá los cambios de todo el equipo." + **Ver todos**.
+- Paginación: de a 30 (`HISTORY_PAGE_SIZE` del store) con botón **Cargar más** al final.
 
 ### 6.9 Mis tareas (`/my-tasks?status=&project=`)
 
-- `PageHeader` "Mis tareas" / "Las tareas que tenés asignadas en todos tus proyectos."
-- Filtros: `SegmentedControl` **Abiertas / Completadas / Todas** (`status`) y `Select` **Proyecto** ("Todos los
-  proyectos" + proyectos con tareas asignadas) (`project`).
-- Agrupadas por proyecto: una `Card` por proyecto con encabezado (nombre + cantidad, link "Abrir proyecto") y filas de
-  44 px:
-  - nombre (500) y, debajo, la fase en `text-subtle` ("Fase: Diseño");
-  - fechas inclusivas "12–16 oct" (tabular), con `Tag` danger "Vencida" si el fin ya pasó y no está completa, o `Tag`
-    warning "Vence hoy";
-  - avance: barra de 64 px + "60%"; las completadas con check verde y nombre en `text-muted`.
-  - Toda la fila es un link a `/projects/$id?task=$taskId` (y `view=gantt`).
-- Orden: vencidas primero, después por fecha de fin.
+- `PageHeader` "Mis tareas" / "Las tareas que tenés asignadas en todos tus proyectos."; los filtros van en las acciones
+  (en móvil, uno debajo del otro a todo el ancho).
+- Filtros, los dos en la URL (`replace`): `SegmentedControl` **Abiertas / Completadas / Todas** (`status`) y `Select`
+  **Proyecto** ("Todos los proyectos" + los proyectos activos donde sos miembro, más los de tus tareas) (`project`).
+- Agrupadas por proyecto (por nombre): una `Card` por proyecto con encabezado (nombre 16 px 600 + "3 tareas" en
+  `text-muted`, `Tag` danger "1 vencida" si hay, y link "Abrir proyecto ›" al Gantt) y filas de 44 px:
+  - un glifo con el lenguaje del Gantt: barra `--app-gantt-task` (tarea), corchete `--app-gantt-summary` (fase) o
+    rombo `--app-gantt-milestone` (hito); las completadas, check `success` y nombre en `text-muted`;
+  - nombre (500, una línea con elipsis);
+  - fechas inclusivas "12–16 oct" (tabular; un hito, "12 oct"), con `Tag` danger "Vencida" si su último día ya pasó y
+    no está completa, o `Tag` warning "Vence hoy";
+  - avance: barra de 64 px + "60%" (los hitos no muestran avance);
+  - Toda la fila es un link a `/projects/$id?view=gantt&task=$taskId`, con nombre accesible "Maqueta. tarea, 13–18
+    oct. vencida. avance 40%".
+  - En < 768 px la fila pasa a dos líneas: glifo + nombre arriba; fechas, tag y avance abajo.
+  - Pendiente: la línea "Fase: Diseño" debajo del nombre necesita que `useMyTasks` traiga el nombre de la fase (hoy
+    trae solo el id del padre).
+- Orden: vencidas primero, después las que vencen hoy, el resto de las abiertas y al final las completadas; dentro, por
+  fecha de fin. "Hoy" se revisa cada minuto.
+- Cargando: `Spinner` "Cargando tus tareas…" (300 ms); al cambiar de filtro, la lista anterior queda atenuada mientras
+  carga. Error: `EmptyState` danger "No pudimos cargar tus tareas" + causa + **Reintentar**.
 - Vacío: abiertas "No tenés tareas abiertas" / "Cuando te asignen una, aparece acá."; completadas "Todavía no
-  completaste tareas"; con filtro de proyecto "No tenés tareas en este proyecto".
+  completaste tareas" / "Cuando una tarea tuya llegue al 100% de avance, aparece acá."; todas "No tenés tareas
+  asignadas"; con filtro de proyecto "No tenés tareas abiertas en «Lanzamiento web»" / "Probá con otro proyecto, o
+  mirá las de todos." + **Ver todos los proyectos**.
 
 ### 6.10 Usuarios (`/admin/users`, solo admin)
 
@@ -658,6 +706,7 @@ Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión.
 - **Fase 4/6:** indicador de conexión realtime en el header del proyecto (diseño en 4.4).
 - **Fase 5:** forma exacta de la barra de fase (corchete) según lo que permita el template de SVAR sin parches; si no
   se puede, barra plana de 12 px con el mismo color.
-- **Fase 6:** ayuda de atajos (`?`), paginación del historial y la vista de tarjetas de usuarios en móvil.
+- **Fase 6:** ayuda de atajos (`?`) y la vista de tarjetas de usuarios en móvil. (La paginación del historial quedó en
+  6.8.)
 - **Tema y borradores:** si en el uso real molesta perder un borrador al cambiar de tema, evaluar mantener siempre
   `Willow` y resolver el oscuro solo con variables (ver `docs/ui-ux.md` §2.5 y el reporte de la Fase 3).

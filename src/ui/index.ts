@@ -74,3 +74,5 @@ export { Toolbar } from './Toolbar';
 export type { ToolbarButton, ToolbarElement, ToolbarItem, ToolbarProps } from './Toolbar';
 export { HistoryTimeline, formatDayHeading } from './HistoryTimeline';
 export type { HistoryEntry, HistoryTimelineProps } from './HistoryTimeline';
+
+export { formatDateRange, formatShortDate, todayIso } from './formatDates';
