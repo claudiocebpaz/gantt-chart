@@ -36,9 +36,20 @@ help: ## Lista los targets disponibles
 	  sed -E 's/^([a-zA-Z0-9_-]+):.*## (.*)$$/\1|\2/' | \
 	  while IFS='|' read -r target desc; do printf '  %-18s %s\n' "$$target" "$$desc"; done
 
+# Solo para desarrollo: .env se crea solo con los valores de ejemplo. Los targets de producción
+# (up, backup-now, restore) NO lo crean: usan require-env y fallan si falta.
 .env:
 	cp .env.example .env
-	@echo "Se creó .env desde .env.example: revisá puertos y secretos antes de usarlo en serio."
+	@echo "Se creó .env desde .env.example (valores de ejemplo, solo para desarrollo)."
+
+.PHONY: require-env
+require-env:
+	@test -f .env || { \
+	  echo "ERROR: falta .env. Producción no arranca con los valores de ejemplo." >&2; \
+	  echo "Creá uno con: cp .env.example .env" >&2; \
+	  echo "y definí PB_SUPERUSER_PASSWORD (12+ caracteres), PB_ENCRYPTION_KEY (openssl rand -hex 16), APP_URL y SMTP_*." >&2; \
+	  echo "Ver docs/operacion.md." >&2; \
+	  exit 1; }
 
 # --- Desarrollo ---------------------------------------------------------------
 
@@ -93,16 +104,16 @@ test: test-unit test-integration test-e2e ## Todo: unit + integración + e2e (lo
 build: ## Construye la imagen de producción gantt-pm:latest
 	docker build -f docker/Dockerfile --target runtime -t $(IMAGE) .
 
-up: .env ## Levanta la imagen de producción en local con docker/compose.yml (puerto HTTP_PORT)
+up: require-env ## Levanta la imagen de producción en local con docker/compose.yml (puerto HTTP_PORT)
 	$(PROD) up -d --no-build --wait --wait-timeout 120
 	@$(PROD) ps
 
-backup-now: .env ## Backup inmediato de producción vía POST /api/backups (requiere make up)
+backup-now: require-env ## Backup inmediato de producción vía POST /api/backups (requiere make up)
 	$(PROD) exec -T app /pb/backup-now.sh
 
 # Restore de producción. Para el stack, guarda el estado actual en pb_data/backups/pre-restore-*.tar.gz,
 # reemplaza pb_data por el contenido del zip y vuelve a levantar. Ver docs/operacion.md.
-restore: .env ## Restaura un backup en producción: make restore BACKUP=archivo.zip [CONFIRM=1]
+restore: require-env ## Restaura un backup en producción: make restore BACKUP=archivo.zip [CONFIRM=1]
 	@test -n "$(BACKUP)" || { echo "Uso: make restore BACKUP=ruta/al/backup.zip [CONFIRM=1]" >&2; exit 1; }
 	@test -f "$(BACKUP)" || { echo "ERROR: no existe el archivo $(BACKUP)" >&2; exit 1; }
 	@if [ "$(CONFIRM)" != "1" ]; then \

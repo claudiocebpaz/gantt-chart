@@ -8,8 +8,8 @@ Las variables de entorno están todas en [`.env.example`](../.env.example) y en 
 ## 1. Deploy
 
 ```sh
-cp .env.example .env     # o dejá que `make up` lo cree la primera vez
-# editá .env (ver "Variables obligatorias")
+cp .env.example .env     # a mano: `make up` NO crea .env y falla con un mensaje si falta
+# editá .env (ver "Variables obligatorias"): sin cambiar los valores de ejemplo, el contenedor no arranca
 make build               # construye gantt-pm:latest
 make up                  # levanta docker/compose.yml y espera el healthcheck
 ```
@@ -18,13 +18,33 @@ make up                  # levanta docker/compose.yml y espera el healthcheck
 en el volumen `pb_data` (en Compose, `<proyecto>_pb_data`; el proyecto es el nombre del directorio del repo en minúsculas).
 La imagen no hace TLS: ponele un proxy inverso (ver sección 5).
 
+### Valores de ejemplo y `APP_ENV`
+
+Los valores de `.env.example` (`PB_SUPERUSER_PASSWORD=cambiar-esta-clave`, `PB_ENCRYPTION_KEY=cambiar-por-32-caracteres-xxxxxx`)
+están publicados en el repo. Con ellos, cualquiera entraría a `/_/` como superuser. Por eso `docker/entrypoint.sh` corta
+con error (antes de arrancar PocketBase) si:
+
+- `PB_SUPERUSER_PASSWORD` es el de ejemplo o tiene menos de 12 caracteres;
+- `PB_ENCRYPTION_KEY` es la de ejemplo.
+
+El chequeo lo gobierna `APP_ENV` (`production` por defecto: estricto):
+
+| Entorno | `APP_ENV` | Quién lo fija | Chequeo |
+|---|---|---|---|
+| Producción (`make up`) | `production` | `docker/compose.yml`, forzado: ignora lo que diga `.env` | estricto |
+| Desarrollo (`make dev`) | `development` | `docker/compose.dev.yml` | acepta los ejemplos (el `.env` de dev sale de `.env.example`) |
+| Test (`make test*`) | `test` | `docker/compose.test.yml` | estricto; sus valores propios (`test-superuser-password`, clave de 32 caracteres) no son placeholders |
+
+Además, `make up`, `make backup-now` y `make restore` no crean `.env` por su cuenta: si falta, fallan indicando cómo crearlo.
+Solo `make dev` lo genera desde `.env.example`.
+
 ### Variables obligatorias
 
 | Variable | Por qué |
 |---|---|
 | `APP_URL` | URL pública con la que se abre la app. Va en los links de los mails (reset de contraseña e invitaciones). |
-| `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD` | El entrypoint crea o actualiza ese superuser en **cada** arranque (`superuser upsert`). Es la cuenta que usa `make backup-now` y el dashboard `/_/`. Cambiar la contraseña en `.env` la cambia en el próximo arranque. |
-| `PB_ENCRYPTION_KEY` | Exactamente 32 caracteres (`openssl rand -hex 16`). Cifra los settings de PocketBase, incluida la contraseña SMTP. Vacía: arranca sin cifrar y avisa. Largo distinto de 32: el entrypoint corta con error. **Guardala fuera del servidor**: sin ella no se puede restaurar un backup (ver sección 3). |
+| `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD` | Contraseña de 12+ caracteres y distinta del ejemplo. El entrypoint crea o actualiza ese superuser en **cada** arranque (`superuser upsert`). Es la cuenta que usa `make backup-now` y el dashboard `/_/`. Cambiar la contraseña en `.env` la cambia en el próximo arranque. |
+| `PB_ENCRYPTION_KEY` | Exactamente 32 caracteres (`openssl rand -hex 16`). Cifra los settings de PocketBase, incluida la contraseña SMTP. Distinta del ejemplo. Vacía: arranca sin cifrar y avisa. Largo distinto de 32: el entrypoint corta con error. **Guardala fuera del servidor**: sin ella no se puede restaurar un backup (ver sección 3). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_AUTH_METHOD` | Los defaults de `.env.example` apuntan a Mailpit (solo desarrollo). En producción apuntalos a tu servidor SMTP: sin mail no hay reset de contraseña ni invitaciones. |
 | `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | Remitente de los mails. |
 
@@ -32,7 +52,7 @@ El resto (rate limits, backups, batch) tiene defaults razonables.
 
 ## 2. Primer arranque
 
-1. El entrypoint (`docker/entrypoint.sh`) valida `PB_ENCRYPTION_KEY` y hace `superuser upsert` con `PB_SUPERUSER_*`.
+1. El entrypoint (`docker/entrypoint.sh`) valida `PB_ENCRYPTION_KEY` y `PB_SUPERUSER_PASSWORD` (sin valores de ejemplo, ver arriba) y hace `superuser upsert` con `PB_SUPERUSER_*`.
    El superuser se crea antes de `serve`, así PocketBase no muestra el instalador.
 2. `serve` aplica las migraciones de `pb_migrations` (schema, API rules, índices y settings). El volumen vacío queda con
    todo el schema listo; no hay que configurar nada a mano en el dashboard.

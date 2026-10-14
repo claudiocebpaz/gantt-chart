@@ -33,7 +33,7 @@ make down    # baja todo, conserva los datos
 | Mailpit (mails capturados: reset de contraseña, invitaciones) | http://localhost:8025 | `DEV_MAILPIT_PORT` |
 | Imagen de producción (`make up`) | http://localhost:8090 | `HTTP_PORT` |
 
-Antes de usar `.env` en serio, cambiá `PB_SUPERUSER_PASSWORD` y `PB_ENCRYPTION_KEY` (`openssl rand -hex 16`, 32 caracteres).
+El `.env` que crea `make dev` trae los valores de ejemplo (`APP_ENV=development` lo fija `compose.dev.yml`). **Producción no arranca con ellos**: ver [Deploy y operación](#deploy-y-operación).
 
 ### Datos de ejemplo (`make seed`)
 
@@ -66,9 +66,9 @@ Todo corre dentro de Docker. `make help` lista lo mismo.
 | `make test-unit` | Vitest: `core` (con cobertura, umbral 90% en `core/domain`), `ui` y `svar-contract` (browser mode, Chromium). |
 | `make test-integration` | Vitest contra un PocketBase efímero por suite (más Mailpit). |
 | `make test-e2e` | Playwright contra la imagen de producción (servicio `gantt-pm` de `compose.test`). |
-| `make test` | `test-unit` + `test-integration` + `test-e2e`. Es lo que corre CI. |
+| `make test` | `test-unit` + `test-integration` + `test-e2e`. CI corre `make lint typecheck test`. |
 | `make build` | Construye la imagen de producción `gantt-pm:latest`. |
-| `make up` | Levanta la imagen de producción (`docker/compose.yml`, puerto `HTTP_PORT`). Requiere `make build`. |
+| `make up` | Levanta la imagen de producción (`docker/compose.yml`, puerto `HTTP_PORT`). Requiere `make build` y un `.env` propio: **no lo crea** y falla si falta. |
 | `make backup-now` | Backup inmediato de producción (`POST /api/backups`), vía `docker/backup-now.sh` en el contenedor `app`. Requiere `make up`. |
 | `make restore BACKUP=archivo.zip` | Restaura un backup en producción: para la app, guarda el estado actual en `pb_data/backups/pre-restore-*.tar.gz`, reemplaza `pb_data` y vuelve a levantar. Pide confirmación (o `CONFIRM=1`). Ver [`docs/operacion.md`](docs/operacion.md). |
 
@@ -77,7 +77,7 @@ Los targets de calidad y tests usan `docker/compose.test.yml`, que no publica pu
 
 ## Tests
 
-`make test` es la referencia (y lo que corre CI). Por capa:
+`make test` es la referencia; CI corre `make lint typecheck test`. Por capa:
 
 | Capa | Dónde | Cómo |
 |---|---|---|
@@ -103,9 +103,15 @@ Los tests de reset de contraseña necesitan Mailpit: sin `MAILPIT_URL` se saltea
 ## Deploy y operación
 
 ```sh
-cp .env.example .env     # editá APP_URL, PB_SUPERUSER_*, PB_ENCRYPTION_KEY y SMTP_*
+cp .env.example .env     # obligatorio y a mano: make up NO lo crea. Editá APP_URL, PB_SUPERUSER_*, PB_ENCRYPTION_KEY y SMTP_*
 make build && make up
 ```
+
+**Seguridad del primer arranque.** Los valores de ejemplo de `.env.example` están publicados en el repo, así que el
+entrypoint de la imagen **corta con error** si `PB_SUPERUSER_PASSWORD` es el de ejemplo o tiene menos de 12 caracteres, o
+si `PB_ENCRYPTION_KEY` es la de ejemplo (generala con `openssl rand -hex 16`). El chequeo depende de `APP_ENV`
+(`production` por defecto): `compose.yml` lo fuerza a `production`, `compose.dev.yml` pone `development` (acepta los
+ejemplos) y `compose.test.yml` pone `test` (estricto, con valores propios no-placeholder).
 
 La imagen única trae PocketBase (versión y checksum fijados), las migraciones, el hook de settings y el frontend. Usuario no
 root, healthcheck en `/api/health`, datos en el volumen `pb_data`. Backups automáticos con cron y retención, rate limiting
@@ -119,19 +125,19 @@ por IP, reset de contraseña por mail. La guía completa está en **[`docs/opera
 
 ## Variables de entorno
 
-Definidas en [`.env.example`](.env.example) (que `make dev` copia a `.env`). `compose.test.yml` no lee `.env`: los tests tienen su entorno fijo.
+Definidas en [`.env.example`](.env.example) (que `make dev` copia a `.env` si falta; `make up` no). `compose.test.yml` no lee `.env`: los tests tienen su entorno fijo.
 
 | Variable | Default | Para qué |
 |---|---|---|
-| `APP_NAME` | `"Gantt PM"` | Nombre de la app en los mails y el título. |
+| `APP_NAME` | `"Gantt PM"` | Nombre de la app en PocketBase, los mails y el remitente (el título de la interfaz está fijo en el código). |
 | `APP_URL` | `http://localhost:8090` | URL pública; va en los links de los mails. En `make dev` se fuerza a `http://localhost:$DEV_WEB_PORT`. |
 | `HTTP_PORT` | `8090` | Puerto del host de la imagen de producción (`make up`). |
 | `DEV_PB_PORT` | `8091` | Puerto del host de PocketBase de desarrollo. |
 | `DEV_WEB_PORT` | `5173` | Puerto del host de Vite. |
 | `DEV_MAILPIT_PORT` | `8025` | Puerto del host de la UI de Mailpit. |
 | `PB_SUPERUSER_EMAIL` | `superuser@example.com` | Superuser de PocketBase; el entrypoint lo crea o actualiza en cada arranque (si están las dos variables). |
-| `PB_SUPERUSER_PASSWORD` | `cambiar-esta-clave` | Contraseña del superuser. |
-| `PB_ENCRYPTION_KEY` | `cambiar-por-32-caracteres-xxxxxx` | Cifra los settings de PocketBase (incluida la clave SMTP). Exactamente 32 caracteres. Vacía: sin cifrar. Perderla o cambiarla con datos ya cifrados impide arrancar y restaurar backups. |
+| `PB_SUPERUSER_PASSWORD` | `cambiar-esta-clave` | Contraseña del superuser. En producción, mínimo 12 caracteres y distinta del ejemplo, o el contenedor no arranca. |
+| `PB_ENCRYPTION_KEY` | `cambiar-por-32-caracteres-xxxxxx` | Cifra los settings de PocketBase (incluida la clave SMTP). Exactamente 32 caracteres; el ejemplo se rechaza fuera de desarrollo. Vacía: sin cifrar. Perderla o cambiarla con datos ya cifrados impide arrancar y restaurar backups. |
 | `SMTP_ENABLED` | `true` | Activa el envío por SMTP. |
 | `SMTP_HOST` | `mailpit` | Servidor SMTP. |
 | `SMTP_PORT` | `1025` | Puerto SMTP (Mailpit 1025; en producción 587 o 465). |
@@ -156,7 +162,7 @@ Definidas en [`.env.example`](.env.example) (que `make dev` copia a `.env`). `co
 | `SEED_ADMIN_PASSWORD` | `admin-dev-1234` | Contraseña del admin del seed (mínimo 8). |
 | `SEED_MEMBER_PASSWORD` | `member-dev-1234` | Contraseña de los members del seed (mínimo 8). |
 
-Variables internas que setean los compose o los scripts (documentadas al final de `.env.example`): `PB_URL`
+Variables internas que setean los compose o los scripts (documentadas al final de `.env.example`): `APP_ENV` (`production`/`development`/`test`, chequeo de placeholders del entrypoint), `PB_URL`
 (PocketBase para `scripts/seed.ts`), `PB_PROXY_TARGET` (destino del proxy de Vite), `PB_BACKUP_URL` (`docker/backup-now.sh`),
 `PB_BIN` (binario de PocketBase de los tests de integración), `MAILPIT_URL` (API de Mailpit en los tests de reset) y
 `E2E_BASE_URL` (Playwright).

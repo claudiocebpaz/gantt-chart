@@ -17,6 +17,8 @@ services:
     tmpfs:
       - /pb/pb_data:uid=10001,gid=10001,mode=0700
     environment:
+      # Chequeo estricto como en producción: los valores de abajo no son placeholders.
+      APP_ENV: test
       APP_NAME: Gantt PM
       APP_URL: http://gantt-pm:8090
       PB_SUPERUSER_EMAIL: superuser@test.local
