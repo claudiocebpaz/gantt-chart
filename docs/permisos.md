@@ -71,9 +71,10 @@ Un member no ve los proyectos ajenos. Crear, editar y borrar proyectos es solo d
 | delete | 403 | 403 | 403 | 403 | 403 |
 
 Casos borde:
-- **create:** `version = 0` (omitida también vale 0; otro valor → 400) y `parent` del mismo proyecto (400 si no).
+- **create:** `version = 0` (omitida también vale 0; otro valor → 400) y `parent` del mismo proyecto (400 si no). Una
+  tarea no puede ser su propio `parent` (400).
 - **update:** la `version` enviada tiene que ser **mayor** que la actual. Igual, menor o ausente → 404. No se puede
-  cambiar `project` (404) ni pasar `parent` a una tarea de otro proyecto (404).
+  cambiar `project` (404), ni pasar `parent` a una tarea de otro proyecto (404), ni a la propia tarea (404).
 - **delete:** nadie. El borrado es lógico (`deleted = true`, que es un update con versión).
 
 ## links
@@ -88,7 +89,8 @@ Casos borde:
 
 Casos borde:
 - **create:** `version = 0` (otro valor → 400), `source` y `target` del mismo proyecto que el link (400 si no), y no en
-  un proyecto ajeno. El índice único `source + target` impide duplicarlo (400).
+  un proyecto ajeno. `source` distinto de `target` (400, también para el admin). El índice único `source + target`
+  impide duplicarlo (400).
 - **update:** `version` mayor que la actual; no cambia `project`, `source` ni `target` (404).
 - **delete:** nadie (borrado lógico).
 
@@ -106,6 +108,51 @@ Casos borde:
 - **create:** `user` igual al autenticado (a nombre de otro, o vacío → 400; vale también para el admin) y `reverts`, si
   viene, de un changeset del **mismo proyecto** (400 si no). No se crea en un proyecto ajeno.
 - **update y delete:** nadie, tampoco dentro de un batch. El log es append-only.
+
+## Proyecto archivado
+
+Un proyecto con `archived = true` es de **solo lectura en el servidor**, también para el admin: para editarlo, primero
+se desarchiva (projects update, que es solo del admin y no depende de `archived`). Las tablas de arriba son para un
+proyecto activo; en uno archivado cambian estas celdas (nonMember, anon y deshabilitados ya estaban rechazados):
+
+| Operación | admin | member |
+|---|---|---|
+| projects view | sí | sí |
+| projects update (desarchivar) | sí | 404 |
+| tasks list / view | sí | sí |
+| tasks create | 400 | 400 |
+| tasks update (también el borrado lógico) | 404 | 404 |
+| links view | sí | sí |
+| links create | 400 | 400 |
+| links update | 404 | 404 |
+| changesets view | sí | sí |
+| changesets create | 400 | 400 |
+
+- Se sigue viendo todo, historial incluido. Desarchivado, vuelve a editarse; archivado de nuevo, vuelve a rechazar.
+- Un batch con una sola escritura en un proyecto archivado falla entero (400) y no escribe nada.
+
+## Batch y proyectos ajenos
+
+Un batch que mezcla escrituras válidas del proyecto propio con una sobre un proyecto ajeno (crear una tarea, editar una
+tarea ajena o crear un link en el otro proyecto) falla entero: 400, y no queda nada escrito, changeset incluido
+(`tests/integration/batch.test.ts`).
+
+## Qué valida el servidor y qué no
+
+Las rules validan **permisos e integridad referencial barata**; el negocio vive en `/core` (AGENTS §2 y §3).
+
+| Se valida en las rules | No se valida en el servidor (lo garantiza `/core`) |
+|---|---|
+| Quién puede leer y escribir cada colección | `end >= start`, duración de milestone |
+| Proyecto archivado de solo lectura | Que `parent` sea una `summary`; ciclos de jerarquía de más de un nivel |
+| Concurrencia optimista (`version`) | Ciclos de dependencias y links hacia ancestros |
+| Mismo proyecto: `parent`, `source`/`target`, `reverts` | Cascada de fechas y recálculo de fases |
+| `parent` distinto de la propia tarea; `source != target` | Que `assignee` sea miembro del proyecto |
+| `changesets.user` = el autenticado; log append-only | Que el changeset describa exactamente las escrituras del batch |
+
+Lo de la derecha requiere recorrer el grafo o conocer reglas de negocio: expresarlo en rules duplicaría `/core` o
+pediría hooks (prohibidos en v1, §6.3). Un cliente que esquive la app puede dejar datos inconsistentes **dentro de un
+proyecto del que ya es miembro**, pero no tocar proyectos ajenos ni archivados, ni reescribir el historial.
 
 ## Otras reglas de infraestructura que cubren los tests
 

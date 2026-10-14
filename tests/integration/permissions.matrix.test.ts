@@ -22,7 +22,9 @@ import {
   type ChangesetRecord,
   type Fixture,
   type LinkRecord,
+  type ProjectRecord,
   type TaskRecord,
+  batchFailure,
   createFixture,
   createUser,
   expectStatus,
@@ -501,6 +503,27 @@ describe('matriz de permisos: actor × colección × operación', () => {
       await tasks.update(t!.id, { parent: fx.tasks.phase.id, version: 1 });
     });
 
+    it('una tarea nueva no puede ser su propio parent (400)', async () => {
+      const id = Math.random().toString(36).slice(2).padEnd(15, '0').slice(0, 15);
+      await expectStatus(
+        fx.member.client.collection('tasks').create(taskBody({ id, project: fx.project.id, type: 'summary', parent: id })),
+        400,
+      );
+      await expectStatus(fx.superuser.collection('tasks').getOne(id), 404);
+    });
+
+    it('update no hace a una tarea su propio parent (404); otro parent del proyecto sí', async () => {
+      const [t] = await freshTasks(fx, 1);
+      const tasks = fx.member.client.collection('tasks');
+      await expectStatus(tasks.update(t!.id, { parent: t!.id, version: 1 }), 404);
+      await expectStatus(fx.admin.client.collection('tasks').update(t!.id, { parent: t!.id, version: 1 }), 404);
+      expect((await fx.superuser.collection('tasks').getOne<TaskRecord>(t!.id)).parent).toBe('');
+      // Sin `parent` en el body la guarda no interviene, y sacarlo de la fase sigue valiendo.
+      await tasks.update(t!.id, { text: 'Sin parent en el body', version: 1 });
+      await tasks.update(t!.id, { parent: fx.tasks.phase.id, version: 2 });
+      await tasks.update(t!.id, { parent: '', version: 3 });
+    });
+
     it('el borrado lógico es un update con version', async () => {
       const [t] = await freshTasks(fx, 1);
       const done = await fx.member.client.collection('tasks').update<TaskRecord>(t!.id, { deleted: true, version: 1 });
@@ -521,6 +544,14 @@ describe('matriz de permisos: actor × colección × operación', () => {
       await expectStatus(links.create({ ...base(), source: s!.id, target: fx.otherTask.id }), 400);
       await expectStatus(links.create({ ...base(), source: fx.otherTask.id, target: t!.id }), 400);
       await links.create({ ...base(), source: s!.id, target: t!.id });
+    });
+
+    it('un link no puede ir de una tarea a sí misma (400), ni para el admin', async () => {
+      const [s] = await freshTasks(fx, 1);
+      await expectStatus(fx.member.client.collection('links').create({ ...base(), source: s!.id, target: s!.id }), 400);
+      await expectStatus(fx.admin.client.collection('links').create({ ...base(), source: s!.id, target: s!.id }), 400);
+      const list = await fx.superuser.collection('links').getList(1, 1, { filter: `source = "${s!.id}"` });
+      expect(list.totalItems).toBe(0);
     });
 
     it('nace con version 0 (400 si no) y no se crea en un proyecto ajeno', async () => {
@@ -594,6 +625,170 @@ describe('matriz de permisos: actor × colección × operación', () => {
         fx.member.client.collection('changesets').create(body(fx.member.record.id, { project: fx.otherProject.id })),
         400,
       );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Proyecto archivado: solo lectura en el servidor, también para el admin
+  // -------------------------------------------------------------------------
+
+  describe('proyecto archivado (solo lectura, admin incluido)', () => {
+    type ArchivedActor = 'admin' | 'member';
+    const ARCHIVED_ACTORS: ArchivedActor[] = ['admin', 'member'];
+
+    let archived: ProjectRecord;
+    let archivedTasks: TaskRecord[];
+    let archivedLink: LinkRecord;
+    let archivedChangeset: ChangesetRecord;
+
+    /**
+     * Tarea fresca (version 0) en el proyecto archivado, armada por el superuser. Cada celda de update
+     * usa la suya: así el rechazo de una celda no depende de lo que haya hecho la anterior con `version`.
+     */
+    const freshArchivedTask = (text = 'Fresca') =>
+      fx.superuser.collection('tasks').create<TaskRecord>(taskBody({ project: archived.id, text }));
+
+    /** Proyecto archivado con `member` como miembro y tres tareas (armado por el superuser). */
+    async function archivedProject(): Promise<{ project: ProjectRecord; tasks: TaskRecord[] }> {
+      const project = await fx.superuser.collection('projects').create<ProjectRecord>({
+        name: `Archivado ${unique()}`,
+        owner: fx.admin.record.id,
+        members: [fx.member.record.id],
+        archived: true,
+      });
+      const tasks: TaskRecord[] = [];
+      for (const text of ['X', 'Y', 'Z']) {
+        tasks.push(await fx.superuser.collection('tasks').create<TaskRecord>(taskBody({ project: project.id, text })));
+      }
+      return { project, tasks };
+    }
+
+    beforeAll(async () => {
+      ({ project: archived, tasks: archivedTasks } = await archivedProject());
+      archivedLink = await fx.superuser.collection('links').create<LinkRecord>({
+        project: archived.id,
+        source: archivedTasks[0]!.id,
+        target: archivedTasks[1]!.id,
+        type: 'e2s',
+        version: 0,
+      });
+      archivedChangeset = await fx.superuser.collection('changesets').create<ChangesetRecord>({
+        project: archived.id,
+        user: fx.member.record.id,
+        summary: 'Antes de archivar',
+        changes: [{ entity: 'task', id: archivedTasks[0]!.id, op: 'create', before: null, after: { text: 'X' } }],
+      });
+    });
+
+    const cells: { name: string; run: (client: PocketBase, actor: Actor) => Promise<unknown>; expected: 'ok' | 400 | 404 }[] = [
+      { name: 'projects view', run: (c) => c.collection('projects').getOne(archived.id), expected: 'ok' },
+      {
+        name: 'tasks list',
+        run: async (c) => {
+          const got = ids(await c.collection('tasks').getFullList({ filter: `project = "${archived.id}"` }));
+          expect(got).toEqual(expect.arrayContaining(ids(archivedTasks)));
+        },
+        expected: 'ok',
+      },
+      { name: 'tasks view', run: (c) => c.collection('tasks').getOne(archivedTasks[0]!.id), expected: 'ok' },
+      {
+        name: 'tasks create',
+        run: (c) => c.collection('tasks').create(taskBody({ project: archived.id, text: 'Nueva' })),
+        expected: 400,
+      },
+      {
+        name: 'tasks update',
+        run: async (c) => c.collection('tasks').update((await freshArchivedTask()).id, { text: 'Editada', version: 1 }),
+        expected: 404,
+      },
+      {
+        name: 'tasks update (borrado lógico)',
+        run: async (c) => c.collection('tasks').update((await freshArchivedTask()).id, { deleted: true, version: 1 }),
+        expected: 404,
+      },
+      { name: 'links view', run: (c) => c.collection('links').getOne(archivedLink.id), expected: 'ok' },
+      {
+        name: 'links create',
+        run: async (c) => {
+          const [s, t] = [await freshArchivedTask('S'), await freshArchivedTask('T')];
+          return c.collection('links').create({ project: archived.id, source: s.id, target: t.id, type: 'e2s', version: 0 });
+        },
+        expected: 400,
+      },
+      {
+        name: 'links update',
+        run: async (c) => {
+          const [s, t] = [await freshArchivedTask('S'), await freshArchivedTask('T')];
+          const link = await fx.superuser
+            .collection('links')
+            .create<LinkRecord>({ project: archived.id, source: s.id, target: t.id, type: 'e2s', version: 0 });
+          return c.collection('links').update(link.id, { deleted: true, version: 1 });
+        },
+        expected: 404,
+      },
+      { name: 'changesets view', run: (c) => c.collection('changesets').getOne(archivedChangeset.id), expected: 'ok' },
+      {
+        name: 'changesets create',
+        run: (c, actor) =>
+          c.collection('changesets').create({
+            project: archived.id,
+            user: actor.record.id,
+            summary: 'No debería quedar',
+            changes: [{ entity: 'task', id: archivedTasks[0]!.id, op: 'update', before: {}, after: {} }],
+          }),
+        expected: 400,
+      },
+    ];
+
+    for (const cell of cells) {
+      it.each(ARCHIVED_ACTORS)(`${cell.name} como %s → ${cell.expected}`, async (key) => {
+        const actor = fx[key];
+        const promise = cell.run(actor.client, actor);
+        if (cell.expected === 'ok') await promise;
+        else await expectStatus(promise, cell.expected);
+      });
+    }
+
+    it('nada de lo rechazado quedó escrito', async () => {
+      const stored = await fx.superuser.collection('tasks').getFullList<TaskRecord>({ filter: `project = "${archived.id}"` });
+      // Solo las del armado (3 + las frescas de las celdas de update), intactas.
+      expect(stored.some((t) => t.text === 'Nueva')).toBe(false);
+      expect(stored.every((t) => t.version === 0 && !t.deleted)).toBe(true);
+      const links = await fx.superuser.collection('links').getFullList<LinkRecord>({ filter: `project = "${archived.id}"` });
+      expect(links.every((l) => l.version === 0 && !l.deleted)).toBe(true);
+      // El del armado más los que armó el superuser para las dos celdas de "links update".
+      expect(links).toHaveLength(1 + ARCHIVED_ACTORS.length);
+      const changesets = await fx.superuser.collection('changesets').getList(1, 1, { filter: `project = "${archived.id}"` });
+      expect(changesets.totalItems).toBe(1);
+    });
+
+    it('el member no desarchiva (404); el admin desarchiva y recién ahí se edita', async () => {
+      const { project, tasks } = await archivedProject();
+      await expectStatus(fx.member.client.collection('projects').update(project.id, { archived: false }), 404);
+      await expectStatus(fx.member.client.collection('tasks').update(tasks[0]!.id, { text: 'x', version: 1 }), 404);
+
+      await fx.admin.client.collection('projects').update(project.id, { archived: false });
+      await fx.member.client.collection('tasks').update(tasks[0]!.id, { text: 'x', version: 1 });
+      await fx.admin.client.collection('tasks').update(tasks[1]!.id, { text: 'y', version: 1 });
+
+      // Y se vuelve a archivar: otra vez de solo lectura.
+      await fx.admin.client.collection('projects').update(project.id, { archived: true });
+      await expectStatus(fx.member.client.collection('tasks').update(tasks[0]!.id, { text: 'z', version: 2 }), 404);
+      await expectStatus(fx.admin.client.collection('tasks').update(tasks[1]!.id, { text: 'z', version: 2 }), 404);
+    });
+
+    it('un batch que toca un proyecto archivado falla entero (400) aunque el resto sea válido', async () => {
+      const a = await fx.superuser.collection('tasks').getOne<TaskRecord>(fx.tasks.a.id);
+      const frozen = await freshArchivedTask();
+      const batch = fx.member.client.createBatch();
+      batch.collection('tasks').update(a.id, { text: 'A en batch', version: a.version + 1 });
+      batch.collection('tasks').update(frozen.id, { text: 'Archivada', version: 1 });
+      expect(batchFailure(await expectStatus(batch.send(), 400))).toMatchObject({ index: 1, status: 404 });
+      expect((await fx.superuser.collection('tasks').getOne<TaskRecord>(frozen.id)).version).toBe(0);
+      expect(await fx.superuser.collection('tasks').getOne<TaskRecord>(a.id)).toMatchObject({
+        text: a.text,
+        version: a.version,
+      });
     });
   });
 });

@@ -118,6 +118,57 @@ describe('batch atómico', () => {
     await expectStatus(fx.superuser.collection('tasks').getOne(newTaskId), 404);
     expect(await countChangesets()).toBe(changesetsBefore);
   });
+
+  // Regresión: una acción válida en el proyecto propio no puede "colar" escrituras en uno ajeno.
+  it.each([
+    ['un update de una tarea ajena', 'update-ajeno'],
+    ['un link en el proyecto ajeno', 'link-ajeno'],
+  ])('un batch que mezcla %s falla entero (400) y no escribe nada', async (_label, kind) => {
+    const a = await fx.superuser.collection('tasks').getOne<TaskRecord>(fx.tasks.a.id);
+    const other = await fx.superuser.collection('tasks').getOne<TaskRecord>(fx.otherTask.id);
+    const extra = await fx.superuser
+      .collection('tasks')
+      .create<TaskRecord>(taskBody({ project: fx.otherProject.id, text: 'Ajena 2' }));
+    const changesetsBefore = await countChangesets();
+    const newTaskId = clientId();
+
+    const batch = fx.member.client.createBatch();
+    batch.collection('tasks').update(a.id, { text: 'A editada', version: a.version + 1 });
+    batch.collection('tasks').create(taskBody({ id: newTaskId, project: fx.project.id, text: 'Nueva' }));
+    if (kind === 'update-ajeno') {
+      batch.collection('tasks').update(other.id, { text: 'Pisada', version: other.version + 1 });
+    } else {
+      batch.collection('links').create({
+        project: fx.otherProject.id,
+        source: other.id,
+        target: extra.id,
+        type: 'e2s',
+        version: 0,
+      });
+    }
+    batch.collection('changesets').create({
+      project: fx.project.id,
+      user: fx.member.record.id,
+      summary: 'Edición que no debe quedar',
+      changes: [{ entity: 'task', id: a.id, op: 'update', before: { text: a.text }, after: { text: 'A editada' } }],
+    });
+
+    const error = await expectStatus(batch.send(), 400);
+    expect(batchFailure(error)).toMatchObject({ index: 2, status: kind === 'update-ajeno' ? 404 : 400 });
+
+    expect(await fx.superuser.collection('tasks').getOne<TaskRecord>(a.id)).toMatchObject({
+      text: a.text,
+      version: a.version,
+    });
+    expect(await fx.superuser.collection('tasks').getOne<TaskRecord>(other.id)).toMatchObject({
+      text: other.text,
+      version: other.version,
+    });
+    await expectStatus(fx.superuser.collection('tasks').getOne(newTaskId), 404);
+    const foreignLinks = await fx.superuser.collection('links').getList(1, 1, { filter: `source = "${other.id}"` });
+    expect(foreignLinks.totalItems).toBe(0);
+    expect(await countChangesets()).toBe(changesetsBefore);
+  });
 });
 
 // Con los rate limits por defecto de la migración (sin variables RATE_LIMIT_*): las sub-requests
