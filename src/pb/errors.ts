@@ -63,6 +63,34 @@ export function toCommitError(error: unknown, writes: readonly Write[]): CommitE
 }
 
 // ---------------------------------------------------------------------------
+// Por qué falló una carga
+// ---------------------------------------------------------------------------
+
+/**
+ * Causa de un error de carga, para que la pantalla elija el estado que muestra:
+ * - `not-found`: no existe, o la view rule no deja verlo (PocketBase responde 404 en los dos casos);
+ * - `forbidden`: 401 / 403;
+ * - `network`: sin respuesta, o 502 / 503 / 504 (el proxy no llega a PocketBase);
+ * - `unknown`: el resto.
+ */
+export type LoadErrorCode = 'not-found' | 'forbidden' | 'network' | 'unknown';
+
+/** 502/503/504: el proxy responde pero PocketBase no. Para el usuario es lo mismo que no tener conexión. */
+const NO_SERVER = new Set([502, 503, 504]);
+
+/** Errores del SDK (`ClientResponseError`) o del transport (con un `code` como `CommitError`). */
+export function loadErrorCode(error: unknown): LoadErrorCode {
+  if (error instanceof ClientResponseError) {
+    if (isNetworkError(error) || NO_SERVER.has(error.status)) return 'network';
+    if (error.status === 404) return 'not-found';
+    if (error.status === 401 || error.status === 403) return 'forbidden';
+    return 'unknown';
+  }
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return code === 'not-found' || code === 'forbidden' || code === 'network' ? code : 'unknown';
+}
+
+// ---------------------------------------------------------------------------
 // Textos para las pantallas
 // ---------------------------------------------------------------------------
 

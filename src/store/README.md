@@ -35,11 +35,22 @@ varios campos en un objeto, usar `useShallow` de `zustand/react/shallow`.
 | `projectId`, `userId` | `string \| null` | Proyecto abierto y autor de los cambios |
 | `status` | `LoadStatus` | |
 | `error` | `string \| null` | Error de carga en español |
+| `errorCode` | `ProjectErrorCode \| null` | Causa del error de carga: `'not-found' \| 'forbidden' \| 'network' \| 'unknown'` (abajo) |
 | `project` | `ProjectInfo \| null` | `{ id, name, description, owner, archived }` |
 | `members` | `UserSummary[]` | `{ id, name, avatarUrl (40x40), avatarLargeUrl (100x100) }` |
 | `state` | `ProjectState` | Todas las tareas y links, **incluidos los borrados**. Inmutable: cada cambio es un objeto nuevo |
 | `lastChange` | `StateChange \| null` | `{ origin, tasks: ids, links: ids }` del último cambio de `state` |
 | `pending` | `number` | Commits en vuelo o en cola |
+
+**`errorCode`** (con `status: 'error'`; `null` en cualquier otro estado) sale de los errores del SDK y del
+transport, para que la pantalla elija qué mostrar sin interpretar `error`:
+
+| Código | Cuándo | Qué muestra la pantalla |
+|---|---|---|
+| `not-found` | 404: el proyecto no existe **o** el usuario no es miembro (la view rule de PocketBase responde 404 en los dos casos) | "Este proyecto no existe o no tenés acceso" + Ir a proyectos |
+| `forbidden` | 401 / 403 | Lo mismo que `not-found` |
+| `network` | Sin respuesta del servidor, o 502 / 503 / 504 | "Sin conexión" + Reintentar |
+| `unknown` | El resto | "No pudimos abrir este proyecto" + `error` + Ir a proyectos y Reintentar |
 
 ### Acciones
 

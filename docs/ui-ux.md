@@ -509,8 +509,14 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   ninguna entrada ofrece Revertir.
 - Estados: cargando (`Spinner` "Cargando historial…" a los 300 ms, también mientras abre el proyecto); error al cargar
   (`EmptyState` danger "No pudimos cargar el historial" + causa + **Reintentar**); error en "Cargar más" (`Alert`
-  danger "No pudimos cargar más cambios" + **Reintentar**, la lista queda); proyecto inexistente o sin acceso
-  (`EmptyState` h1 danger "No pudimos abrir este proyecto" + causa + **Ir a proyectos** y **Reintentar**).
+  danger "No pudimos cargar más cambios" + **Reintentar**, la lista queda). Si el proyecto no se puede abrir, según
+  `useProject.errorCode`:
+  - inexistente o sin acceso (`not-found` / `forbidden`; PocketBase no distingue los dos casos): `EmptyState` h1 con
+    ícono `alert` "Este proyecto no existe o no tenés acceso" / "Si creés que deberías verlo, hablá con un
+    administrador." + **Ir a proyectos**;
+  - sin conexión (`network`): `EmptyState` h1 danger "Sin conexión" / "No pudimos conectarnos con el servidor. Revisá
+    tu conexión." + **Reintentar**;
+  - otro error: `EmptyState` h1 danger "No pudimos abrir este proyecto" + causa + **Ir a proyectos** y **Reintentar**.
 - Vacío: "Todavía no hay cambios" / "Cada cambio en las tareas queda registrado acá." Con filtro: "Ana Pérez no hizo
   cambios en este proyecto" / "Probá con otra persona o mirá los cambios de todo el equipo." + **Ver todos**.
 - Paginación: de a 30 (`HISTORY_PAGE_SIZE` del store) con botón **Cargar más** al final.

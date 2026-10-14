@@ -1,5 +1,6 @@
 import type { ChangesetEntry, Page } from '@core/sync';
 import { screen, waitFor, within } from '@testing-library/react';
+import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
@@ -355,13 +356,46 @@ describe('Historial: estados', () => {
     await entryFor(/movió 'Wireframes'/);
   });
 
-  it('proyecto inexistente o sin acceso', async () => {
+  it.each([404, 403])('proyecto inexistente o sin acceso (%i): lo dice y lleva a proyectos', async (status) => {
     const { scenario } = baseScenario();
     setup = setupHistory(scenario.server());
-    setup.transport.loadProject = () => Promise.reject(new Error('404'));
+    setup.transport.loadProject = () => Promise.reject(new ClientResponseError({ status, response: { status } }));
+    renderApp(PATH);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Este proyecto no existe o no tenés acceso' })).toBeTruthy();
+    expect(screen.getByText('Si creés que deberías verlo, hablá con un administrador.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir a proyectos' }).getAttribute('href')).toBe('/projects');
+    // Reintentar no cambiaría nada.
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('sin conexión: lo dice y Reintentar vuelve a abrir el proyecto', async () => {
+    const { scenario } = baseScenario();
+    setup = setupHistory(scenario.server());
+    const load = setup.transport.loadProject.bind(setup.transport);
+    let calls = 0;
+    setup.transport.loadProject = (projectId) => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new ClientResponseError({ status: 0, isAbort: false })) : load(projectId);
+    };
+    renderApp(PATH);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin conexión' })).toBeTruthy();
+    expect(screen.getByText('No pudimos conectarnos con el servidor. Revisá tu conexión.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ir a proyectos' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await entryFor(/movió 'Wireframes'/);
+    expect(calls).toBe(2);
+  });
+
+  it('cualquier otro error al abrir: la causa, Ir a proyectos y Reintentar', async () => {
+    const { scenario } = baseScenario();
+    setup = setupHistory(scenario.server());
+    setup.transport.loadProject = () => Promise.reject(new ClientResponseError({ status: 500, response: { status: 500 } }));
     renderApp(PATH);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'No pudimos abrir este proyecto' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ir a proyectos' }).getAttribute('href')).toBe('/projects');
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 });

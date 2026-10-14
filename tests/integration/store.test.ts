@@ -19,7 +19,7 @@ import { createProjectsStore, projectsApi } from '@/store/projects';
 import { createUsersStore, usersApi } from '@/store/users';
 import type PocketBase from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Fixture, createFixture, taskBody, type TaskRecord } from './helpers/fixtures';
+import { type Fixture, createFixture, newClient, taskBody, type TaskRecord } from './helpers/fixtures';
 import { type EphemeralPocketBase, startPb } from './helpers/pb';
 import { waitFor } from './helpers/sync';
 
@@ -169,9 +169,27 @@ describe('store', () => {
     it('si no puede cargar el proyecto queda en error, y reabrir lo reintenta', async () => {
       const { project } = projectStoreFor(fx.nonMember.client, []);
       await project.getState().open(fx.project.id, fx.nonMember.record.id);
-      expect(project.getState()).toMatchObject({ status: 'error', error: 'No lo encontramos, o no tenés acceso.' });
+      expect(project.getState()).toMatchObject({
+        status: 'error',
+        error: 'No lo encontramos, o no tenés acceso.',
+        errorCode: 'not-found',
+      });
       await project.getState().open(fx.otherProject.id, fx.nonMember.record.id);
-      expect(project.getState()).toMatchObject({ status: 'ready', project: { name: 'Otro proyecto' } });
+      expect(project.getState()).toMatchObject({ status: 'ready', project: { name: 'Otro proyecto' }, errorCode: null });
+      await project.getState().close();
+
+      // Un proyecto que no existe da lo mismo que uno ajeno (PocketBase responde 404 en los dos casos).
+      await project.getState().open('noexiste000000a', fx.nonMember.record.id);
+      expect(project.getState()).toMatchObject({ status: 'error', errorCode: 'not-found' });
+      await project.getState().close();
+      expect(project.getState().errorCode).toBeNull();
+    });
+
+    it('sin servidor, el error de carga es de red', async () => {
+      const offline = newClient('http://127.0.0.1:9');
+      const { project } = projectStoreFor(offline, [], new PbTransport(offline));
+      await project.getState().open(fx.project.id, fx.member.record.id);
+      expect(project.getState()).toMatchObject({ status: 'error', errorCode: 'network' });
       await project.getState().close();
     });
 

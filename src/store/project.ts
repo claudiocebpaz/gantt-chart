@@ -24,12 +24,15 @@ import {
 } from '@core/sync';
 import { create } from 'zustand';
 import { pb } from '@/pb/client';
-import { errorMessage } from '@/pb/errors';
+import { errorMessage, type LoadErrorCode, loadErrorCode } from '@/pb/errors';
 import { newId } from '@/pb/ids';
 import { PbTransport } from '@/pb/transport';
 import { useHistory } from './history';
 import { pushNotification } from './notifications';
 import type { LoadStatus } from './result';
+
+/** Causa de un error al abrir el proyecto (ver `ProjectStoreState.errorCode`). */
+export type ProjectErrorCode = LoadErrorCode;
 
 export interface ProjectStoreState {
   projectId: string | null;
@@ -38,6 +41,11 @@ export interface ProjectStoreState {
   status: LoadStatus;
   /** Error de carga en español (`status === 'error'`). */
   error: string | null;
+  /**
+   * Causa del error de carga (`status === 'error'`), para elegir qué mostrar: `not-found` (no existe, o no sos
+   * miembro: PocketBase responde 404 en los dos casos), `forbidden`, `network` (sin conexión) o `unknown`.
+   */
+  errorCode: ProjectErrorCode | null;
   project: ProjectInfo | null;
   members: UserSummary[];
   /** Estado del dominio: todas las tareas y links, **incluidos los borrados**. Inmutable. */
@@ -89,6 +97,7 @@ const CLOSED = {
   userId: null,
   status: 'idle' as LoadStatus,
   error: null,
+  errorCode: null,
   project: null,
   members: [],
   state: EMPTY_STATE,
@@ -147,7 +156,7 @@ export function createProjectStore(deps: ProjectStoreDeps) {
           if (!live()) return;
           engine = null;
           void created.dispose();
-          set({ status: 'error', error: errorMessage(error) });
+          set({ status: 'error', error: errorMessage(error), errorCode: loadErrorCode(error) });
         } finally {
           if (live()) opening = null;
         }
