@@ -1,214 +1,412 @@
-# Gantt PM
+<div align="center">
 
-Herramienta interna de gestión de proyectos estilo TeamGantt para un equipo: Gantt, vista de lista, "Mis tareas" e historial
-de cambios con revertir, dependencias fin-a-inicio con cascada automática de fechas, y realtime entre usuarios. Usuarios con
-login y rol `admin` o `member`; todos los miembros de un proyecto ven el Gantt completo y editan cualquier tarea.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+  <img alt="Gantt PM — collaborative Gantt planning for teams" src=".github/assets/banner-light.svg" width="100%">
+</picture>
 
-**Stack y arquitectura.** SPA en React 19 + Vite + TypeScript estricto, con TanStack Router, Zustand y SVAR Gantt/Grid
-(edición MIT, siempre a través de un adapter y de un design system propio). Las reglas de negocio (cascada, ciclos, fases,
-changesets, revertir, conflictos) viven en `/core`, en TypeScript puro, y corren en el navegador. PocketBase 0.40.5 es la
-plataforma: auth, permisos por API rules, realtime, archivos, mail, backups y rate limiting, todo definido en migraciones.
-Se despliega como una sola imagen Docker que sirve el frontend compilado desde `pb_public`. Las decisiones y reglas del
-proyecto están en [`AGENTS.md`](AGENTS.md); el plan de v1, en [`docs/plan-v1.md`](docs/plan-v1.md).
+<p>
+  <strong>An internal project-management tool for a team, in the spirit of TeamGantt.</strong><br>
+  Gantt chart, list view, “My tasks” and a full change history with revert — finish-to-start dependencies with
+  automatic date cascade and realtime collaboration, shipped as a single Docker image.
+</p>
 
-## Requisitos
+<p>
+  <a href="https://github.com/claudiocebpaz/gantt-chart/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/claudiocebpaz/gantt-chart/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white">
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-SPA-646cff?logo=vite&logoColor=white">
+  <img alt="PocketBase 0.40.5" src="https://img.shields.io/badge/PocketBase-0.40.5-b8dbe4?logo=pocketbase&logoColor=black">
+  <img alt="SVAR Gantt (MIT edition)" src="https://img.shields.io/badge/SVAR%20Gantt-MIT%20edition-2f80ed">
+  <br>
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-single%20image-2496ed?logo=docker&logoColor=white">
+  <img alt="Vitest" src="https://img.shields.io/badge/tested%20with-Vitest-6e9f18?logo=vitest&logoColor=white">
+  <img alt="Playwright" src="https://img.shields.io/badge/e2e-Playwright-2ead33?logo=playwright&logoColor=white">
+  <img alt="Domain coverage ≥ 90%" src="https://img.shields.io/badge/core%2Fdomain%20coverage-%E2%89%A590%25-brightgreen">
+</p>
 
-- Docker con Compose v2 (BuildKit).
-- GNU Make (alcanza la 3.81 de macOS).
-- Opcional, para el editor y para iterar tests en el host: Node 22.12+ y pnpm 10.34.6 (`pnpm install --frozen-lockfile`).
-  Nada de lo que corre `make` usa el Node del host.
+<p>
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#testing">Testing</a> ·
+  <a href="#deployment">Deployment</a> ·
+  <a href="#documentation">Docs</a>
+</p>
 
-## Desarrollo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/gantt-dark.png">
+  <img alt="Gantt view of a sample project with phases, a milestone and dependencies" src=".github/assets/gantt-light.png" width="100%">
+</picture>
 
-```sh
-make dev     # crea .env desde .env.example si falta y levanta PocketBase, Vite (hot reload) y Mailpit
-make seed    # datos de ejemplo (idempotente; requiere make dev)
-make down    # baja todo, conserva los datos
+</div>
+
+## Features
+
+**Planning**
+- **Interactive Gantt** — drag to move or resize tasks, draw dependencies, phases (summary tasks) and milestones.
+- **Finish-to-start dependencies with automatic cascade** — moving a task pushes its successors forward; a successor
+  starts after its *latest* predecessor and keeps its duration. Cycles are rejected when the link is created.
+- **Phases recalculate themselves** as the min/max of their children after every change.
+- **List view** and **My tasks** — the same plan as a sortable grid, and a personal view of everything assigned to you.
+
+**Collaboration**
+- **Realtime** — every change shows up instantly for everyone on the project.
+- **Full change history with revert** — every user action produces exactly one changeset; reverting creates a new
+  changeset (history is never rewritten) and warns about conflicts with later changes.
+- **Optimistic concurrency** — each record carries a `version`; stale writes are rejected by the server, and all writes
+  of an action travel in a single atomic batch together with their changeset.
+- **Roles and membership** — `admin` and `member` users; every project member sees the whole Gantt and can edit any task.
+
+**Operations**
+- **Single Docker image** — PocketBase + migrations + frontend, non-root, healthcheck, data on a volume.
+- **Scheduled backups** with retention, one-command restore.
+- **Rate limiting** on the API, login and password reset.
+- **Password reset by email** with branded templates; the admin creates users and the reset email doubles as the invitation.
+- **User avatars** with native thumbnails.
+- **Schema, API rules and settings as code** — everything lives in versioned migrations; nothing is configured by hand.
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/list-dark.png">
+        <img alt="List view" src=".github/assets/list-light.png">
+      </picture>
+      <p align="center"><sub><b>List view</b></sub></p>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/my-tasks-dark.png">
+        <img alt="My tasks" src=".github/assets/my-tasks-light.png">
+      </picture>
+      <p align="center"><sub><b>My tasks</b></sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/history-dark.png">
+        <img alt="Change history with revert" src=".github/assets/history-light.png">
+      </picture>
+      <p align="center"><sub><b>Change history with revert</b></sub></p>
+    </td>
+    <td width="50%">
+      <img alt="Dragging a task cascades its successors" src=".github/assets/cascade.gif">
+      <p align="center"><sub><b>Automatic date cascade</b></sub></p>
+    </td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (React 19 SPA)"]
+    direction TB
+    UI["Screens<br/><code>src/features</code>"] --> DS["Design system<br/><code>src/ui</code>"]
+    UI --> GA["Gantt adapter<br/><code>src/gantt</code>"]
+    UI --> ST["Zustand store<br/><code>src/store</code>"]
+    GA -- "intercept → core → exec" --> CORE
+    ST --> CORE["Domain<br/><code>core/domain</code><br/>cascade · cycles · phases<br/>changesets · revert · conflicts"]
+    CORE --> SYNC["Sync engine<br/><code>core/sync</code>"]
+    SYNC --> TR["Transport<br/><code>src/pb</code>"]
+  end
+
+  subgraph Image["Single Docker image"]
+    direction TB
+    PB["PocketBase 0.40.5<br/>auth · API rules · realtime<br/>batch · files · mail · backups"]
+    MIG[("pb_migrations<br/>schema · rules · settings")] --> PB
+    PUB["pb_public<br/>compiled frontend"] --> PB
+  end
+
+  TR -- "atomic batch + changeset" --> PB
+  PB -- "realtime events" --> TR
 ```
 
-| Qué | URL (defaults) | Variable del puerto |
+The design follows a few strict principles (the full set lives in [`AGENTS.md`](AGENTS.md)):
+
+1. **Business logic runs in the client.** How tasks, dates, dependencies and history behave (cascade, cycle detection,
+   phase recalculation, changesets, revert, conflicts) lives in `/core` — pure TypeScript with no React, SVAR or
+   PocketBase imports, tested first, with date-only arithmetic behind a pluggable `Calendar`.
+2. **PocketBase is the platform.** Everything that is infrastructure — auth, permissions, realtime, files, mail,
+   backups, rate limiting, logs — uses PocketBase's native features. The server decides *who* can do *what* through API
+   rules; the change log is append-only and deletes are logical.
+3. **SVAR is consumed, never modified.** The Gantt is wrapped by an adapter that intercepts SVAR actions, delegates the
+   decision to `/core` and re-emits the result. Every extension is registered with its retirement criterion in
+   [`EXTENSIONS.md`](EXTENSIONS.md), and the used surface in [`SVAR_SURFACE.md`](SVAR_SURFACE.md). Only the MIT edition is used.
+4. **The UI is decoupled from the component library.** Screens use an in-house design system (`/src/ui`) with its own
+   domain-level API and `--app-*` CSS tokens, so the underlying library can be swapped by rewriting one folder.
+5. **Self-contained and dockerized.** Fonts and icons ship inside the image; nothing is downloaded at runtime.
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Frontend | React 19, Vite, TypeScript (strict), TanStack Router (Zod-validated search params), Zustand |
+| Gantt & grid | SVAR React Gantt + DataGrid (MIT edition), SVAR Core behind an in-house design system |
+| Backend | PocketBase 0.40.5 (pinned, checksum-verified): auth, API rules, realtime, batch API, files, SMTP, backups |
+| Testing | Vitest (unit, browser mode in real Chromium), integration against ephemeral PocketBase, Playwright e2e, Mailpit |
+| Delivery | Multi-stage Docker, Docker Compose (dev / test / prod), Makefile, GitHub Actions |
+
+## Quick start
+
+**Requirements:** Docker with Compose v2 (BuildKit) and GNU Make (macOS's 3.81 is enough). Optionally, for your editor
+and for running tests on the host: Node 22.12+ and pnpm 10.34.6 (`pnpm install --frozen-lockfile`). Nothing that
+`make` runs uses the host's Node.
+
+```sh
+make dev     # creates .env from .env.example if missing; starts PocketBase, Vite (hot reload) and Mailpit
+make seed    # sample data (idempotent; requires make dev)
+make down    # stops everything, keeps the data
+```
+
+| Service | URL (defaults) | Port variable |
 |---|---|---|
-| App en desarrollo (Vite; hace proxy de `/api` y `/_/` a PocketBase) | http://localhost:5173 | `DEV_WEB_PORT` |
-| PocketBase (API y dashboard en `/_/`) | http://localhost:8091 | `DEV_PB_PORT` |
-| Mailpit (mails capturados: reset de contraseña, invitaciones) | http://localhost:8025 | `DEV_MAILPIT_PORT` |
-| Imagen de producción (`make up`) | http://localhost:8090 | `HTTP_PORT` |
+| Dev app (Vite; proxies `/api` and `/_/` to PocketBase) | http://localhost:5173 | `DEV_WEB_PORT` |
+| PocketBase (API and dashboard at `/_/`) | http://localhost:8091 | `DEV_PB_PORT` |
+| Mailpit (captured emails: password reset, invitations) | http://localhost:8025 | `DEV_MAILPIT_PORT` |
+| Production image (`make up`) | http://localhost:8090 | `HTTP_PORT` |
 
-El `.env` que crea `make dev` trae los valores de ejemplo (`APP_ENV=development` lo fija `compose.dev.yml`). **Producción no arranca con ellos**: ver [Deploy y operación](#deploy-y-operación).
+The `.env` created by `make dev` carries the example values (`compose.dev.yml` sets `APP_ENV=development`).
+**Production refuses to start with them** — see [Deployment](#deployment).
 
-### Datos de ejemplo (`make seed`)
+### Sample data
 
-`scripts/seed.ts` se autentica como superuser (`PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD`) y crea, si no existen:
+`make seed` runs `scripts/seed.ts`, which authenticates as the superuser (`PB_SUPERUSER_EMAIL` /
+`PB_SUPERUSER_PASSWORD`) and creates, if missing:
 
-| Usuario | Rol | Email | Contraseña (defaults de `.env.example`) |
+| User | Role | Email | Password (`.env.example` defaults) |
 |---|---|---|---|
 | Laura Gómez | admin | `SEED_ADMIN_EMAIL` (`admin@example.com`) | `SEED_ADMIN_PASSWORD` (`admin-dev-1234`) |
 | Mateo Rojas | member | `mateo.rojas@example.com` | `SEED_MEMBER_PASSWORD` (`member-dev-1234`) |
 | Valentina Díaz | member | `valentina.diaz@example.com` | `SEED_MEMBER_PASSWORD` |
 
-Y el proyecto "Lanzamiento sitio web" con los tres como miembros, 12 tareas (2 fases, 1 milestone, fechas relativas a hoy),
-10 dependencias y un changeset inicial. Si el proyecto ya tiene tareas, no toca nada. Son credenciales de **desarrollo**: no
-corras el seed en producción.
+Plus the project “Lanzamiento sitio web” with all three as members, 12 tasks (2 phases, 1 milestone, dates relative to
+today), 10 dependencies and an initial changeset. If the project already has tasks, nothing is touched. These are
+**development** credentials: do not run the seed in production.
 
-## Targets del Makefile
+<details>
+<summary><b>All Makefile targets</b></summary>
 
-Todo corre dentro de Docker. `make help` lista lo mismo.
+<br>
 
-| Target | Qué hace |
+Everything runs inside Docker. `make help` lists the same.
+
+| Target | What it does |
 |---|---|
-| `make help` | Lista los targets. |
-| `make dev` | Crea `.env` si falta y levanta el entorno de desarrollo (PocketBase, Vite con hot reload, Mailpit). |
-| `make down` | Baja el entorno de desarrollo y el de producción local. Conserva los datos. |
-| `make seed` | Carga el proyecto de ejemplo en el PocketBase de desarrollo (requiere `make dev`). Idempotente. |
-| `make logs` | Sigue los logs del entorno de desarrollo. |
-| `make shell-pb` | Shell dentro del contenedor de PocketBase de desarrollo. |
-| `make lint` | ESLint (con las fronteras de imports de AGENTS.md) + chequeo de `--wx-` en `src/features` y `src/layout`. |
-| `make typecheck` | `tsc -b` sobre todo el repo. |
-| `make test-unit` | Vitest: `core` (con cobertura, umbral 90% en `core/domain`), `ui` y `svar-contract` (browser mode, Chromium). |
-| `make test-integration` | Vitest contra un PocketBase efímero por suite (más Mailpit). |
-| `make test-e2e` | Playwright contra la imagen de producción (servicio `gantt-pm` de `compose.test`). |
-| `make test` | `test-unit` + `test-integration` + `test-e2e`. CI corre `make lint typecheck test`. |
-| `make build` | Construye la imagen de producción `gantt-pm:latest`. |
-| `make up` | Levanta la imagen de producción (`docker/compose.yml`, puerto `HTTP_PORT`). Requiere `make build` y un `.env` propio: **no lo crea** y falla si falta. |
-| `make backup-now` | Backup inmediato de producción (`POST /api/backups`), vía `docker/backup-now.sh` en el contenedor `app`. Requiere `make up`. |
-| `make restore BACKUP=archivo.zip` | Restaura un backup en producción: para la app, guarda el estado actual en `pb_data/backups/pre-restore-*.tar.gz`, reemplaza `pb_data` y vuelve a levantar. Pide confirmación (o `CONFIRM=1`). Ver [`docs/operacion.md`](docs/operacion.md). |
+| `make help` | Lists the targets. |
+| `make dev` | Creates `.env` if missing and starts the dev environment (PocketBase, Vite with hot reload, Mailpit). |
+| `make down` | Stops the dev environment and the local production one. Keeps the data. |
+| `make seed` | Loads the sample project into the dev PocketBase (requires `make dev`). Idempotent. |
+| `make logs` | Follows the dev environment logs. |
+| `make shell-pb` | Shell inside the dev PocketBase container. |
+| `make lint` | ESLint (with the import boundaries from AGENTS.md) + check for `--wx-` in `src/features` and `src/layout`. |
+| `make typecheck` | `tsc -b` over the whole repo. |
+| `make test-unit` | Vitest: `core` (with coverage, 90% threshold on `core/domain`), `ui` and `svar-contract` (browser mode, Chromium). |
+| `make test-integration` | Vitest against one ephemeral PocketBase per suite (plus Mailpit). |
+| `make test-e2e` | Playwright against the production image (`gantt-pm` service in `compose.test`). |
+| `make test` | `test-unit` + `test-integration` + `test-e2e`. CI runs `make lint typecheck test`. |
+| `make build` | Builds the production image `gantt-pm:latest`. |
+| `make up` | Starts the production image (`docker/compose.yml`, port `HTTP_PORT`). Requires `make build` and your own `.env`: it **does not create it** and fails if missing. |
+| `make backup-now` | Immediate production backup (`POST /api/backups`) via `docker/backup-now.sh` in the `app` container. Requires `make up`. |
+| `make restore BACKUP=file.zip` | Restores a production backup: stops the app, saves the current state to `pb_data/backups/pre-restore-*.tar.gz`, replaces `pb_data` and starts again. Asks for confirmation (or `CONFIRM=1`). See [`docs/operacion.md`](docs/operacion.md). |
 
-Los targets de calidad y tests usan `docker/compose.test.yml`, que no publica puertos ni lee `.env`, y limpian con
-`down -v` al terminar, aunque fallen.
+The quality and test targets use `docker/compose.test.yml`, which publishes no ports and does not read `.env`, and they
+clean up with `down -v` when they finish, even on failure.
 
-## Tests
+</details>
 
-`make test` es la referencia; CI corre `make lint typecheck test`. Por capa:
+## Testing
 
-| Capa | Dónde | Cómo |
-|---|---|---|
-| Dominio y sync (`/core`) | `tests/core` | `make test-unit` |
-| Componentes (`/src/ui`) | `tests/ui` | `make test-unit` |
-| Contrato SVAR | `tests/svar-contract` | `make test-unit` (browser mode) |
-| Integración (PocketBase real efímero: permisos, concurrencia, batch, backups y restore, mail, settings) | `tests/integration` | `make test-integration` |
-| E2E (Playwright contra la imagen de producción) | `tests/e2e` | `make test-e2e` |
+Every layer is tested automatically, and `make test` runs exactly what CI runs (`make lint typecheck test`), all inside Docker.
 
-**Iterar en el host**, sin construir imágenes (el disco de Docker suele ser el cuello de botella):
+| Layer | Where | What it covers | How |
+|---|---|---|---|
+| Domain & sync (`/core`) | `tests/core` | Cascade, cycles, phases, changesets, revert, conflicts, sync engine. ≥ 90% line and branch coverage on `core/domain`, run under a DST timezone. | `make test-unit` |
+| Components (`/src/ui`) | `tests/ui` | Every design-system component through its public API, in real Chromium (not jsdom). | `make test-unit` |
+| SVAR contract | `tests/svar-contract` | Every intercepted action and every SVAR method we use (browser mode). | `make test-unit` |
+| Integration | `tests/integration` | Against a real ephemeral PocketBase: full permission matrix, `version` concurrency, batch atomicity, append-only log, backups and restore, password reset via Mailpit, settings applied by migration. | `make test-integration` |
+| End-to-end | `tests/e2e` | Playwright against the production Docker image: full flows, realtime with two browsers, revert. | `make test-e2e` |
+
+**Iterating on the host**, without building images (Docker disk is usually the bottleneck):
 
 ```sh
 pnpm install --frozen-lockfile
-sh scripts/fetch-pb.sh                                   # baja PocketBase 0.40.5 (sha256 fijado) a .cache/pocketbase/
+sh scripts/fetch-pb.sh                                   # downloads PocketBase 0.40.5 (pinned sha256) to .cache/pocketbase/
 PB_BIN=.cache/pocketbase/pocketbase pnpm test:integration
-pnpm test:unit                                           # core, ui y svar-contract (necesita el Chromium de Playwright)
+pnpm test:unit                                           # core, ui and svar-contract (needs Playwright's Chromium)
 pnpm lint && pnpm typecheck
 ```
 
-Los tests de reset de contraseña necesitan Mailpit: sin `MAILPIT_URL` se saltean con un aviso (en Docker lo provee
-`compose.test`). El test de restore (`tests/integration/backup-restore.test.ts`) usa `node:sqlite` para la rotación de clave.
+Password-reset tests need Mailpit: without `MAILPIT_URL` they are skipped with a warning (in Docker, `compose.test`
+provides it). The restore test (`tests/integration/backup-restore.test.ts`) uses `node:sqlite` for key rotation.
 
-## Deploy y operación
+## Deployment
 
 ```sh
-cp .env.example .env     # obligatorio y a mano: make up NO lo crea. Editá APP_URL, PB_SUPERUSER_*, PB_ENCRYPTION_KEY y SMTP_*
+cp .env.example .env     # required, by hand: make up does NOT create it. Edit APP_URL, PB_SUPERUSER_*, PB_ENCRYPTION_KEY and SMTP_*
 make build && make up
 ```
 
-**Seguridad del primer arranque.** Los valores de ejemplo de `.env.example` están publicados en el repo, así que el
-entrypoint de la imagen **corta con error** si `PB_SUPERUSER_PASSWORD` es el de ejemplo o tiene menos de 12 caracteres, o
-si `PB_ENCRYPTION_KEY` es la de ejemplo (generala con `openssl rand -hex 16`). El chequeo depende de `APP_ENV`
-(`production` por defecto): `compose.yml` lo fuerza a `production`, `compose.dev.yml` pone `development` (acepta los
-ejemplos) y `compose.test.yml` pone `test` (estricto, con valores propios no-placeholder).
+**First-start safety.** The `.env.example` values are public, so the image entrypoint **exits with an error** if
+`PB_SUPERUSER_PASSWORD` is the example one or shorter than 12 characters, or if `PB_ENCRYPTION_KEY` is the example one
+(generate one with `openssl rand -hex 16`). The check depends on `APP_ENV` (`production` by default): `compose.yml`
+forces `production`, `compose.dev.yml` sets `development` (accepts the examples) and `compose.test.yml` sets `test`
+(strict, with its own non-placeholder values).
 
-La imagen única trae PocketBase (versión y checksum fijados), las migraciones, el hook de settings y el frontend. Usuario no
-root, healthcheck en `/api/health`, datos en el volumen `pb_data`. Backups automáticos con cron y retención, rate limiting
-por IP, reset de contraseña por mail. La guía completa está en **[`docs/operacion.md`](docs/operacion.md)**:
+The single image bundles PocketBase (pinned version and checksum), the migrations, the settings hook and the frontend.
+It runs as a non-root user, exposes a healthcheck at `/api/health` and keeps data in the `pb_data` volume. Automatic
+backups with cron and retention, per-IP rate limiting, password reset by email. The full operations guide (in Spanish)
+is **[`docs/operacion.md`](docs/operacion.md)**:
 
-- variables obligatorias, primer arranque (superuser, migraciones, primer admin);
-- cambiar SMTP o URL (el hook re-aplica el entorno en cada arranque);
-- backups: automáticos, `make backup-now`, sacarlos del volumen y **restore paso a paso** (con la advertencia de `PB_ENCRYPTION_KEY`);
-- rotar `PB_ENCRYPTION_KEY`;
-- detrás de un proxy inverso (`TRUSTED_PROXY_HEADERS`), logs, healthcheck y actualizar la imagen.
+- required variables and first start (superuser, migrations, first admin);
+- changing SMTP or the URL (the hook re-applies the environment on every start);
+- backups: automatic, `make backup-now`, getting them out of the volume, and **step-by-step restore** (with the `PB_ENCRYPTION_KEY` caveat);
+- rotating `PB_ENCRYPTION_KEY`;
+- running behind a reverse proxy (`TRUSTED_PROXY_HEADERS`), logs, healthcheck and upgrading the image.
 
-## Variables de entorno
+<details>
+<summary><b>Environment variables</b></summary>
 
-Definidas en [`.env.example`](.env.example) (que `make dev` copia a `.env` si falta; `make up` no). `compose.test.yml` no lee `.env`: los tests tienen su entorno fijo.
+<br>
 
-| Variable | Default | Para qué |
+Defined in [`.env.example`](.env.example) (which `make dev` copies to `.env` if missing; `make up` does not).
+`compose.test.yml` does not read `.env`: tests have their own fixed environment.
+
+| Variable | Default | Purpose |
 |---|---|---|
-| `APP_NAME` | `"Gantt PM"` | Nombre de la app en PocketBase, los mails y el remitente (el título de la interfaz está fijo en el código). |
-| `APP_URL` | `http://localhost:8090` | URL pública; va en los links de los mails. En `make dev` se fuerza a `http://localhost:$DEV_WEB_PORT`. |
-| `HTTP_PORT` | `8090` | Puerto del host de la imagen de producción (`make up`). |
-| `DEV_PB_PORT` | `8091` | Puerto del host de PocketBase de desarrollo. |
-| `DEV_WEB_PORT` | `5173` | Puerto del host de Vite. |
-| `DEV_MAILPIT_PORT` | `8025` | Puerto del host de la UI de Mailpit. |
-| `PB_SUPERUSER_EMAIL` | `superuser@example.com` | Superuser de PocketBase; el entrypoint lo crea o actualiza en cada arranque (si están las dos variables). |
-| `PB_SUPERUSER_PASSWORD` | `cambiar-esta-clave` | Contraseña del superuser. En producción, mínimo 12 caracteres y distinta del ejemplo, o el contenedor no arranca. |
-| `PB_ENCRYPTION_KEY` | `cambiar-por-32-caracteres-xxxxxx` | Cifra los settings de PocketBase (incluida la clave SMTP). Exactamente 32 caracteres; el ejemplo se rechaza fuera de desarrollo. Vacía: sin cifrar. Perderla o cambiarla con datos ya cifrados impide arrancar y restaurar backups. |
-| `SMTP_ENABLED` | `true` | Activa el envío por SMTP. |
-| `SMTP_HOST` | `mailpit` | Servidor SMTP. |
-| `SMTP_PORT` | `1025` | Puerto SMTP (Mailpit 1025; en producción 587 o 465). |
-| `SMTP_USERNAME` | vacío | Usuario SMTP. |
-| `SMTP_PASSWORD` | vacío | Contraseña SMTP. |
-| `SMTP_TLS` | `false` | TLS implícito (puerto 465). Con `false`, STARTTLS si el servidor lo ofrece. |
-| `SMTP_AUTH_METHOD` | `PLAIN` | `PLAIN` o `LOGIN`. |
-| `MAIL_SENDER_NAME` | `"Gantt PM"` | Nombre del remitente. |
-| `MAIL_SENDER_ADDRESS` | `no-reply@example.com` | Dirección del remitente. |
-| `BACKUPS_CRON` | `"0 3 * * *"` | Cron (UTC) de los backups automáticos. |
-| `BACKUPS_MAX_KEEP` | `7` | Backups automáticos que se conservan. |
-| `RATE_LIMIT_API_MAX` | `300` | Límite general de la API, requests por ventana y por IP. |
-| `RATE_LIMIT_API_DURATION` | `10` | Ventana del límite general, en segundos. |
-| `RATE_LIMIT_AUTH_MAX` | `10` | Intentos de login por ventana y por IP. |
-| `RATE_LIMIT_AUTH_DURATION` | `60` | Ventana del límite de login, en segundos. |
-| `RATE_LIMIT_RESET_MAX` | `10` | Pedidos de reset de contraseña por ventana y por IP (también limita las invitaciones del admin). |
-| `RATE_LIMIT_RESET_DURATION` | `300` | Ventana del límite de reset, en segundos. |
-| `TRUSTED_PROXY_HEADERS` | vacío | Headers de IP real de un proxy inverso (p. ej. `X-Forwarded-For`), separados por coma. |
-| `BATCH_MAX_REQUESTS` | `200` | Operaciones máximas por request de `/api/batch`. |
-| `BATCH_TIMEOUT` | `10` | Tiempo máximo de un batch, en segundos. |
-| `SEED_ADMIN_EMAIL` | `admin@example.com` | Email del admin que crea `make seed`. |
-| `SEED_ADMIN_PASSWORD` | `admin-dev-1234` | Contraseña del admin del seed (mínimo 8). |
-| `SEED_MEMBER_PASSWORD` | `member-dev-1234` | Contraseña de los members del seed (mínimo 8). |
+| `APP_NAME` | `"Gantt PM"` | App name in PocketBase, emails and sender (the UI title is fixed in code). |
+| `APP_URL` | `http://localhost:8090` | Public URL, used in email links. `make dev` forces it to `http://localhost:$DEV_WEB_PORT`. |
+| `HTTP_PORT` | `8090` | Host port of the production image (`make up`). |
+| `DEV_PB_PORT` | `8091` | Host port of the dev PocketBase. |
+| `DEV_WEB_PORT` | `5173` | Host port of Vite. |
+| `DEV_MAILPIT_PORT` | `8025` | Host port of the Mailpit UI. |
+| `PB_SUPERUSER_EMAIL` | `superuser@example.com` | PocketBase superuser; the entrypoint creates or updates it on every start (if both variables are set). |
+| `PB_SUPERUSER_PASSWORD` | `cambiar-esta-clave` | Superuser password. In production, at least 12 characters and different from the example, or the container won't start. |
+| `PB_ENCRYPTION_KEY` | `cambiar-por-32-caracteres-xxxxxx` | Encrypts PocketBase settings (including the SMTP password). Exactly 32 characters; the example is rejected outside development. Empty: unencrypted. Losing or changing it with already-encrypted data prevents starting and restoring backups. |
+| `SMTP_ENABLED` | `true` | Enables sending via SMTP. |
+| `SMTP_HOST` | `mailpit` | SMTP server. |
+| `SMTP_PORT` | `1025` | SMTP port (Mailpit 1025; in production 587 or 465). |
+| `SMTP_USERNAME` | empty | SMTP user. |
+| `SMTP_PASSWORD` | empty | SMTP password. |
+| `SMTP_TLS` | `false` | Implicit TLS (port 465). With `false`, STARTTLS if the server offers it. |
+| `SMTP_AUTH_METHOD` | `PLAIN` | `PLAIN` or `LOGIN`. |
+| `MAIL_SENDER_NAME` | `"Gantt PM"` | Sender name. |
+| `MAIL_SENDER_ADDRESS` | `no-reply@example.com` | Sender address. |
+| `BACKUPS_CRON` | `"0 3 * * *"` | Cron (UTC) for automatic backups. |
+| `BACKUPS_MAX_KEEP` | `7` | Automatic backups to keep. |
+| `RATE_LIMIT_API_MAX` | `300` | General API limit, requests per window per IP. |
+| `RATE_LIMIT_API_DURATION` | `10` | General limit window, in seconds. |
+| `RATE_LIMIT_AUTH_MAX` | `10` | Login attempts per window per IP. |
+| `RATE_LIMIT_AUTH_DURATION` | `60` | Login limit window, in seconds. |
+| `RATE_LIMIT_RESET_MAX` | `10` | Password-reset requests per window per IP (also limits admin invitations). |
+| `RATE_LIMIT_RESET_DURATION` | `300` | Reset limit window, in seconds. |
+| `TRUSTED_PROXY_HEADERS` | empty | Real-IP headers from a reverse proxy (e.g. `X-Forwarded-For`), comma-separated. |
+| `BATCH_MAX_REQUESTS` | `200` | Maximum operations per `/api/batch` request. |
+| `BATCH_TIMEOUT` | `10` | Maximum batch duration, in seconds. |
+| `SEED_ADMIN_EMAIL` | `admin@example.com` | Email of the admin created by `make seed`. |
+| `SEED_ADMIN_PASSWORD` | `admin-dev-1234` | Password of the seed admin (min. 8). |
+| `SEED_MEMBER_PASSWORD` | `member-dev-1234` | Password of the seed members (min. 8). |
 
-Variables internas que setean los compose o los scripts (documentadas al final de `.env.example`): `APP_ENV` (`production`/`development`/`test`, chequeo de placeholders del entrypoint), `PB_URL`
-(PocketBase para `scripts/seed.ts`), `PB_PROXY_TARGET` (destino del proxy de Vite), `PB_BACKUP_URL` (`docker/backup-now.sh`),
-`PB_BIN` (binario de PocketBase de los tests de integración), `MAILPIT_URL` (API de Mailpit en los tests de reset) y
-`E2E_BASE_URL` (Playwright).
+Internal variables set by the compose files or scripts (documented at the end of `.env.example`): `APP_ENV`
+(`production`/`development`/`test`, placeholder check in the entrypoint), `PB_URL` (PocketBase for `scripts/seed.ts`),
+`PB_PROXY_TARGET` (Vite proxy target), `PB_BACKUP_URL` (`docker/backup-now.sh`), `PB_BIN` (PocketBase binary for
+integration tests), `MAILPIT_URL` (Mailpit API for reset tests) and `E2E_BASE_URL` (Playwright).
 
-## Estructura del repo
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
+
+<br>
+
+- **`all predefined address pools have been fully subnetted`** — Docker ran out of ranges for new networks. Remove
+  networks you don't use (`docker network ls`) or pass a Compose override with a fixed subnet, without touching the
+  repo: `make test TEST_OVERRIDE=/path/override.yml` (also `DEV_OVERRIDE` and `PROD_OVERRIDE`), where the override
+  defines `networks.default.ipam.config[0].subnet`.
+- **Local overrides** — the Makefile picks up, if present, `docker/local/compose.dev.override.yml`,
+  `docker/local/compose.test.override.yml` and `docker/local/compose.override.yml` (production). `docker/local/` is
+  git-ignored: that's where your machine-specific needs go (subnets, etc.).
+- **Disk full** — the test and production images are heavy; clean up with `docker system prune` before building.
+
+</details>
+
+## Project structure
 
 ```
-core/                 TS puro (sin React, SVAR ni PocketBase): domain/ (cascada, ciclos, fases, changesets, revertir) y sync/
+core/                 Pure TS (no React, SVAR or PocketBase): domain/ (cascade, cycles, phases, changesets, revert) and sync/
 src/
-  pb/                 cliente PocketBase y Transport
-  store/              stores Zustand
-  gantt/              adapter de SVAR Gantt + Grid (único lugar que los importa)
-  ui/                 design system propio (único lugar que importa SVAR Core)
-  layout/             shell de la app
-  features/           pantallas (proyecto, mis tareas, historial, admin de usuarios, ...)
+  pb/                 PocketBase client and Transport
+  store/              Zustand stores
+  gantt/              SVAR Gantt + Grid adapter (the only place that imports them)
+  ui/                 In-house design system (the only place that imports SVAR Core)
+  layout/             App shell
+  features/           Screens (project, my tasks, history, user admin, ...)
   routes/             TanStack Router
-pb_migrations/        schema, API rules y settings versionados
-pb_hooks/             settings_from_env.pb.js (único hook de v1) y lib/
-docker/               Dockerfile, compose de dev/test/prod, entrypoint, backup-now.sh, restore.sh
+pb_migrations/        Versioned schema, API rules and settings
+pb_hooks/             settings_from_env.pb.js (the only v1 hook) and lib/
+docker/               Dockerfile, dev/test/prod compose files, entrypoint, backup-now.sh, restore.sh
 scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh
 tests/                core, ui, svar-contract, integration, e2e
-docs/                 plan, decisiones, UI/UX, permisos, operación, v2-backlog, context packs de SVAR (ai/svar)
-.claude/skills/       skill svar-react
-.mcp.json             MCP servers del proyecto (context7, svar-mcp)
+docs/                 Plan, decisions, UI/UX, permissions, operations, v2 backlog, SVAR context packs (ai/svar)
+.claude/skills/       svar-react skill
+.mcp.json             Project MCP servers (context7, svar-mcp)
 ```
 
-## Documentación
+## Built with AI agents
 
-- [`AGENTS.md`](AGENTS.md): reglas y arquitectura del proyecto.
-- [`docs/plan-v1.md`](docs/plan-v1.md): plan de v1 por fases.
-- [`docs/decisiones.md`](docs/decisiones.md): decisiones de diseño con fecha y motivo.
-- [`docs/operacion.md`](docs/operacion.md): deploy, backups, restore, rotación de clave, proxy.
-- [`docs/ui-ux.md`](docs/ui-ux.md): diseño de la interfaz.
-- [`docs/permisos.md`](docs/permisos.md): matriz de permisos y API rules.
-- [`docs/v2-backlog.md`](docs/v2-backlog.md): lo que queda fuera de v1.
-- [`core/README.md`](core/README.md) y [`core/sync/README.md`](core/sync/README.md): API del dominio y del sync engine.
+This project was built by directing AI coding agents, with the engineering discipline written down rather than left
+to chance:
+
+- **[`AGENTS.md`](AGENTS.md) is the project's permanent memory.** Every agent session reads it first: architecture
+  principles, a decision map of *where* each kind of change belongs, scope boundaries (v1 vs v2), the SVAR extension
+  ladder, testing requirements and a definition of done.
+- **Decisions are recorded, not remembered.** Design decisions not covered by the rules go to
+  [`docs/decisiones.md`](docs/decisiones.md) with date and rationale; out-of-scope requests go to
+  [`docs/v2-backlog.md`](docs/v2-backlog.md).
+- **No API from memory.** Library usage is verified against the installed version through MCP servers (Context7 and
+  SVAR's docs server, configured in [`.mcp.json`](.mcp.json)), a committed `svar-react` skill and offline context packs.
+- **Orchestrated sub-agents.** Work is split by type and model: the most capable model for domain logic, permissions,
+  concurrency and all UI/UX; a mid-tier model for implementation against an agreed contract; a fast model only for
+  read-only, verifiable chores. The final QA is always done by an agent that did not write the code.
+- **Guardrails enforced by tooling.** ESLint import boundaries, a CSS-token check, coverage thresholds and the full
+  Docker test suite in CI keep the rules honest.
+
+## Roadmap
+
+v1 is feature-complete. Planned for v2 (tracked in [`docs/v2-backlog.md`](docs/v2-backlog.md)), with v1 designed not
+to block any of it:
+
+- Working days and holidays (pluggable through the `Calendar` interface in `core/domain/calendar.ts`).
+- Dependency types other than finish-to-start, and lag (`links.type` is already a `select` field).
+- Comments and attachments on tasks.
+- Notifications (email or in-app).
+- Per-project statistics via view collections.
+- OAuth, MFA / OTP and email verification.
+- Invitation and welcome emails with hooks.
+
+## Documentation
+
+The in-depth documentation is written in Spanish.
+
+- [`AGENTS.md`](AGENTS.md) — project rules and architecture.
+- [`docs/plan-v1.md`](docs/plan-v1.md) — v1 plan by phases.
+- [`docs/decisiones.md`](docs/decisiones.md) — design decisions with date and rationale.
+- [`docs/operacion.md`](docs/operacion.md) — deployment, backups, restore, key rotation, reverse proxy.
+- [`docs/ui-ux.md`](docs/ui-ux.md) — UI/UX specification.
+- [`docs/permisos.md`](docs/permisos.md) — permission matrix and API rules.
+- [`docs/v2-backlog.md`](docs/v2-backlog.md) — what is out of v1.
+- [`core/README.md`](core/README.md) and [`core/sync/README.md`](core/sync/README.md) — domain and sync engine API.
 - [`src/store/README.md`](src/store/README.md), [`src/ui/README.md`](src/ui/README.md), [`src/gantt/README.md`](src/gantt/README.md).
-- [`SVAR_SURFACE.md`](SVAR_SURFACE.md) y [`EXTENSIONS.md`](EXTENSIONS.md): lo que usamos de SVAR y las extensiones sobre él.
+- [`SVAR_SURFACE.md`](SVAR_SURFACE.md) and [`EXTENSIONS.md`](EXTENSIONS.md) — the SVAR surface we use and our extensions on top of it.
 
-## Problemas conocidos del host
+## Acknowledgements
 
-- **`all predefined address pools have been fully subnetted`**: Docker se quedó sin rangos para redes nuevas. Borrá redes
-  que no uses (`docker network ls`) o pasá un override de Compose con una subnet fija, sin tocar el repo:
-  `make test TEST_OVERRIDE=/ruta/override.yml` (también `DEV_OVERRIDE` y `PROD_OVERRIDE`), donde el override define
-  `networks.default.ipam.config[0].subnet`.
-- **Overrides locales:** el Makefile toma solos, si existen, `docker/local/compose.dev.override.yml`,
-  `docker/local/compose.test.override.yml` y `docker/local/compose.override.yml` (producción). `docker/local/` está en
-  `.gitignore`: ahí van las necesidades de tu máquina (subnets, etc.).
-- **Disco lleno:** las imágenes de test y de producción pesan; limpiá con `docker system prune` antes de construir.
+- [SVAR](https://svar.dev) for the open-source (MIT) React Gantt, DataGrid and Core components.
+- [PocketBase](https://pocketbase.io) for the backend platform.
+- [Inter](https://rsms.me/inter/) by Rasmus Andersson, self-hosted via Fontsource.
+
+## License
+
+No license has been chosen yet. Until one is added, all rights are reserved.
