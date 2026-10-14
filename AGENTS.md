@@ -340,13 +340,24 @@ Cuando un agente trabaja como orquestador y delega en subagentes, sigue estas re
 | Tipo de trabajo | Modelo | Ejemplos |
 |---|---|---|
 | Diseño y lógica crítica: definir contratos, resolver ambigüedad, código donde un error es caro y difícil de detectar | El más capaz (hoy **Opus**) | dominio de `/core`, sync engine, API rules y concurrencia, handlers del adapter SVAR, QA final |
-| Trabajo manual: implementar sobre un contrato ya definido, configurar, escribir tests a partir de una especificación, documentar | Intermedio (hoy **Sonnet**) | scaffolding, Docker, Makefile, CI, seed, wrappers de `/src/ui`, rutas, pantallas, template de barra, grilla, strings de locale, e2e, README, SVAR_SURFACE.md y EXTENSIONS.md |
+| **Todo diseño de UI/UX**: sistema visual, layout, interacción, estados de cada pantalla, aspecto del Gantt, revisión visual | El más capaz (hoy **Opus**) | `docs/ui-ux.md`, `src/ui/theme.css`, shell de `/src/layout`, API visual de los componentes de `/src/ui`, especificación de cada pantalla, template de barra, revisión con capturas |
+| Trabajo manual: implementar sobre un contrato o una especificación ya definidos, configurar, escribir tests a partir de una especificación, documentar | Intermedio (hoy **Sonnet**) | scaffolding, Docker, Makefile, CI, seed, wrappers de `/src/ui` y pantallas siguiendo `docs/ui-ux.md`, rutas, grilla, strings de locale, e2e, README, SVAR_SURFACE.md y EXTENSIONS.md |
 | Investigar o ubicar algo sin escribir | Agente de exploración, solo lectura | verificar APIs y versiones, buscar en el repo |
 
 - No se usa un modelo más chico que Sonnet para escribir código o documentación del repo.
 - **Ante la duda, Sonnet.** Si un subagente Sonnet encuentra una decisión de diseño no cubierta por el contrato, no la resuelve: se detiene y se la devuelve al orquestador.
 - **Una fase que mezcla los dos tipos se parte.** Opus hace el contrato y la parte crítica; Sonnet implementa el resto sobre ese contrato.
   - Cuando un test verifica algo crítico (por ejemplo la matriz de permisos), conviene que lo escriba un subagente distinto del que escribió el código, y a partir de la especificación, no del código.
+- **UI/UX: diseña Opus, implementa Sonnet.**
+  - Opus escribe y mantiene `docs/ui-ux.md` con lo siguiente:
+    - tokens de color, tipografía y espaciado, en claro y oscuro;
+    - layout y navegación;
+    - por cada pantalla: estructura, jerarquía, acciones, estados (vacío, carga, error, sin permiso) y feedback;
+    - comportamiento responsive;
+    - accesibilidad;
+    - microcopy en español.
+  - Sonnet implementa respetando esa especificación al pie de la letra. Ninguna decisión visual o de UX la toma Sonnet: si la especificación no la cubre, se devuelve a Opus.
+  - Toda fase que entrega UI cierra con una **revisión visual de Opus**, con capturas en el navegador (claro y oscuro, escritorio y ancho angosto). Lo que la revisión marca se corrige antes de cerrar la fase.
 
 ### 16.2 Cómo se delega
 
