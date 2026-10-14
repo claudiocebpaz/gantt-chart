@@ -91,7 +91,7 @@ input, íconos con significado, barras del Gantt) ≥ 3:1.
 #### Avatares sin foto
 
 Las iniciales usan un color de fondo derivado del id del usuario (estable entre sesiones) de esta paleta de 8 tonos
-medios, todos con texto blanco ≥ 4.5:1: `#4263eb #7048e8 #ae3ec9 #d6336c #e8590c #2b8a3e #0c8599 #5c7cfa`.
+medios, todos con texto blanco ≥ 4.5:1: `#4263eb #7048e8 #ae3ec9 #d6336c #c2410c #237032 #0b7285 #364fc7`.
 No hay tokens por avatar: la paleta vive en `src/ui/Avatar.tsx`.
 
 ### 2.2 Tipografía
@@ -459,7 +459,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 - `PageHeader` con breadcrumb "‹ Lanzamiento web" (link al proyecto), título "Historial" y filtro **Persona**
   (`Select`: "Todas" + miembros) que actualiza `user`.
 - `HistoryTimeline`:
-  - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes 12 de octubre" (con año si no es el actual).
+  - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual).
   - Cada entrada: avatar 28, **nombre** + resumen de `/core` ("movió «Diseño» y 3 tareas más"), hora "14:32" en
     `text-subtle`, y botón ghost **Revertir** (aparece en hover y siempre con foco; siempre visible en táctil).
   - "Ver detalle" despliega la lista de cambios: por tarea, campo, antes → después (fechas inclusivas, "Sin asignar",
