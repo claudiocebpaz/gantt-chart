@@ -1,58 +1,311 @@
+import type { TaskType } from '@core/domain';
 import { Link } from '@tanstack/react-router';
-import { Icon, Page, PageHeader, SegmentedControl, useDocumentTitle } from '@/ui';
-import { UnderConstruction } from '../placeholder';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GanttView, type GanttViewHandle, ListView, newTaskAction, useDeleteTask, useGanttToolbarItems } from '@/gantt';
+import { selectIsSaving, selectMembers, selectVisibleTasks, useProject } from '@/store/project';
+import { useSession } from '@/store/session';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Modal,
+  Page,
+  Spinner,
+  Toolbar,
+  type ToolbarItem,
+  useDocumentTitle,
+  useNotify,
+} from '@/ui';
 import type { ScreenProps } from '../screen';
-import type { ProjectSearch, ProjectView, ProjectZoom } from './search';
+import { ProjectHeader } from './ProjectHeader';
+import type { ProjectSearch, ProjectView } from './search';
+import { TaskDrawer } from './TaskDrawer';
+import { useProjectShortcuts } from './useProjectShortcuts';
+import './project.css';
 
 export interface ProjectScreenProps extends ScreenProps<ProjectSearch> {
   projectId: string;
 }
 
+interface DrawerState {
+  id: string;
+  isNew: boolean;
+}
+
 /**
- * Proyecto (/projects/$projectId?view&zoom&task). PLACEHOLDER: lo implementa la Fase 6 (b) según docs/ui-ux.md §6.6,
- * con el Gantt y la lista de la Fase 5. Ya muestra la convención: los segmentados leen y escriben la URL.
+ * Proyecto (/projects/$projectId?view&zoom&task), docs/ui-ux.md §6.6. Abre el proyecto en el store al entrar y lo
+ * cierra al salir. La vista (Gantt o Lista), el zoom y la tarea seleccionada viven en la URL; el detalle de la tarea
+ * (TaskDrawer, §6.6.1) se abre con doble clic, Enter, "Abrir detalle" o al crear una tarea.
  */
 export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScreenProps) {
-  useDocumentTitle('Proyecto');
+  const userId = useSession((s) => s.user?.id ?? null);
+  const openedId = useProject((s) => s.projectId);
+  const status = useProject((s) => s.status);
+  const errorCode = useProject((s) => s.errorCode);
+  const error = useProject((s) => s.error);
+  const project = useProject((s) => s.project);
+  const members = useProject(selectMembers);
+  const tasks = useProject(selectVisibleTasks);
+  const saving = useProject(selectIsSaving);
+  const notify = useNotify();
+  const deleteTask = useDeleteTask(useProject);
+
+  const gantt = useRef<GanttViewHandle>(null);
+  const [drawer, setDrawer] = useState<DrawerState | null>(null);
+  const [help, setHelp] = useState(false);
+
+  const isThis = openedId === projectId;
+  const ready = isThis && status === 'ready';
+  const failed = isThis && status === 'error';
+  const readonly = project?.archived === true;
+
+  useDocumentTitle(ready && project ? project.name : 'Proyecto');
+
+  useEffect(() => {
+    if (!userId) return;
+    void useProject.getState().open(projectId, userId);
+    return () => {
+      void useProject.getState().close();
+    };
+  }, [projectId, userId]);
+
+  const selectedId = search.task ?? null;
+  const currentView = search.view;
+
+  const selectTask = (id: string) => onSearchChange({ task: id });
+  const openTask = useCallback((id: string) => setDrawer({ id, isNew: false }), []);
+
+  const create = (type: TaskType) => {
+    const s = useProject.getState();
+    if (!s.projectId || s.status !== 'ready' || readonly) return;
+    const result = s.dispatch(newTaskAction(s.state, s.projectId, { type, below: selectedId }));
+    if (!result.ok) {
+      if (result.error.code !== 'no-changes') notify.error(result.error.message);
+      return;
+    }
+    const created = result.changeset.changes.find((c) => c.entity === 'task' && c.op === 'create');
+    if (!created) return;
+    onSearchChange({ task: created.id });
+    setDrawer({ id: created.id, isNew: true });
+  };
+
+  const removeTask = async (id: string) => {
+    if (!(await deleteTask(id))) return;
+    if (selectedId === id) onSearchChange({ task: undefined });
+    setDrawer((d) => (d?.id === id ? null : d));
+  };
+
+  const changeView = (view: ProjectView) => {
+    if (view !== currentView) onSearchChange({ view }, { replace: false });
+  };
+
+  useProjectShortcuts({
+    onNewTask: ready && !readonly ? () => create('task') : undefined,
+    onView: changeView,
+    onOpenSelected: selectedId ? () => openTask(selectedId) : undefined,
+    onHelp: () => setHelp(true),
+  });
+
+  const viewItems = useGanttToolbarItems({ gantt });
+  const toolbarItems: ToolbarItem[] = [];
+  if (!readonly) {
+    toolbarItems.push(
+      { id: 'new-task', label: 'Nueva tarea', icon: 'plus', variant: 'primary', onClick: () => create('task') },
+      { id: 'new-phase', label: 'Fase', icon: 'folder', onClick: () => create('summary') },
+      { id: 'new-milestone', label: 'Hito', icon: 'flag', onClick: () => create('milestone') },
+    );
+  }
+  if (search.view === 'gantt' && tasks.length > 0) toolbarItems.push({ type: 'spacer' }, ...viewItems);
+
+  if (failed) {
+    return (
+      <Page width="full">
+        <ProjectError code={errorCode} message={error} onRetry={() => userId && void useProject.getState().open(projectId, userId)} />
+      </Page>
+    );
+  }
+
   return (
-    <Page>
-      <PageHeader
-        title="Proyecto"
-        description={`Id ${projectId}`}
-        actions={
-          <>
-            <SegmentedControl<ProjectView>
-              ariaLabel="Vista"
-              value={search.view}
-              options={[
-                { value: 'gantt', label: 'Gantt' },
-                { value: 'list', label: 'Lista' },
-              ]}
-              onChange={(view) => onSearchChange({ view }, { replace: false })}
+    <Page width="full">
+      <div className="project-screen">
+        <ProjectHeader
+          projectId={projectId}
+          project={ready ? project : null}
+          members={ready ? members : []}
+          view={search.view}
+          zoom={search.zoom}
+          saving={saving}
+          onViewChange={changeView}
+          onZoomChange={(zoom) => onSearchChange({ zoom })}
+        />
+        {ready && readonly ? (
+          <div className="project-banner">
+            <Alert tone="info">Este proyecto está archivado. Podés verlo, pero no editarlo.</Alert>
+          </div>
+        ) : null}
+        {ready && toolbarItems.length > 0 ? (
+          <div className="project-toolbar">
+            <Toolbar ariaLabel="Acciones del proyecto" items={toolbarItems} />
+          </div>
+        ) : null}
+        <div className="project-body" data-project-view={search.view}>
+          {!ready ? (
+            <Spinner size="lg" label="Cargando proyecto…" showLabel delay={300} centered />
+          ) : tasks.length === 0 ? (
+            <EmptyState
+              icon="gantt"
+              title="Este proyecto no tiene tareas todavía"
+              description={
+                readonly
+                  ? 'Está archivado: no se le pueden agregar tareas.'
+                  : 'Empezá con una fase para agrupar el trabajo, o con una tarea suelta.'
+              }
+              actions={
+                readonly ? null : (
+                  <>
+                    <Button variant="primary" icon="plus" onClick={() => create('task')}>
+                      Nueva tarea
+                    </Button>
+                    <Button icon="folder" onClick={() => create('summary')}>
+                      Nueva fase
+                    </Button>
+                  </>
+                )
+              }
             />
-            {search.view === 'gantt' ? (
-              <SegmentedControl<ProjectZoom>
-                ariaLabel="Zoom"
-                value={search.zoom}
-                options={[
-                  { value: 'day', label: 'Día' },
-                  { value: 'week', label: 'Semana' },
-                  { value: 'month', label: 'Mes' },
-                ]}
-                onChange={(zoom) => onSearchChange({ zoom })}
-              />
-            ) : null}
-            <Link to="/projects/$projectId/history" params={{ projectId }} className="app-link-button app-link-button--ghost">
-              <Icon name="history" size={20} />
-              Historial
-            </Link>
-          </>
+          ) : search.view === 'gantt' ? (
+            <GanttView
+              ref={gantt}
+              zoom={search.zoom}
+              selectedTaskId={search.task ?? null}
+              onSelectTask={selectTask}
+              onOpenTask={openTask}
+              onDeleteTask={(id) => void removeTask(id)}
+              readonly={readonly}
+            />
+          ) : (
+            <ListView
+              selectedTaskId={search.task ?? null}
+              onSelectTask={selectTask}
+              onOpenTask={openTask}
+              onDeleteTask={(id) => void removeTask(id)}
+              readonly={readonly}
+            />
+          )}
+        </div>
+      </div>
+      {ready && drawer ? (
+        <TaskDrawer
+          key={drawer.id}
+          taskId={drawer.id}
+          isNew={drawer.isNew}
+          readonly={readonly}
+          onClose={() => setDrawer(null)}
+          onDeleted={(id) => {
+            setDrawer(null);
+            if (selectedId === id) onSearchChange({ task: undefined });
+          }}
+        />
+      ) : null}
+      <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
+    </Page>
+  );
+}
+
+function ProjectError({
+  code,
+  message,
+  onRetry,
+}: {
+  code: string | null;
+  message: string | null;
+  onRetry: () => void;
+}) {
+  const toProjects = (
+    <Link to="/projects" className="app-link-button app-link-button--primary">
+      Ir a proyectos
+    </Link>
+  );
+  if (code === 'not-found' || code === 'forbidden') {
+    return (
+      <EmptyState
+        headingLevel={1}
+        icon="folder"
+        title="No encontramos este proyecto"
+        description="Puede que no exista o que no seas miembro."
+        actions={toProjects}
+      />
+    );
+  }
+  if (code === 'network') {
+    return (
+      <EmptyState
+        headingLevel={1}
+        tone="danger"
+        icon="alert"
+        title="Sin conexión"
+        description="No pudimos conectarnos con el servidor. Revisá tu conexión."
+        actions={
+          <Button variant="primary" icon="refresh" onClick={onRetry}>
+            Reintentar
+          </Button>
         }
       />
-      <UnderConstruction>
-        Acá va el {search.view === 'gantt' ? 'Gantt' : 'listado'} del proyecto
-        {search.task ? ` con la tarea ${search.task} seleccionada` : ''}.
-      </UnderConstruction>
-    </Page>
+    );
+  }
+  return (
+    <EmptyState
+      headingLevel={1}
+      tone="danger"
+      icon="alert"
+      title="No pudimos abrir este proyecto"
+      description={message ?? 'Algo salió mal. Probá de nuevo en un rato.'}
+      actions={
+        <>
+          <Button variant="primary" icon="refresh" onClick={onRetry}>
+            Reintentar
+          </Button>
+          {toProjects}
+        </>
+      }
+    />
+  );
+}
+
+const SHORTCUTS: [string, string][] = [
+  ['n', 'Nueva tarea debajo de la seleccionada'],
+  ['Enter', 'Abrir el detalle de la tarea seleccionada (en la Lista, editar la celda)'],
+  ['Supr / Backspace', 'Eliminar la tarea seleccionada'],
+  ['Shift + F10', 'Menú de la tarea seleccionada'],
+  ['g l / g g', 'Pasar a la Lista / al Gantt'],
+  ['Ctrl + Enter', 'Guardar el detalle de la tarea'],
+  ['Esc', 'Cerrar el detalle, un menú o un diálogo'],
+  ['?', 'Ver esta ayuda'],
+];
+
+function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Modal
+      open={open}
+      title="Atajos de teclado"
+      onClose={onClose}
+      size="sm"
+      footer={
+        <Button variant="primary" onClick={onClose}>
+          Listo
+        </Button>
+      }
+    >
+      <dl className="project-shortcuts">
+        {SHORTCUTS.map(([keys, action]) => (
+          <div key={keys} className="project-shortcuts__row">
+            <dt>
+              <kbd>{keys}</kbd>
+            </dt>
+            <dd>{action}</dd>
+          </div>
+        ))}
+      </dl>
+    </Modal>
   );
 }

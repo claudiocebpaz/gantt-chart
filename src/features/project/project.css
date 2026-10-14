@@ -1,0 +1,281 @@
+/* Proyecto y detalle de tarea (docs/ui-ux.md §6.6 y §6.6.1). Solo variables --app-*. */
+
+.project-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* --- Cabecera ------------------------------------------------------------------------------------------------- */
+.project-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3) var(--app-space-4);
+  min-height: var(--app-header-height);
+  padding: var(--app-space-2) var(--app-space-6);
+  background: var(--app-color-surface);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.project-header__title {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.project-header__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--app-font-size-xl);
+  line-height: var(--app-line-height-xl);
+  font-weight: var(--app-font-weight-semibold);
+  letter-spacing: -0.01em;
+  flex: 0 1 auto;
+}
+
+.project-skeleton {
+  display: block;
+  width: 180px;
+  height: 20px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-color-surface-alt);
+}
+
+.project-header__description {
+  min-width: 0;
+  flex: 0 10 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--app-color-text-muted);
+}
+
+.project-header__saving {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  flex: none;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-subtle);
+  white-space: nowrap;
+}
+
+.project-header__saving:empty {
+  display: none;
+}
+
+.project-header__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  flex: none;
+}
+
+.project-header__history {
+  gap: var(--app-space-1);
+}
+
+/* --- Aviso de archivado y toolbar ------------------------------------------------------------------------------ */
+.project-banner {
+  padding: var(--app-space-2) var(--app-space-6);
+  background: var(--app-color-surface);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.project-toolbar {
+  display: flex;
+  align-items: center;
+  min-height: var(--app-toolbar-height);
+  padding: 0 var(--app-space-4);
+  background: var(--app-color-surface);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.project-toolbar > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- Vista ---------------------------------------------------------------------------------------------------- */
+.project-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--app-color-surface);
+}
+
+.project-body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.project-body > .app-empty {
+  flex: none;
+  margin: auto;
+}
+
+/* --- Ayuda de atajos ------------------------------------------------------------------------------------------- */
+.project-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  margin: 0;
+}
+
+.project-shortcuts__row {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: var(--app-space-3);
+  align-items: baseline;
+}
+
+.project-shortcuts dd {
+  margin: 0;
+  color: var(--app-color-text-muted);
+}
+
+.project-shortcuts kbd {
+  display: inline-block;
+  padding: 0 var(--app-space-1);
+  border: 1px solid var(--app-color-border-strong);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-color-surface-alt);
+  font-family: inherit;
+  font-size: var(--app-font-size-xs);
+  line-height: var(--app-line-height-xs);
+  white-space: nowrap;
+}
+
+/* --- TaskDrawer ------------------------------------------------------------------------------------------------- */
+.task-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-5);
+}
+
+.task-drawer__date-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--app-space-3);
+}
+
+.task-drawer__hint,
+.task-drawer__error {
+  margin: var(--app-space-1) 0 0;
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-drawer__error {
+  color: var(--app-color-danger-text);
+}
+
+.task-drawer__progress {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+.task-drawer__preds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+}
+
+.task-drawer__section-title {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.task-drawer__pred-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-drawer__pred {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-height: var(--app-control-height);
+  padding: 0 var(--app-space-1) 0 var(--app-space-3);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface-alt);
+}
+
+.task-drawer__pred-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-drawer__pred-dates {
+  flex: none;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-drawer__footer-start {
+  margin-right: auto;
+}
+
+/* --- Responsive ------------------------------------------------------------------------------------------------ */
+@media (max-width: 1023px) {
+  .project-header__description {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .project-header {
+    flex-wrap: wrap;
+    padding: var(--app-space-2) var(--app-space-4);
+  }
+
+  .project-header__title {
+    flex-basis: 100%;
+  }
+
+  .project-header__controls {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .project-header__history {
+    margin-left: auto;
+    width: var(--app-control-height);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .project-header__history-label {
+    display: none;
+  }
+
+  .project-banner {
+    padding: var(--app-space-2) var(--app-space-4);
+  }
+
+  .project-toolbar {
+    padding: 0 var(--app-space-2);
+  }
+}
