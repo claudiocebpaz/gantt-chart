@@ -31,4 +31,17 @@ describe('integration (smoke)', () => {
     const body = (await res.json()) as { token?: string };
     expect(body.token).toBeTypeOf('string');
   });
+
+  // `serve` sin superuser abre el instalador en el navegador del host: el helper crea el
+  // superuser antes de arrancar `serve`, en el primer arranque y en cada restart.
+  it('serve arranca con superuser: no lanza el instalador, ni al reiniciar', async () => {
+    // El aviso del instalador sale justo después del banner "Server started".
+    const startedLogs = async () => {
+      await expect.poll(() => pb.logs(), { timeout: 5_000 }).toContain('Server started');
+      return pb.logs();
+    };
+    expect(await startedLogs()).not.toContain('Launch the URL below');
+    pb = await pb.restart();
+    expect(await startedLogs()).not.toContain('Launch the URL below');
+  });
 });
