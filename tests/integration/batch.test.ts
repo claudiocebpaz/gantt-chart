@@ -161,7 +161,7 @@ describe('batch grande con los rate limits por defecto', () => {
       enabled: true,
       rules: [
         { label: '*:auth', audience: '', maxRequests: 10, duration: 60 },
-        { label: '*:requestPasswordReset', audience: '', maxRequests: 3, duration: 300 },
+        { label: '*:requestPasswordReset', audience: '', maxRequests: 10, duration: 300 },
         { label: '/api/', audience: '', maxRequests: 300, duration: 10 },
       ],
     });

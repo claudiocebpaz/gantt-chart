@@ -182,3 +182,55 @@ API y reglas completas en `core/README.md`. Las decisiones de comportamiento:
   - `wouldCreateCycle` devuelve el `DomainError`, o `null` si el link es válido.
   - `updated` es `{ tasks, links }`; el ejemplo de AGENTS §8.3 ya está actualizado.
 - **IDs.** `ctx.newId()` tiene que generar ids de 15 caracteres `[a-z0-9]` (formato por defecto de PocketBase).
+
+## 2026-10-14 — Fase 3 (UI base)
+
+Spec completa en `docs/ui-ux.md`. API de componentes en `src/ui/README.md`.
+
+- **Origen de la fuente de íconos `wxi`: el CDN de SVAR, no el repo `svar-widgets/wxi-font`.**
+  - El repo tiene un solo commit (`5a6a81d`, 2023), con una fuente vieja de 88 íconos y otros codepoints. Le faltan `wxi-flag`, `wxi-link`, `wxi-triangles-out-h` y `wxi-menu-left`, que usa react-gantt 2.8.1.
+  - Se vendoreó el set coherente de `cdn.svar.dev` (CSS + woff2 + woff del mismo build), fijado por sha256 (EXTENSIONS E-01).
+  - AGENTS §8.1 se actualizó: "fijada por sha256".
+- **Atributos de accesibilidad sobre el markup de SVAR Core** (EXTENSIONS E-02).
+  - `useDomPatch` agrega lo que SVAR 2.6.1 no expone:
+    - `type` en botones (dentro de un `<form>` todos enviaban);
+    - `name`, `autocomplete`, `inputmode` y `aria-*` en inputs;
+    - roles de pestañas y de menú;
+    - teclado del menú.
+  - Solo agrega atributos: no toca clases ni estructura. Tiene criterio de retiro.
+  - Es menos invasivo que un parche (escalón 6) y se registró como extensión.
+- **Tipos que faltan en los `.d.ts` de SVAR 2.6.1:** `context`, `children` como función en `Combo`/`MultiCombo` y `disabled` en las opciones del menú. `core-locales` tampoco trae tipos. Se resolvieron con declaraciones y casts acotados (EXTENSIONS E-04).
+- **Tema.** `Willow`/`WillowDark` nativos con `fonts={false}`; cambiar de tema re-monta la UI. Las reglas de tema usan `html .wx-willow-theme`, así también alcanzan a los Portal.
+- **Sesión al arrancar.** Se cierra solo ante 401/403/404. Con la red caída, 5xx o 429 se conserva el usuario guardado, para que un corte no desloguee. 502, 503 y 504 se tratan como "sin conexión".
+- **Guards con `redirect({ ..., throw: true })`.** Es API documentada de TanStack Router y evita `throw redirect()`, que choca con la regla `only-throw-error` de ESLint.
+- **Convención ruta → pantalla.**
+  - El schema Zod de cada pantalla vive en `src/features/<x>/search.ts`.
+  - La pantalla recibe los path params, `search` y `onSearchChange(patch, {replace?})` (`ScreenProps<S>` de `src/features/screen.ts`).
+  - Las features no importan `src/routes`.
+- **`Select` de SVAR solo toma `value` al montar.** El wrapper lo re-monta cuando el valor cambia desde afuera.
+- **Verificación a mano en el punto de integración** (`make dev` + seed + navegador):
+  - login y logout;
+  - reset completo vía Mailpit, con el mail en español y el link al frontend;
+  - avatar con thumbs `40x40` y `100x100`;
+  - el guard de admin, que a un member le muestra "No tenés acceso";
+  - claro y oscuro, en escritorio y en celular.
+
+## 2026-10-14 — Fase 4 (sync y capa de datos)
+
+Contrato en `core/sync/README.md`. API de los stores en `src/store/README.md`.
+
+- **Versiones optimistas.** Al aplicar, cada entidad queda en el store con `version + 1`. Una acción encolada sobre la misma entidad manda `+2`.
+- **Un solo commit en vuelo.**
+  - Cada acción se calcula en el momento sobre el estado más reciente, incluido lo optimista.
+  - Si un commit falla, se descartan todas las acciones encoladas detrás, porque se calcularon sobre un estado que no existió. Se deshacen de la más nueva a la más vieja y se avisa una sola vez.
+  - Si el error es `version-conflict`, además se recargan las entidades afectadas.
+- **Rollback por identidad.** Solo se restaura una entidad si en el store sigue el objeto que puso lo optimista; si llegó algo más nuevo por realtime, se respeta.
+- **Realtime.**
+  - Un evento de task o link se aplica solo si su `version` es mayor que la local. Eso también ordena los eventos de un batch, que PocketBase 0.40.5 despacha sin orden garantizado.
+  - El eco de un changeset propio se ignora por id.
+- **Carga sin huecos.** El engine se suscribe antes de cargar y aplica al final los eventos que llegaron durante la carga. Al reconectar, recarga.
+- **`dispose`.** Cierra las suscripciones, pero los commits encolados se terminan de mandar: cerrar justo después de editar no pierde el cambio.
+- **Proyectos y usuarios se escriben con create/update directo, no por batch.** No tienen `version` ni dependen de la transacción. La regla "todo por batch" aplica a tasks, links y changesets.
+- **`EventSource` en los tests de integración.** El proyecto `integration` de Vitest corre con `--experimental-eventsource` (Node 22.3+), sin dependencias nuevas.
+- **Rate limit de reset: 10 cada 5 minutos por IP** (antes 3). Cada alta de usuario dispara un reset como invitación. Con 3, un admin que invitaba a un cuarto usuario dentro de esos 5 minutos lo creaba sin mandarle el mail (`invitationSent: false`). La pantalla de admin ofrece "Reenviar invitación".
+- **Riesgo conocido.** Un 404 en un update puede venir de que al usuario lo sacaron del proyecto mientras editaba, no de un conflicto. Se trata igual que un conflicto: la recarga no trae nada. Es raro y no tiene consecuencias de seguridad.

@@ -169,7 +169,7 @@ Prohibido, sin excepción:
 - Editar archivos en `node_modules/@svar-ui/*`.
 - Forkear, vendorear o copiar el código fuente de SVAR al repo.
   - Única excepción, aprobada el 2026-10-14: la fuente de íconos `wxi`. Es un asset (css + woff/woff2, MIT), no código, y SVAR no la publica en npm, sino que la carga de `cdn.svar.dev`.
-  - Se vendorea en `src/ui/assets/wxi/` fijada por commit de `svar-widgets/wxi-font`, y los temas se usan con `fonts={false}`.
+  - Se vendorea en `src/ui/assets/wxi/` el set de `cdn.svar.dev` (CSS + woff2 + woff del mismo build), fijado por sha256. El repo `svar-widgets/wxi-font` está desactualizado. Los temas se usan con `fonts={false}`.
   - Está registrada en EXTENSIONS.md; se retira cuando SVAR la publique en npm.
 - Copiar, descompilar, adaptar o "inspirarse línea por línea" en código de la **edición PRO**. Las features equivalentes a PRO se implementan desde cero (clean-room) en `/core`, a partir de la especificación funcional.
 - Usar props, acciones o componentes que la documentación marque como PRO. Ante la duda, verificar. Si es PRO, no se usa.
