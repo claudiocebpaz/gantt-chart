@@ -1,0 +1,123 @@
+// Errores del SDK de PocketBase → errores tipados del sync y textos en español para las pantallas.
+import type { CommitError, CommitErrorCode, Write } from '@core/sync';
+import { ClientResponseError } from 'pocketbase';
+
+/** Sub-request que hizo fallar un batch. Solo viene la primera; las demás no corren o se deshacen. */
+export interface BatchFailure {
+  index: number;
+  status: number;
+  message: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Interpreta el error de un batch rechazado. PocketBase 0.40.5 responde 400 con
+ * `{ data: { requests: { "<índice>": { code: "batch_request_failed", response: { status, message, data } } } } }`.
+ * Devuelve `null` si el error no es de una sub-request (por ejemplo, batch demasiado grande).
+ */
+export function batchFailure(error: ClientResponseError): BatchFailure | null {
+  const requests = (error.response?.data as { requests?: unknown } | undefined)?.requests;
+  if (!requests || typeof requests !== 'object') return null;
+  for (const [key, value] of Object.entries(requests as Record<string, unknown>)) {
+    const index = Number(key);
+    const response = (value as { response?: { status?: unknown; message?: unknown; data?: unknown } } | null)?.response;
+    if (!Number.isInteger(index) || !response || typeof response.status !== 'number') continue;
+    return {
+      index,
+      status: response.status,
+      message: typeof response.message === 'string' ? response.message : '',
+      data: (response.data as Record<string, unknown> | undefined) ?? {},
+    };
+  }
+  return null;
+}
+
+function isNetworkError(error: ClientResponseError): boolean {
+  return error.isAbort || error.status === 0;
+}
+
+/**
+ * Error de un commit (batch con las escrituras y, al final, el changeset):
+ * - 404 en un update → `version-conflict` (la update rule exige `version` mayor que la guardada);
+ * - 401 / 403 → `forbidden`; 400 → `validation`; sin respuesta → `network`; el resto → `unknown`.
+ */
+export function toCommitError(error: unknown, writes: readonly Write[]): CommitError {
+  if (!(error instanceof ClientResponseError)) {
+    return { code: 'unknown', message: error instanceof Error ? error.message : String(error) };
+  }
+  if (isNetworkError(error)) return { code: 'network', message: error.message };
+
+  const failure = batchFailure(error);
+  const status = failure?.status ?? error.status;
+  const message = failure?.message || error.message;
+  const index = failure?.index;
+  const write = index !== undefined ? writes[index] : undefined;
+
+  let code: CommitErrorCode;
+  if (status === 404 && write?.op === 'update') code = 'version-conflict';
+  else if (status === 401 || status === 403) code = 'forbidden';
+  else if (status === 400) code = 'validation';
+  else code = 'unknown';
+
+  return index === undefined ? { code, message, status } : { code, message, status, index };
+}
+
+// ---------------------------------------------------------------------------
+// Textos para las pantallas
+// ---------------------------------------------------------------------------
+
+const FIELD_CODES: Record<string, string> = {
+  validation_required: 'es obligatorio',
+  validation_not_unique: 'ya está en uso',
+  validation_is_email: 'no es un email válido',
+  validation_invalid_email: 'no es un email válido',
+  validation_length_out_of_range: 'tiene un largo inválido',
+  validation_length_too_long: 'es demasiado largo',
+  validation_length_too_short: 'es demasiado corto',
+  validation_values_mismatch: 'no coincide',
+};
+
+const FIELD_NAMES: Record<string, string> = {
+  email: 'El email',
+  name: 'El nombre',
+  password: 'La contraseña',
+  passwordConfirm: 'La confirmación de la contraseña',
+  role: 'El rol',
+  description: 'La descripción',
+  members: 'Los miembros',
+};
+
+/** Errores por campo de un 400 de PocketBase, en español (`{ email: 'El email ya está en uso' }`). */
+export function fieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ClientResponseError)) return {};
+  const data = (error.response?.data ?? {}) as Record<string, { code?: string; message?: string } | undefined>;
+  const out: Record<string, string> = {};
+  for (const [field, detail] of Object.entries(data)) {
+    if (!detail || typeof detail !== 'object' || typeof detail.code !== 'string') continue;
+    const name = FIELD_NAMES[field] ?? `El campo «${field}»`;
+    out[field] = `${name} ${FIELD_CODES[detail.code] ?? 'no es válido'}.`;
+  }
+  return out;
+}
+
+/** Texto en español para mostrar el error de una query o mutación. */
+export function errorMessage(error: unknown): string {
+  if (!(error instanceof ClientResponseError)) return 'Algo salió mal. Probá de nuevo.';
+  if (isNetworkError(error)) return 'No hay conexión con el servidor. Probá de nuevo en un momento.';
+  switch (error.status) {
+    case 400: {
+      const fields = Object.values(fieldErrors(error));
+      return fields.length > 0 ? fields.join(' ') : 'El servidor rechazó los datos. Revisalos y probá de nuevo.';
+    }
+    case 401:
+      return 'Tu sesión venció. Volvé a entrar.';
+    case 403:
+      return 'No tenés permiso para hacer esto.';
+    case 404:
+      return 'No lo encontramos, o no tenés acceso.';
+    case 429:
+      return 'Demasiados intentos seguidos. Esperá un momento y probá de nuevo.';
+    default:
+      return 'Algo salió mal en el servidor. Probá de nuevo.';
+  }
+}
