@@ -233,6 +233,11 @@ export type CommitOutcome =
  */
 export type DispatchResult = ActionResult & { committed: Promise<CommitOutcome> };
 
+/**
+ * Vista previa de revertir: el changeset, sus conflictos (`detectConflicts`) y `result`, el dry-run de `revert` sobre
+ * el estado actual con el calendario del contexto (lo que haría revertir ahora; no se aplicó nada). Con
+ * `result.ok === false`, revertir no es posible (o no cambiaría nada: `no-changes`).
+ */
 export type RevertPreview =
-  | { ok: true; changeset: ChangesetEntry; conflicts: Conflict[] }
+  | { ok: true; changeset: ChangesetEntry; conflicts: Conflict[]; result: ActionResult }
   | { ok: false; error: DomainError };

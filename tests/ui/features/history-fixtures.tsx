@@ -7,6 +7,7 @@ import {
   applyAction,
   applyUpdated,
   calendarDays,
+  type Calendar,
   createState,
   type Link,
   type ProjectState,
@@ -123,7 +124,12 @@ function mirror<S>(target: UseBoundStore<StoreApi<S>>, source: UseBoundStore<Sto
 
 export function setupHistory(
   server: HistoryServer,
-  options: { perPage?: number; query?: (projectId: string, q: ChangesetQuery) => Promise<Page<ChangesetEntry>> } = {},
+  options: {
+    perPage?: number;
+    query?: (projectId: string, q: ChangesetQuery) => Promise<Page<ChangesetEntry>>;
+    /** Calendario del contexto del dominio (por defecto, el del store: días corridos). */
+    calendar?: Calendar;
+  } = {},
 ): HistorySetup {
   const transport = new FakeTransport(server);
   const notifications: Notification[] = [];
@@ -146,6 +152,7 @@ export function setupHistory(
     transport,
     notify: (n) => notifications.push(n),
     newId: () => `new${String(++ids).padStart(12, '0')}`,
+    calendar: options.calendar,
     onChangesets: (entries) => history.getState().receive(entries),
   });
   const stopHistory = mirror(useHistory, history);

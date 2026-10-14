@@ -172,11 +172,21 @@ export class SyncEngine {
     return this.submit(applyAction(this.deps.store.getState(), action, this.deps.ctx));
   }
 
-  /** Conflictos de revertir un changeset con el estado actual (la UI pide confirmación si hay). */
+  /**
+   * Vista previa de revertir un changeset con el estado actual: los conflictos (la UI pide confirmación si hay) y
+   * el dry-run de `revert` con el calendario del contexto (no aplica nada ni consume ids de `ctx.newId`).
+   */
   async previewRevert(changesetId: string): Promise<RevertPreview> {
     const changeset = await this.findChangeset(changesetId);
     if (!changeset) return { ok: false, error: CHANGESET_NOT_FOUND };
-    return { ok: true, changeset, conflicts: detectConflicts(changeset, this.deps.store.getState()) };
+    const state = this.deps.store.getState();
+    const { calendar, userId } = this.deps.ctx;
+    return {
+      ok: true,
+      changeset,
+      conflicts: detectConflicts(changeset, state, this.deps.ctx),
+      result: revertChangeset(changeset, state, { calendar, userId, newId: () => 'vista-previa' }),
+    };
   }
 
   /** Revierte un changeset: un changeset nuevo, calculado por el dominio y commiteado como una acción. */

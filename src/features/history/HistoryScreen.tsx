@@ -1,4 +1,3 @@
-import { calendarDays, revert as revertChangeset } from '@core/domain';
 import type { ChangesetEntry } from '@core/sync';
 import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -161,12 +160,9 @@ export function HistoryScreen({ projectId, search, onSearchChange }: HistoryScre
           notify.error(preview.error.message);
           return;
         }
-        // Lo que haría /core ahora: si no se puede (o no cambiaría nada), se explica antes de preguntar.
-        const dryRun = revertChangeset(preview.changeset, useProject.getState().getSnapshot(), {
-          calendar: calendarDays,
-          newId: () => 'vistaprevia',
-          userId,
-        });
+        // Lo que haría /core ahora (el dry-run del store, con su calendario): si no se puede (o no cambiaría nada), se
+        // explica antes de preguntar.
+        const dryRun = preview.result;
         if (!dryRun.ok) {
           setDialog({ kind: 'blocked', entry: preview.changeset, message: cannotRevertMessage(dryRun.error) });
           return;
