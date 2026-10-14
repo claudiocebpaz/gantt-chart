@@ -2,7 +2,7 @@
 import type { CommitError, Notification } from './types';
 
 export const MESSAGES = {
-  conflict: 'Alguien modificó esta tarea mientras la editabas; recargamos los datos.',
+  conflict: 'Otra persona cambió esta tarea recién. Actualizamos la vista con su versión.',
   forbidden: 'No tenés permiso para hacer este cambio. Lo deshicimos.',
   validation: 'El servidor rechazó el cambio porque los datos no son válidos. Lo deshicimos.',
   network: 'No pudimos guardar el cambio por un problema de conexión. Lo deshicimos.',
