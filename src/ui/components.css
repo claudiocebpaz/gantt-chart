@@ -288,12 +288,15 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-input--with-action .wx-in
   transform: translateY(-50%);
 }
 
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-input__action:not([disabled]) {
+  color: var(--app-color-primary-text);
+}
+
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-input__action {
   min-height: 26px;
   height: 26px;
   padding: 0 8px;
   font-size: var(--app-font-size-sm);
-  color: var(--app-color-primary-text);
 }
 
 /* Número: sufijo fijo y sin flechitas nativas (las flechas del teclado siguen funcionando). */
@@ -424,7 +427,7 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented >
 }
 
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented > button.wx-selected {
-  background: var(--app-color-surface);
+  background: var(--app-color-surface-raised);
   color: var(--app-color-text);
   box-shadow: var(--app-shadow-sm);
 }
@@ -844,7 +847,7 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-avatar, .app-avatar-g
 
 .app-page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--app-space-4);
   flex-wrap: wrap;
@@ -942,14 +945,22 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu {
 }
 
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option {
-  min-height: 32px;
+  height: 32px;
+  line-height: 32px;
+  padding: 0 10px;
   border-radius: var(--app-radius-sm);
+  background: transparent;
   color: var(--app-color-text);
   outline: none;
 }
 
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:hover,
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:focus {
   background: var(--app-color-surface-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-separator {
+  margin: 4px 0;
 }
 
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:focus-visible {
@@ -1181,22 +1192,23 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.a
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 0;
-  min-height: 44px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  height: auto;
+  line-height: var(--app-line-height-sm);
+  padding: 6px 10px 8px;
   cursor: default;
   pointer-events: none;
-  opacity: 1;
   background: transparent;
 }
 
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-value {
+  color: var(--app-color-text);
   font-weight: var(--app-font-weight-semibold);
+  line-height: var(--app-line-height-md);
 }
 
 html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-subtext {
   margin: 0;
+  font-size: var(--app-font-size-sm);
   color: var(--app-color-text-subtle);
 }
 
@@ -1216,6 +1228,7 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.a
   background: var(--app-color-surface);
   color: var(--app-color-text);
   font-weight: var(--app-font-weight-medium);
+  line-height: var(--app-line-height-md);
   white-space: nowrap;
   transition: background-color var(--app-duration-fast) var(--app-ease);
 }
@@ -1238,4 +1251,14 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.a
 .app-link-button--ghost {
   border-color: transparent;
   background: transparent;
+}
+
+/* Inputs de solo lectura: texto atenuado además del fondo. */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-input, .app-number) .wx-input[readonly] {
+  color: var(--app-color-text-muted);
+}
+
+/* En los chips del selector múltiple solo va el nombre (el detalle queda para la lista). */
+.app-user-picker--multiple .app-user-option__detail {
+  display: none;
 }

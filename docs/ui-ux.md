@@ -47,6 +47,7 @@ input, íconos con significado, barras del Gantt) ≥ 3:1.
 | `--app-color-surface` | `#ffffff` | `#161a21` | Header, sidebar, tarjetas, modales, drawer, popups. |
 | `--app-color-surface-alt` | `#f0f2f5` | `#1d222b` | Rellenos sutiles: cabeceras de tabla, fines de semana del Gantt, botón neutro. |
 | `--app-color-surface-hover` | `#e9ecf1` | `#252b36` | Hover de filas, ítems de menú y botones neutros. |
+| `--app-color-surface-raised` | `#ffffff` | `#2c3340` | Elemento "levantado" sobre `surface-alt` (opción activa del segmentado). |
 | `--app-color-border` | `#dfe3e9` | `#2a313c` | Divisores y bordes de tarjeta. |
 | `--app-color-border-strong` | `#878f9e` | `#5f6a7c` | Borde de inputs y controles (≥ 3:1). |
 | `--app-color-text` | `#18202b` | `#e7eaf0` | Texto principal (16.4:1 / 14.5:1). |
@@ -202,7 +203,8 @@ No hay tokens por avatar: la paleta vive en `src/ui/Avatar.tsx`.
 | 768–1023 px | Colapsado a 64 px (solo íconos con tooltip). | Solo avatar. | Padding 24 px. |
 | < 768 px | Oculto; el botón ☰ lo abre como panel superpuesto con overlay. Se cierra con Esc, tocando afuera o al navegar. | ☰ + logo + avatar. | Padding 16 px. Las acciones del PageHeader pasan debajo del título. |
 
-En < 768 px el proyecto abre en **Lista** si no hay `view` en la URL (el Gantt sigue disponible, con scroll horizontal).
+En < 768 px el proyecto abre igual en Gantt (`view` tiene default `gantt` en la URL), con scroll horizontal; la Lista
+queda a un toque en el segmentado de la cabecera.
 
 ---
 
@@ -255,6 +257,7 @@ En < 768 px el proyecto abre en **Lista** si no hay `view` en la URL (el Gantt s
 | **Sin permiso** | `EmptyState` con ícono `alert`: "No tenés acceso a esta sección" y link a Proyectos. |
 | **No encontrado** | `EmptyState`: "No encontramos esta página" / "No encontramos este proyecto" y link a Proyectos. |
 | **Sin conexión** | Toast de error en la acción que falló; si el realtime se corta, un `Tag` "Sin conexión" en el header del proyecto (fase 4/6). |
+| **Sesión** | Al arrancar se verifica la sesión guardada (authRefresh) con un spinner de página. Si el servidor dice que el token no vale (401/403/404: vencido, usuario desactivado o borrado) se cierra la sesión y se va a `/login`. Si no hay servidor (red, 502–504, 5xx), se sigue con el usuario guardado: un corte no desloguea a nadie. |
 
 ### 4.5 Atajos de teclado
 
@@ -285,7 +288,7 @@ API completa en `src/ui/README.md`. Acá va el aspecto y el comportamiento.
 | `Select` | `<select>` nativo estilado (el más accesible y el mejor en móvil). Para listas cortas de opciones fijas. |
 | `UserPicker` | Combo con buscador y avatar + nombre en cada opción. Modo simple (con "Sin asignar") o múltiple (chips). |
 | `Checkbox` | Casilla de 16 px con etiqueta clickeable. |
-| `SegmentedControl` | Grupo de 2–4 opciones excluyentes (Gantt/Lista, Día/Semana/Mes, filtros de estado). Opción activa en `surface` con sombra sm sobre fondo `surface-alt`. |
+| `SegmentedControl` | Grupo de 2–4 opciones excluyentes (Gantt/Lista, Día/Semana/Mes, filtros de estado). Opción activa en `surface-raised` con sombra sm sobre fondo `surface-alt`. |
 | `Tabs` | Tira de pestañas con subrayado primario de 2 px. Solo la tira: el contenido lo maneja la pantalla. |
 | `Modal` | Centrado, ancho 480 (`size="sm"` 400, `"lg"` 640), radio lg, sombra lg, overlay. Header con título 16 px 600 y botón cerrar; footer con acciones a la derecha. Atrapa el foco y lo devuelve al cerrar. |
 | `Drawer` | Panel derecho de 440 px, alto completo, sombra lg, borde izquierdo. Header fijo con título y cerrar, cuerpo con scroll, footer fijo. Click afuera o Esc → `onClose`. |
@@ -318,8 +321,9 @@ discreto). Título 24 px, subtítulo `text-muted`.
 
 - Título **"Ingresá a Gantt PM"**; subtítulo "Usá el email y la contraseña de tu cuenta."
 - Campos: **Email** (`autocomplete="username"`, teclado de email), **Contraseña** (`current-password`, con botón
-  "Mostrar"/"Ocultar"). Link **"¿Olvidaste tu contraseña?"** alineado a la derecha sobre el campo de contraseña.
-- Botón **Ingresar** (primario, lg, ancho completo) → "Ingresando…".
+  "Mostrar"/"Ocultar").
+- Botón **Ingresar** (primario, lg, ancho completo) → "Ingresando…". Debajo, centrado, el link **"¿Olvidaste tu
+  contraseña?"** (después del botón en el orden de Tab: email → contraseña → Mostrar → Ingresar → link).
 - Validación local: email vacío → "Ingresá tu email."; email inválido → "Revisá el formato del email."; contraseña
   vacía → "Ingresá tu contraseña."
 - Errores del servidor (`Alert` arriba):

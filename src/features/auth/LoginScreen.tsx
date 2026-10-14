@@ -76,7 +76,6 @@ export function LoginScreen({ search, onAuthenticated }: LoginScreenProps) {
           id={PASSWORD_ID}
           error={submitted ? errors.password : null}
           required
-          labelAction={<Link to="/forgot-password">¿Olvidaste tu contraseña?</Link>}
         >
           <TextInput
             type="password"
@@ -93,6 +92,9 @@ export function LoginScreen({ search, onAuthenticated }: LoginScreenProps) {
             Ingresar
           </Button>
         </div>
+        <p className="auth-form__aside">
+          <Link to="/forgot-password">¿Olvidaste tu contraseña?</Link>
+        </p>
       </form>
     </AuthLayout>
   );

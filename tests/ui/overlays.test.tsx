@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { Button, ConfirmAction, Drawer, FormField, Modal, TextInput, useConfirm, useNotify } from '@/ui';
+import { Button, ConfirmAction, DateInput, Drawer, FormField, Modal, TextInput, UserPicker, useConfirm, useNotify } from '@/ui';
 import { frames, renderUi } from './render';
 
 function ModalHarness({ onClose }: { onClose?: () => void }) {
@@ -124,6 +124,51 @@ describe('Drawer', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('abrir el calendario o una lista desde el drawer no lo cierra (también al reabrirlo)', async () => {
+    await page.viewport(1200, 800);
+    const onClose = vi.fn();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const [date, setDate] = useState<string | null>('2026-10-14');
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Abrir panel</Button>
+          <Drawer
+            open={open}
+            title="Detalle"
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
+          >
+            <FormField label="Inicio">
+              <DateInput value={date} onChange={setDate} />
+            </FormField>
+            <UserPicker users={[{ id: 'u1', name: 'Ana Pérez' }]} value={null} onChange={() => {}} ariaLabel="Responsable" />
+          </Drawer>
+        </>
+      );
+    }
+    renderUi(<Harness />);
+    for (let round = 0; round < 2; round++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir panel' }));
+      await frames(2);
+      await userEvent.click(screen.getByLabelText('Inicio'));
+      await waitFor(() => expect(document.querySelector('.wx-popup .wx-month, .wx-popup .wx-calendar')).not.toBeNull());
+      const day = Array.from(document.querySelectorAll<HTMLElement>('.wx-popup .wx-day:not(.wx-out)')).find(
+        (d) => d.textContent === '20',
+      );
+      await userEvent.click(day!);
+      expect(screen.getByRole('dialog', { name: 'Detalle' })).toBeTruthy();
+      await userEvent.click(screen.getByRole('combobox', { name: 'Responsable' }));
+      await userEvent.click(await screen.findByText('Ana Pérez'));
+      expect(screen.getByRole('dialog', { name: 'Detalle' })).toBeTruthy();
+      expect(onClose).toHaveBeenCalledTimes(round);
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar panel' }));
+      expect(onClose).toHaveBeenCalledTimes(round + 1);
+    }
+  });
+
   it('con un modal abierto encima, el clic en el modal no cierra el drawer', async () => {
     const onClose = vi.fn();
     function Harness() {
@@ -150,6 +195,64 @@ describe('Drawer', () => {
     const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Diseño»?' });
     await userEvent.click(dialog);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('Esc y Enter con una lista desplegable abierta', () => {
+  const USERS = [
+    { id: 'u1', name: 'Ana Pérez' },
+    { id: 'u2', name: 'Juan Gómez' },
+  ];
+
+  it('en un Drawer, Esc cierra la lista y no el drawer', async () => {
+    const onClose = vi.fn();
+    renderUi(
+      <Drawer open title="Detalle" onClose={onClose}>
+        <UserPicker users={USERS} value={null} onChange={() => {}} ariaLabel="Responsable" />
+      </Drawer>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Responsable' }));
+    await waitFor(() => expect(document.querySelector('.wx-popup .wx-list')).not.toBeNull());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.querySelector('.wx-popup .wx-list')).toBeNull());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('en un Modal, Esc cierra la lista y no el modal', async () => {
+    const onClose = vi.fn();
+    renderUi(
+      <Modal open title="Nuevo proyecto" onClose={onClose}>
+        <UserPicker users={USERS} value={null} onChange={() => {}} ariaLabel="Responsable" />
+      </Modal>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Responsable' }));
+    await waitFor(() => expect(document.querySelector('.wx-popup .wx-list')).not.toBeNull());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Enter para elegir una persona no envía el formulario', async () => {
+    const onSubmit = vi.fn();
+    const onChange = vi.fn();
+    renderUi(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <UserPicker users={USERS} value={null} onChange={onChange} ariaLabel="Responsable" />
+        <Button type="submit">Guardar</Button>
+      </form>,
+    );
+    const input = screen.getByRole('combobox', { name: 'Responsable' });
+    await userEvent.click(input);
+    await userEvent.type(input, 'juan');
+    await userEvent.keyboard('{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('u2');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 

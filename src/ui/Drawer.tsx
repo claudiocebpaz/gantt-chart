@@ -1,7 +1,7 @@
 import { Portal, SideArea } from '@svar-ui/react-core';
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { IconButton } from './IconButton';
-import { focusableWithin } from './internal/dom';
+import { focusableWithin, svarListOpen } from './internal/dom';
 
 export interface DrawerProps {
   open: boolean;
@@ -67,7 +67,7 @@ function OpenDrawer({ title, onClose, children, footer, headerExtra, width = 440
             aria-labelledby={titleId}
             tabIndex={-1}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.defaultPrevented) {
+              if (event.key === 'Escape' && !event.defaultPrevented && !svarListOpen()) {
                 event.stopPropagation();
                 onCloseRef.current();
               }

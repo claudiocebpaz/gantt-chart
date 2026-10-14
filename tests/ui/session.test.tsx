@@ -77,12 +77,23 @@ describe('store de sesión: init', () => {
     expect(store.getState()).toMatchObject({ status: 'anonymous', user: null });
   });
 
-  it('sin conexión no cierra la sesión: sigue con el usuario guardado', async () => {
-    const { api } = fakeApi({ refresh: vi.fn(() => Promise.reject(pbError(0))) }, ANA);
+  it.each([0, 429, 500, 502, 503])(
+    'sin conexión o con el servidor caído (%i) no cierra la sesión: sigue con el usuario guardado',
+    async (status) => {
+      const { api } = fakeApi({ refresh: vi.fn(() => Promise.reject(pbError(status))) }, ANA);
+      const store = createSessionStore(api);
+      await store.getState().init();
+      expect(api.logout).not.toHaveBeenCalled();
+      expect(store.getState()).toMatchObject({ status: 'authenticated', user: ANA });
+    },
+  );
+
+  it.each([401, 403, 404])('authRefresh con %i cierra la sesión', async (status) => {
+    const { api } = fakeApi({ refresh: vi.fn(() => Promise.reject(pbError(status))) }, ANA);
     const store = createSessionStore(api);
     await store.getState().init();
-    expect(api.logout).not.toHaveBeenCalled();
-    expect(store.getState()).toMatchObject({ status: 'authenticated', user: ANA });
+    expect(api.logout).toHaveBeenCalled();
+    expect(store.getState().status).toBe('anonymous');
   });
 });
 
@@ -102,6 +113,8 @@ describe('store de sesión: acciones', () => {
     [403, 'account-disabled'],
     [429, 'rate-limited'],
     [0, 'network'],
+    [502, 'network'],
+    [503, 'network'],
     [500, 'unknown'],
   ])('login con error %i → %s', async (status, code) => {
     const { api } = fakeApi({ login: vi.fn(() => Promise.reject(pbError(status))) });

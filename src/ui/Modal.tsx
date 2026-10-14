@@ -1,7 +1,7 @@
 import { Modal as SvarModal, Portal } from '@svar-ui/react-core';
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { IconButton } from './IconButton';
-import { cx, focusableWithin, trapTab } from './internal/dom';
+import { cx, focusableWithin, svarListOpen, trapTab } from './internal/dom';
 
 export interface ModalProps {
   open: boolean;
@@ -61,7 +61,13 @@ function OpenModal({
 
   return (
     <Portal>
-      <SvarModal buttons={false} onCancel={() => onCloseRef.current()}>
+      <SvarModal
+        buttons={false}
+        onCancel={() => {
+          // Esc con una lista desplegable abierta cierra la lista, no el modal.
+          if (!svarListOpen()) onCloseRef.current();
+        }}
+      >
         <div
           ref={dialogRef}
           className={cx('app-modal', `app-modal--${size}`)}

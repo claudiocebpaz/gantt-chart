@@ -87,7 +87,8 @@ function fieldCodes(err: ClientResponseError): Record<string, string> | undefine
 export function toAuthError(err: unknown, action: AuthAction): AuthError {
   if (!(err instanceof ClientResponseError)) return { code: 'unknown' };
   const status = err.status;
-  if (status === 0) return { code: 'network' };
+  // 0: sin respuesta. 502/503/504: el proxy no llega a PocketBase. Para el usuario es lo mismo: no hay servidor.
+  if (status === 0 || status === 502 || status === 503 || status === 504) return { code: 'network' };
   if (status === 429) return { code: 'rate-limited' };
   const fields = fieldCodes(err);
   switch (action) {

@@ -61,6 +61,17 @@
   margin-top: var(--app-space-1);
 }
 
+.auth-block-link {
+  display: flex;
+  width: 100%;
+  min-height: var(--app-control-height-lg);
+}
+
+.auth-form__aside {
+  margin-top: calc(-1 * var(--app-space-1));
+  text-align: center;
+}
+
 .auth-layout__footer {
   margin-top: var(--app-space-6);
   color: var(--app-color-text-muted);

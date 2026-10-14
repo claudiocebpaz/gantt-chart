@@ -21,6 +21,7 @@
   --app-color-surface: #ffffff;
   --app-color-surface-alt: #f0f2f5;
   --app-color-surface-hover: #e9ecf1;
+  --app-color-surface-raised: #ffffff;
   --app-color-border: #dfe3e9;
   --app-color-border-strong: #878f9e;
   --app-color-text: #18202b;
@@ -132,6 +133,7 @@
   --app-color-surface: #161a21;
   --app-color-surface-alt: #1d222b;
   --app-color-surface-hover: #252b36;
+  --app-color-surface-raised: #2c3340;
   --app-color-border: #2a313c;
   --app-color-border-strong: #5f6a7c;
   --app-color-text: #e7eaf0;

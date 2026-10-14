@@ -66,7 +66,9 @@ function toSvarOptions(entries: MenuEntry[]): SvarOption[] {
     if (isLabel(entry)) {
       return { id: `label-${index}`, text: entry.label, subtext: entry.hint, css: 'app-menu-option--label', disabled: true };
     }
-    const icon = withChecks ? (entry.checked ? 'wxi-check' : 'wxi-empty') : wxiClass(entry.icon);
+    // Con ítems marcables, todos reservan el lugar del ícono para que los textos queden alineados.
+    const icon =
+      entry.checked !== undefined ? (entry.checked ? 'wxi-check' : 'wxi-empty') : wxiClass(entry.icon) || (withChecks ? 'wxi-empty' : '');
     return {
       id: entry.id,
       text: entry.label,

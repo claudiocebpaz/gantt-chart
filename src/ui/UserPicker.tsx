@@ -1,8 +1,8 @@
 import { Combo, MultiCombo } from '@svar-ui/react-core';
-import { useMemo, useRef, type FC, type ReactNode } from 'react';
+import { useMemo, useRef, type FC, type KeyboardEvent, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useControlA11y } from './FormField';
-import { setAttrs, useDomPatch } from './internal/dom';
+import { setAttrs, svarListOpen, useDomPatch } from './internal/dom';
 
 export interface UserPickerOption {
   id: string;
@@ -94,10 +94,15 @@ export function UserPicker(props: UserPickerProps) {
     });
   });
 
+  // Enter con la lista abierta elige una persona: no tiene que enviar el formulario que contiene al selector.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' && svarListOpen()) event.preventDefault();
+  };
+
   if (props.multiple) {
     const { value, onChange } = props;
     return (
-      <div ref={hostRef} className="app-user-picker app-user-picker--multiple">
+      <div ref={hostRef} className="app-user-picker app-user-picker--multiple" onKeyDown={onKeyDown}>
         <MultiComboWithTemplate
           id={a11y.id}
           value={value}
@@ -118,7 +123,7 @@ export function UserPicker(props: UserPickerProps) {
   const selected = options.find((o) => o.id === value);
 
   return (
-    <div ref={hostRef} className="app-user-picker">
+    <div ref={hostRef} className="app-user-picker" onKeyDown={onKeyDown}>
       {selected ? (
         <span className="app-user-picker__selected-avatar" aria-hidden="true">
           <Avatar user={{ id: selected.id, name: selected.label, avatarUrl: selected.avatarUrl }} size={20} decorative />

@@ -48,14 +48,15 @@ export function createSessionStore(api: AuthApi): SessionStore {
           const user = await api.refresh();
           set({ status: 'authenticated', user });
         } catch (err) {
-          // Sin conexión no se cierra la sesión: se sigue con el usuario guardado y el próximo pedido lo valida.
-          if (toAuthError(err, 'refresh').code === 'network') {
-            set({ status: 'authenticated', user: stored });
+          // Token vencido, usuario desactivado o borrado (401/403/404): se cierra la sesión.
+          if (toAuthError(err, 'refresh').code === 'forbidden') {
+            api.logout();
+            set({ status: 'anonymous', user: null });
             return;
           }
-          // Token vencido, usuario desactivado o borrado: se cierra la sesión.
-          api.logout();
-          set({ status: 'anonymous', user: null });
+          // Sin conexión o servidor caído (0, 5xx, 429): no se cierra la sesión por un problema que no es de
+          // credenciales. Se sigue con el usuario guardado y el próximo pedido lo valida (las API rules mandan).
+          set({ status: 'authenticated', user: stored });
         }
       })();
       return initPromise;

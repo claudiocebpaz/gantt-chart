@@ -70,3 +70,11 @@ export function trapTab(root: HTMLElement, event: KeyboardEvent | ReactKeyboardE
   }
   return false;
 }
+
+/**
+ * Hay una lista desplegable de SVAR abierta (Combo, MultiCombo): Esc y Enter son para ella, no para el modal, el
+ * drawer ni el formulario que la contienen. `.wx-popup` y `.wx-list` son clases documentadas (core/combo.md).
+ */
+export function svarListOpen(): boolean {
+  return document.querySelector('.wx-popup .wx-list') !== null;
+}

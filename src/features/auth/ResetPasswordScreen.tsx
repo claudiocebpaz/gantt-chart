@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useSession, type AuthError } from '@/store/session';
-import { Alert, Button, EmptyState, FormField, TextInput, useDocumentTitle } from '@/ui';
+import { Alert, Button, FormField, TextInput, useDocumentTitle } from '@/ui';
 import { AuthLayout } from './AuthLayout';
 import { AUTH_MESSAGES, MIN_PASSWORD_LENGTH, authErrorMessage, validateNewPassword } from './messages';
 import type { ResetPasswordSearch } from './search';
@@ -29,18 +29,10 @@ export function ResetPasswordScreen({ search, onPasswordChanged }: ResetPassword
 
   if (!search.token) {
     return (
-      <AuthLayout title="Este link no es válido">
-        <EmptyState
-          compact
-          icon="alert"
-          title="Falta el código del link"
-          description="Pedí uno nuevo desde «¿Olvidaste tu contraseña?»."
-          actions={
-            <Link to="/forgot-password" className="app-link-button app-link-button--primary">
-              Pedir un link nuevo
-            </Link>
-          }
-        />
+      <AuthLayout title="Este link no es válido" subtitle="Pedí uno nuevo desde «¿Olvidaste tu contraseña?»." footer={<Link to="/login">Volver a ingresar</Link>}>
+        <Link to="/forgot-password" className="app-link-button app-link-button--primary auth-block-link">
+          Pedir un link nuevo
+        </Link>
       </AuthLayout>
     );
   }
