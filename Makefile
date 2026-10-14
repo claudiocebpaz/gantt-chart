@@ -28,7 +28,7 @@ RUNNER_DEPS := $(TEST) run --rm runner
 TEST_CLEAN  := $(TEST) down -v --remove-orphans
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now logs shell-pb lint typecheck
+.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck
 
 help: ## Lista los targets disponibles
 	@echo "Uso: make <target>"
@@ -99,3 +99,23 @@ up: .env ## Levanta la imagen de producción en local con docker/compose.yml (pu
 
 backup-now: .env ## Backup inmediato de producción vía POST /api/backups (requiere make up)
 	$(PROD) exec -T app /pb/backup-now.sh
+
+# Restore de producción. Para el stack, guarda el estado actual en pb_data/backups/pre-restore-*.tar.gz,
+# reemplaza pb_data por el contenido del zip y vuelve a levantar. Ver docs/operacion.md.
+restore: .env ## Restaura un backup en producción: make restore BACKUP=archivo.zip [CONFIRM=1]
+	@test -n "$(BACKUP)" || { echo "Uso: make restore BACKUP=ruta/al/backup.zip [CONFIRM=1]" >&2; exit 1; }
+	@test -f "$(BACKUP)" || { echo "ERROR: no existe el archivo $(BACKUP)" >&2; exit 1; }
+	@if [ "$(CONFIRM)" != "1" ]; then \
+	  echo "Esto REEMPLAZA todos los datos de producción por los de $(BACKUP)."; \
+	  echo "El estado actual se guarda antes en pb_data/backups/pre-restore-*.tar.gz."; \
+	  printf 'Escribí "restaurar" para continuar: '; read answer; \
+	  [ "$$answer" = "restaurar" ] || { echo "Cancelado."; exit 1; }; \
+	fi
+	$(PROD) stop app
+	@$(PROD) run --rm --no-deps -T --entrypoint /bin/sh \
+	  -v "$(abspath $(BACKUP)):/restore/backup.zip:ro" \
+	  -v "$(CURDIR)/docker/restore.sh:/restore/restore.sh:ro" \
+	  app /restore/restore.sh \
+	  || { echo "ERROR: el restore falló; la app sigue parada. Revisá el mensaje de arriba." >&2; exit 1; }
+	$(PROD) up -d --no-build --wait --wait-timeout 120
+	@$(PROD) ps
