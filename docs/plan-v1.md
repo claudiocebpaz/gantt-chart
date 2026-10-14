@@ -16,7 +16,7 @@ orquestador con subagentes.
 | Íconos SVAR (wxi) | Se vendorea **solo el asset** (css + woff/woff2, MIT) del repo `svar-widgets/wxi-font`, fijado por commit, en `src/ui/assets/wxi/`, con `fonts={false}`. Queda en EXTENSIONS.md con criterio de retiro: cuando SVAR lo publique en npm | AGENTS §8.1, §12 |
 | Dependencias extra | Aprobadas: `@fontsource-variable/inter`, tooling de test, tooling de lint/tipos, router-plugin + zod, menu/toolbar/core-locales | AGENTS §4 |
 | Fecha fin | Dominio, PB y SVAR guardan `end` **exclusivo**. La UI lo muestra **inclusivo** (tarea de 1 día: "2–2 mar") | `core/README.md` |
-| Modelos | Opus 5.5 para diseño y lógica crítica (dominio, sync, rules/concurrencia, handlers SVAR, QA) y **todo diseño de UI/UX** (spec, tema, layout, revisión visual). **Todo lo manual, con Sonnet 5.5.** Sin Haiku. Las fases mixtas se parten (2a/2b, 3a/3b, 5a/5b) | AGENTS §16 |
+| Modelos | Opus 5.5 para la lógica crítica (dominio, sync, rules/concurrencia, handlers SVAR, QA) y para **todo el diseño gráfico y de UI/UX completo**, diseño e implementación (fases 3, 5b y 6). **Lo manual no visual, con Sonnet 5.5** (0, 2b, 7). Sin Haiku | AGENTS §16 |
 | Git | Solo git local, commit por fase. "CI verde" = `make lint typecheck test` local, idéntico al workflow | docs/decisiones.md |
 
 Decisiones mías, que también van a `docs/decisiones.md`:
@@ -184,9 +184,9 @@ Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus 
 - Más `docs/permisos.md`.
 - Si la matriz difiere de las rules, lo reporta y la corrección la hace 2a.
 
-**Fase 3 — UI base.** Se parte en dos, en el mismo worktree y en secuencia.
+**Fase 3 — UI base · Opus completo** (diseño gráfico y UI/UX de punta a punta).
 
-**3a · Opus (diseño UI/UX).** Escribe `docs/ui-ux.md`: la especificación visual y de UX de **toda** la app, incluidas las pantallas de la Fase 6 y el aspecto del Gantt.
+**Primero el diseño.** Escribe `docs/ui-ux.md`: la especificación visual y de UX de **toda** la app, incluidas las pantallas de la Fase 6 y el aspecto del Gantt.
 - **Sistema visual:** tokens de color, tipografía Inter y espaciado, en claro y oscuro, con contraste AA.
 - **Layout y navegación:** header y sidebar.
 - **Por pantalla:** estructura, acciones, estados (vacío, carga, error, sin permiso), feedback y microcopy en español.
@@ -194,11 +194,15 @@ Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus 
 - **Gantt:** template de barra (nombre, avatar, progreso), colores de task, summary y milestone, y TaskDrawer.
 - **Responsive y accesibilidad.**
 
-Además implementa lo que define el diseño: `src/ui/theme.css` (`--app-*` → `--wx-*`, Inter, íconos wxi vendoreados) y el shell de `src/layout/*`.
+**Después la implementación completa**, por el mismo agente Opus:
+- `src/ui/theme.css` (`--app-*` → `--wx-*`, Inter, íconos wxi vendoreados);
+- `src/ui/*` (wrappers) y `tests/ui/*`;
+- el shell de `src/layout/*`;
+- `src/routes/*` (file-based, con `routeTree.gen.ts` commiteado);
+- `src/pb/client.ts` y `src/pb/auth.ts`, y `src/store/session`;
+- `src/features/{auth,profile}`.
 
-**3b · Sonnet (implementación según `docs/ui-ux.md`).** Escribe `src/ui/*` (wrappers), `tests/ui/*`, `src/routes/*` (file-based, `routeTree.gen.ts` commiteado), `src/pb/client.ts` y `src/pb/auth.ts`, `src/store/session`, `src/features/{auth,profile}`.
-- Cualquier decisión visual o de UX que la especificación no cubra vuelve a 3a.
-- **Cierre:** revisión visual de Opus con capturas (claro y oscuro, escritorio y angosto) en el punto de integración.
+**Cierre:** revisión visual con capturas (claro y oscuro, escritorio y angosto) en el punto de integración.
 - **Wrappers** según el mapeo verificado:
   - Text/TextArea/Counter/DatePicker/Select/Combo/Checkbox/Tabs/Modal/SideArea/Avatar.
   - `Globals` para Notify y ConfirmAction.
@@ -234,13 +238,13 @@ Además implementa lo que define el diseño: `src/ui/theme.css` (`--app-*` → `
   - Transport fake: commit OK, conflicto, evento remoto y eco ignorado.
   - Integración de `PbTransport` contra PB efímero.
 
-**Fase 5 — Adapter del Gantt.** Se parte en dos, en secuencia.
+**Fase 5 — Adapter del Gantt · Opus.** Son dos agentes en secuencia, para no cargar un solo contexto con todo.
 
-**5a · Opus (lo crítico):** `src/gantt/{mapping.ts, GanttView, handlers/*, registerHandlers}` y sus tests de contrato.
+**5a · Opus (lógica):** `src/gantt/{mapping.ts, GanttView, handlers/*, registerHandlers}` y sus tests de contrato.
 
-**5b · Sonnet (lo manual), sobre el contrato de 5a y la especificación de `docs/ui-ux.md`:**
+**5b · Opus (diseño gráfico y UI), sobre el contrato de 5a y `docs/ui-ux.md`:**
 - `ListView` (Grid en árbol + edición inline).
-- `templates/TaskBar`, implementado tal como lo diseñó 3a.
+- `templates/TaskBar`.
 - `locale-es` de gantt y grid.
 - Escalas de zoom.
 - Toolbar y menú contextual con `/src/ui`.
@@ -263,9 +267,9 @@ Además implementa lo que define el diseño: `src/ui/theme.css` (`--app-*` → `
 - **Tests de contrato** (browser mode) por cada acción interceptada y cada método. Incluye uno que verifica que la summary derivada por SVAR coincide con la de `/core`, y uno de bordes de DST.
 - **Cierre:** revisión visual de Opus del Gantt y la lista (claro y oscuro, zooms, escritorio y angosto).
 
-**Fase 6 — Pantallas · 3 Sonnet en paralelo** (worktrees, directorios disjuntos):
-- Implementan cada pantalla **tal como la especifica `docs/ui-ux.md`**. Lo que no esté especificado vuelve a Opus, que actualiza la spec.
-- **Cierre:** revisión visual y de UX de Opus de todas las pantallas, con capturas; lo que marca se corrige antes del commit.
+**Fase 6 — Pantallas · 3 Opus en paralelo** (worktrees, directorios disjuntos):
+- Diseñan e implementan cada pantalla partiendo de `docs/ui-ux.md`. Si mejoran o completan la spec, la actualizan en su sección y me lo reportan.
+- **Cierre:** revisión visual y de UX de todas las pantallas, con capturas; lo que marca se corrige antes del commit.
 - **(a)** Proyectos (admin: crear, editar, archivar, miembros) y admin de usuarios (alta + reset como invitación, rol, desactivar).
 - **(b)** Proyecto (header, toggle Gantt/Lista, zoom, toolbar nueva tarea/fase/milestone) y TaskDrawer (nombre, tipo, fechas inclusivas, responsable, avance, fase padre, predecesoras).
 - **(c)** Historial (HistoryTimeline, revertir, ConfirmAction si hay conflictos, filtro `user`) y Mis tareas (agrupadas por proyecto, filtros status/project, click → proyecto con la tarea seleccionada).
@@ -299,7 +303,7 @@ Además implementa lo que define el diseño: `src/ui/theme.css` (`--app-*` → `
 
   | Opus | Sonnet |
   |---|---|
-  | 1 dominio · 2a rules/concurrencia/hook · **3a diseño UI/UX (spec, tema, layout)** · 4 sync · 5a handlers · **revisiones visuales de 3, 5 y 6** · QA | 0 fundaciones · 2b seed/matriz/tests de infraestructura · 3b wrappers/rutas/auth según spec · 5b grilla/template/locale/registros · 6 pantallas según spec · 7 e2e y docs |
+  | 1 dominio · 2a rules/concurrencia/hook · **3 UI base completa** · 4 sync · 5a handlers · **5b Gantt/lista visual** · **6 pantallas (×3)** · revisiones visuales · QA | 0 fundaciones · 2b seed/matriz/tests de infraestructura · 7 e2e y docs |
 
   Los prompts llevan los hallazgos ya verificados (PocketBase 0.40.5, SVAR 2.8.1, tooling), para no re-investigar.
 - **Paradas obligatorias:** rule inexpresable, otro hook, parche a SVAR, algo PRO, dependencia nueva, o contradicción con AGENTS.

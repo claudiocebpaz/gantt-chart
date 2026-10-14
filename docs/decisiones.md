@@ -29,9 +29,10 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - Sin Haiku.
   - Las fases mixtas se parten: 2a/2b y 5a/5b.
   - La matriz de permisos la escribe un subagente distinto del que escribió las rules, a partir de la especificación.
-  - **Todo diseño de UI/UX lo hace Opus** (otro pedido del humano, el mismo día).
-    - Opus hace `docs/ui-ux.md`, `theme.css`, el shell del layout y las revisiones visuales al cerrar las fases 3, 5 y 6.
-    - Sonnet implementa siguiendo esa especificación, sin tomar decisiones visuales ni de UX propias.
+  - **Todo el diseño gráfico y de UI/UX lo hace Opus, completo** (pedido del humano, el mismo día): diseño e implementación.
+    - Opus hace `docs/ui-ux.md`, `/src/ui`, `/src/layout`, las pantallas, las vistas y templates del Gantt y las revisiones visuales.
+    - Las fases 3, 5b y 6 son de Opus.
+    - Sonnet queda para lo manual no visual (fases 0, 2b y 7) y no escribe código visual.
 - **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow.
 
 ### Tomadas durante la planificación
