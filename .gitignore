@@ -32,3 +32,5 @@ __screenshots__/
 docker/local/
 # binarios descargados para iterar en el host (scripts/fetch-pb.sh)
 .cache/
+# worktrees de subagentes
+.claude/worktrees/
