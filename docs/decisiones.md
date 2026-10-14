@@ -330,3 +330,14 @@ El detalle de UX está en `docs/ui-ux.md` §6.6 y §6.6.1.
 - **Abrir y cerrar el proyecto** van en la pantalla (`open` al montar, `close` al desmontar). Volver del Historial lo re-abre.
 - **Pendiente:** el indicador "Sin conexión" del realtime y el resaltado de la fila cambiada por otro necesitan el estado de la suscripción en el store (`docs/ui-ux.md` §11).
 - **`tests/ui/app.test.tsx`** desmonta antes de restaurar los stores y usa los stores de datos reales sobre dependencias en memoria. Un `afterEach` verifica que ninguna pantalla haya llamado a `/api/`.
+
+## 2026-10-14 — QA final y correcciones
+
+- **Proyecto archivado de solo lectura en el servidor** (migración `1760400600_archived_readonly.js`).
+  - Bloquea create y update de tasks y links, y create de changesets, para todos, incluido el admin.
+  - Para editar, el admin primero desarchiva el proyecto.
+- **Integridad mínima en las rules:** `source != target` en links y `parent != id` en tasks.
+  - El resto de la integridad lo garantiza `/core`: fechas, ciclos, que el padre sea summary, que el responsable sea miembro. Hacerlo en el servidor duplicaría el dominio o pediría hooks. La tabla está en `docs/permisos.md`.
+- **Producción no arranca con valores de ejemplo.**
+  - `APP_ENV` (`production` por defecto, `development` o `test`): fuera de development, el entrypoint corta si `PB_ENCRYPTION_KEY` o `PB_SUPERUSER_PASSWORD` son los placeholders de `.env.example`, o si la contraseña tiene menos de 12 caracteres.
+  - `make up`, `backup-now` y `restore` no crean `.env`: fallan si falta.
