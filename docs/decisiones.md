@@ -317,3 +317,16 @@ El detalle está en `src/gantt/README.md`, en `docs/ui-ux.md` §6.7 y §7, y en 
 - **Test intermitente de fases anidadas.** SVAR descarta un arrastre que cae más allá del ancho del timeline, y ese ancho se mide con un `ResizeObserver` un cuadro después de montar. Los helpers de los tests ahora esperan dos cuadros (`layoutSettled`), sin cambiar ninguna aserción.
 - **Avance de una fase.** `/core` no lo deriva en v1: el Gantt, la Lista y el TaskDrawer muestran el valor guardado y no dejan editarlo. La regla de cálculo queda pendiente para cuando se defina.
 - **Locale.** Todas las claves de `gantt-locales` 2.8.1 y `grid-locales` 2.7.5 están en español, aplicadas con `LocaleTexts`, un `Locale` anidado en `/src/ui`. Un test compara las claves contra los `en.js` instalados.
+## 2026-10-14 — Fase 6b (pantalla del proyecto y TaskDrawer)
+
+El detalle de UX está en `docs/ui-ux.md` §6.6 y §6.6.1.
+
+- **El drawer guarda con Guardar, no por campo.** Los campos de la tarea viajan en un solo `update-task` (un changeset, AGENTS §10), con Cancelar y "¿Descartar los cambios?" como pide la spec.
+- **Las predecesoras se aplican al momento.** No hay una acción del dominio que combine `update-task` con `create-link` / `delete-link`, y juntarlas en Guardar produciría varios changesets para una sola acción. Cada alta o baja de predecesora es su propio cambio; /core la valida en el acto y su mensaje (ciclo, fase propia) aparece debajo del select. El select ofrece todas las tareas (salvo la propia y las ya vinculadas): se prefirió explicar el rechazo a esconder opciones sin decir por qué.
+- **Regla de realtime en el drawer** (`src/features/project/taskDraft.ts`): cada campo muestra lo editado si el usuario lo tocó, o el valor vivo del store si no. Si otra persona cambia un campo que el usuario editó, se avisa y se ofrece "Usar sus valores". Al guardar se manda solo lo que difiere de la versión viva.
+- **Fin antes del inicio se valida en el formulario** con el texto inclusivo de la spec ("El fin no puede ser anterior al inicio."). Es forma, no negocio: el mensaje de /core habla del fin exclusivo y confundiría con un fin igual al inicio. El resto de las reglas (fases con tareas, tipo, padre, ciclos) las decide /core y su mensaje va al campo.
+- **Cambiar el inicio en el drawer corre el fin** (conserva la duración), igual que /core y el arrastre en el Gantt.
+- **Celular:** se abre en Gantt, como dice la URL; no se fuerza la Lista para que un link compartido abra lo mismo en cualquier dispositivo.
+- **Abrir y cerrar el proyecto** van en la pantalla (`open` al montar, `close` al desmontar). Volver del Historial lo re-abre.
+- **Pendiente:** el indicador "Sin conexión" del realtime y el resaltado de la fila cambiada por otro necesitan el estado de la suscripción en el store (`docs/ui-ux.md` §11).
+- **`tests/ui/app.test.tsx`** desmonta antes de restaurar los stores y usa los stores de datos reales sobre dependencias en memoria. Un `afterEach` verifica que ninguna pantalla haya llamado a `/api/`.

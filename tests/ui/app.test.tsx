@@ -1,18 +1,78 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import type { StoreApi, UseBoundStore } from 'zustand';
 import { createAppRouter } from '@/router';
+import { createHistoryStore, useHistory } from '@/store/history';
+import { createMyTasksStore, useMyTasks } from '@/store/myTasks';
+import { createProjectStore, useProject } from '@/store/project';
+import { createProjectsStore, useProjects } from '@/store/projects';
 import { useSession, type ActionResult, type SessionState, type SessionUser } from '@/store/session';
+import { createUsersStore, useUsers } from '@/store/users';
 import { AppProviders } from '@/ui';
+import { FakeServer, FakeTransport } from '../core/sync/fakes';
 
 // Integración de rutas, guards, shell y pantallas de acceso/perfil sobre el árbol de rutas real (memory history).
-// La sesión es el store real (`useSession`) con estado y acciones fijados por test: no hay PocketBase.
+// La sesión es el store real (`useSession`) con estado y acciones fijados por test. Los stores de datos que cargan
+// las pantallas (proyectos, proyecto, historial, mis tareas, usuarios) son los reales, hechos con sus fábricas sobre
+// dependencias en memoria y espejados en los singletons: ningún test va a la red.
 
 const ANA: SessionUser = { id: 'u1', name: 'Ana Pérez', email: 'ana@empresa.com', role: 'admin', avatarUrl: null, avatarSmallUrl: null };
 const JUAN: SessionUser = { ...ANA, id: 'u2', name: 'Juan Gómez', email: 'juan@empresa.com', role: 'member' };
 
 const initialSession = useSession.getInitialState();
+
+/** Singletons de datos y su estado inicial, para restaurarlos después de cada test. */
+const DATA_STORES = [useProject, useHistory, useProjects, useMyTasks, useUsers] as UseBoundStore<StoreApi<object>>[];
+const initialData = DATA_STORES.map((store) => store.getInitialState());
+const stops: Array<() => void | Promise<void>> = [];
+let apiCalls: { mock: { calls: unknown[][] }; mockRestore: () => void } | null = null;
+
+/** Espeja un store hecho con su fábrica (sobre dependencias en memoria) en el singleton que usa la pantalla. */
+function mirror<S>(target: UseBoundStore<StoreApi<S>>, source: UseBoundStore<StoreApi<S>>): void {
+  target.setState(source.getState(), true);
+  stops.push(source.subscribe((state) => target.setState(state, true)));
+}
+
+function fakeDataStores() {
+  const project = createProjectStore({
+    transport: new FakeTransport(new FakeServer()),
+    notify: () => {},
+    newId: () => crypto.randomUUID().replace(/-/g, '').slice(0, 15),
+  });
+  mirror(useProject, project);
+  stops.push(() => project.getState().close());
+  mirror(
+    useHistory,
+    createHistoryStore({
+      query: () => Promise.resolve({ items: [], page: 1, perPage: 30, totalItems: 0, hasMore: false }),
+    }),
+  );
+  mirror(
+    useProjects,
+    createProjectsStore({
+      list: () => Promise.resolve([]),
+      create: () => Promise.reject(new Error('no se usa')),
+      update: () => Promise.reject(new Error('no se usa')),
+      setArchived: () => Promise.reject(new Error('no se usa')),
+      setMembers: () => Promise.reject(new Error('no se usa')),
+      addMember: () => Promise.reject(new Error('no se usa')),
+      removeMember: () => Promise.reject(new Error('no se usa')),
+    }),
+  );
+  mirror(useMyTasks, createMyTasksStore(() => Promise.resolve([])));
+  mirror(
+    useUsers,
+    createUsersStore({
+      list: () => Promise.resolve([]),
+      invite: () => Promise.reject(new Error('no se usa')),
+      sendInvitation: () => Promise.resolve(),
+      setRole: () => Promise.reject(new Error('no se usa')),
+      setDisabled: () => Promise.reject(new Error('no se usa')),
+    }),
+  );
+}
 
 function setSession(user: SessionUser | null, overrides: Partial<SessionState> = {}) {
   useSession.setState({
@@ -40,10 +100,20 @@ function location(history: ReturnType<typeof createMemoryHistory>) {
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
+  fakeDataStores();
+  apiCalls = vi.spyOn(window, 'fetch');
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Primero se desmonta: con los stores ya restaurados, una pantalla montada volvería a cargar contra la red.
+  cleanup();
+  for (const stop of stops.splice(0)) await stop();
+  DATA_STORES.forEach((store, i) => store.setState(initialData[i]!, true));
   useSession.setState(initialSession, true);
+  // Ninguna pantalla habló con PocketBase.
+  const calls = apiCalls?.mock.calls.map(([input]) => (input instanceof Request ? input.url : String(input))) ?? [];
+  apiCalls?.mockRestore();
+  expect(calls.filter((url) => url.includes('/api/'))).toEqual([]);
 });
 
 describe('guards y redirecciones', () => {
