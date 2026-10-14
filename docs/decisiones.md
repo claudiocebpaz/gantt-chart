@@ -234,3 +234,27 @@ Contrato en `core/sync/README.md`. API de los stores en `src/store/README.md`.
 - **`EventSource` en los tests de integración.** El proyecto `integration` de Vitest corre con `--experimental-eventsource` (Node 22.3+), sin dependencias nuevas.
 - **Rate limit de reset: 10 cada 5 minutos por IP** (antes 3). Cada alta de usuario dispara un reset como invitación. Con 3, un admin que invitaba a un cuarto usuario dentro de esos 5 minutos lo creaba sin mandarle el mail (`invitationSent: false`). La pantalla de admin ofrece "Reenviar invitación".
 - **Riesgo conocido.** Un 404 en un update puede venir de que al usuario lo sacaron del proyecto mientras editaba, no de un conflicto. Se trata igual que un conflicto: la recarga no trae nada. Es raro y no tiene consecuencias de seguridad.
+
+## 2026-10-14 — Fases 6a y 6c (pantallas)
+
+El detalle de UX de cada pantalla está en `docs/ui-ux.md`: §6.5 Proyectos, §6.8 Historial, §6.9 Mis tareas y §6.10 Admin de usuarios. Lo que conviene tener a mano:
+
+- **Proyectos.**
+  - Editar (nombre y descripción) y Miembros son modales separados; el de alta sí incluye miembros.
+  - Al crear un proyecto, se abre.
+  - Archivar pide confirmación; desarchivar no.
+- **Admin de usuarios.**
+  - Uno mismo no puede quitarse el admin ni desactivarse desde la UI. Es solo una protección de la interfaz, porque las rules lo permiten; lo hace otro admin.
+  - El cambio de rol y "Reenviar invitación" piden confirmación. La de reenviar avisa que PocketBase 0.40.5 ignora en silencio un segundo reset dentro de 2 minutos.
+  - Si el alta no pudo mandar la invitación, el modal lo dice y ofrece reenviarla.
+- **Avisos.** `NotificationsBridge`, montado una sola vez en el shell, muestra los avisos de `useNotifications` y los saca de la cola en el acto, así no se repiten al re-montar.
+- **Revertir.**
+  - Antes de confirmar, la pantalla corre `revert` de `/core` en seco: si no se puede o no cambia nada, muestra el motivo en vez de pedir confirmación.
+  - Los conflictos se separan en lo que se pisa y lo que se conserva, porque el revert es por campos. Solo si algo se pisa aparece "Revertir igual" en rojo.
+- **Historial.** Las reversiones enlazan a su original. "Revertido" se calcula desde la reversión vigente, así que una reversión revertida deja de contar.
+- **Mis tareas.** Orden: vencidas, vencen hoy, el resto de las abiertas, y las completadas al final. Cada fila lleva un glifo con los colores del Gantt.
+- **Bugs de `/src/ui` arreglados en la 6a**, con test de regresión:
+  - el tono `danger` del menú no pintaba el texto;
+  - el modal se desbordaba en celular;
+  - `ConfirmAction` conservaba un error viejo.
+- **Primera corrida de tests de UI en el host después de un merge.** Falla en masa porque Vite descubre dependencias nuevas y recarga; la segunda corrida pasa. En Docker no pasa. Se estabiliza con `optimizeDeps.include` antes de la QA.
