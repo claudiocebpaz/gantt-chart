@@ -370,21 +370,60 @@ discreto). Título 24 px, subtítulo `text-muted`.
   iniciales (y al guardar se borra). Archivo inválido → error en el componente: "Elegí una imagen JPG, PNG, WEBP o GIF
   de hasta 5 MB."
 
-### 6.5 Proyectos (`/projects`)
+### 6.5 Proyectos (`/projects?status=`)
 
-- `PageHeader` "Proyectos"; acción **Nuevo proyecto** (solo admin).
-- Filtro con `SegmentedControl`: **Activos** / **Archivados** (archivados solo si hay alguno).
-- Grilla de tarjetas (3 columnas ≥ 1024, 2 ≥ 640, 1 debajo). Cada tarjeta es un link al proyecto (toda la tarjeta
-  clickeable, foco visible en el borde):
-  - nombre (16 px 600, una línea), descripción (`text-muted`, dos líneas con elipsis),
-  - pie: `AvatarGroup` de miembros (máx. 5 + N) y, si está archivado, `Tag` "Archivado".
-  - Admin: `Menu` "…" en la esquina (**Editar**, **Miembros**, **Archivar** / **Desarchivar**).
-- Modal de proyecto (admin): **Nombre** (req.), **Descripción** (TextArea), **Miembros** (`UserPicker` múltiple).
-  "Crear proyecto" / "Guardar cambios".
-- Archivar: `ConfirmAction` "¿Archivar «Lanzamiento web»?" / "Deja de aparecer en la lista de activos. Las tareas y el
-  historial se conservan y lo podés desarchivar cuando quieras." → **Archivar**.
-- Vacío: admin "Todavía no hay proyectos" / "Creá el primero y sumá a tu equipo." + **Nuevo proyecto**; miembro
-  "Todavía no estás en ningún proyecto" / "Cuando un administrador te sume a uno, aparece acá."
+- `PageHeader` "Proyectos" con descripción según el rol: admin "Todos los proyectos del equipo.", miembro "Los
+  proyectos en los que participás."; acción **Nuevo proyecto** (primario, ícono `plus`, solo admin).
+- Filtro con `SegmentedControl` (`ariaLabel` "Mostrar"): **Activos (n)** / **Archivados (n)**. Aparece solo si hay
+  algún archivado (o si la URL ya pide los archivados). Va en la URL (`?status=archived`; sin parámetro son los activos,
+  así la URL de todos los días queda limpia): "Atrás" desde un proyecto archivado vuelve a los archivados.
+- Grilla de tarjetas: `repeat(auto-fill, minmax(280px, 1fr))`, que da 3 columnas en escritorio, 2 en tablet y 1 en
+  celular según el ancho del **contenido** (la barra lateral se come parte de la ventana). Cada tarjeta:
+  - Es un link al proyecto: el link del título se estira sobre toda la tarjeta (sin botones dentro de un link) y el foco
+    se ve como anillo en el borde de la tarjeta. Hover: borde `border-strong` y sombra md.
+  - Arriba: marca de 32 px con la inicial del proyecto sobre su color estable (`avatarColor(id)`, la misma paleta de
+    los avatares), nombre (16 px 600, una línea con elipsis y `title` con el nombre completo) y, para admins, el `Menu`
+    "…" (ícono `dots-h`, por encima del link).
+  - Descripción en `text-muted`, dos líneas con elipsis y alto reservado para dos líneas (las tarjetas de una fila
+    quedan parejas). Sin descripción: "Sin descripción" en `text-subtle` itálica.
+  - Pie: `AvatarGroup` de 28 px (máx. 5 + N, con los nombres en el nombre accesible), "3 miembros" / "1 miembro" /
+    "Sin miembros" en `text-subtle` y, si está archivado, `Tag` "Archivado" a la derecha.
+  - Archivada: fondo `surface-alt`, sin sombra y marca gris (borde, inicial en `text-subtle`).
+- Menú de admin: **Editar**, **Miembros**, separador, **Archivar** / **Desarchivar**. Cada cosa tiene un solo lugar:
+  Editar cambia nombre y descripción; Miembros, las personas.
+- **Nuevo proyecto** (Modal md): **Nombre** (req., máx. 80, placeholder "Por ejemplo, Lanzamiento web"),
+  **Descripción** (TextArea de 3 líneas, máx. 500, ayuda "Opcional. Se ve en la tarjeta del proyecto.") y **Miembros**
+  (`UserPicker` múltiple sobre los usuarios activos, con el email como detalle; ayuda "Ven el proyecto completo y pueden
+  editar cualquier tarea."). Quien lo crea queda sugerido como miembro (así se le pueden asignar tareas) y lo puede
+  quitar. **Crear proyecto** → "Creando…"; al crearlo se **abre el proyecto** (lo siguiente es cargar tareas). Enter en
+  un campo envía.
+- **Editar** (Modal md): Nombre y Descripción. **Guardar cambios** se habilita solo con cambios y manda solo lo que
+  cambió. Al guardar se cierra (el cambio se ve en la tarjeta: sin toast).
+- **Miembros** (Modal md): título "Miembros de «Lanzamiento web»", descripción "Los miembros ven el proyecto completo y
+  pueden editar cualquier tarea.", el `UserPicker` múltiple (etiqueta solo para lectores) con ayuda "Los administradores
+  ven todos los proyectos, aunque no sean miembros." Las personas desactivadas no se ofrecen, pero si ya eran miembros
+  siguen como chip (con "Desactivado" en el detalle). Al quitar a alguien aparece un `Alert` warning: "Al guardar, Juan
+  Gómez deja de ser miembro. Las tareas que tenga asignadas se conservan." (plural si son varios). **Guardar cambios**
+  (solo con cambios) reemplaza la lista en un solo pedido.
+- Mientras un modal guarda no se puede cerrar (sin ×, Esc ni Cancelar).
+- Errores: los de campo del servidor van al campo (y se borran al editarlo); el resto, a un `Alert` danger arriba del
+  formulario.
+- **Archivar:** `ConfirmAction` "¿Archivar «Lanzamiento web»?" / "Deja de aparecer en la lista de activos. Las tareas y
+  el historial se conservan y lo podés desarchivar cuando quieras." → **Archivar** ("Archivando…"). Al confirmar, la
+  tarjeta sale de la vista: toast success "«Lanzamiento web» quedó archivado.". Si falla, el error queda en el modal.
+- **Desarchivar:** directo (no quita nada), toast success "«Lanzamiento web» volvió a Activos."; si falla, toast error.
+- Estados:
+  - Cargando: `Spinner` "Cargando proyectos…" a los 300 ms. Al volver a la pantalla se ve la lista anterior mientras
+    recarga, **solo si es del mismo usuario** (si en la misma pestaña entra otra cuenta, no ve la lista de la anterior).
+  - Error: `EmptyState` danger "No pudimos cargar los proyectos" + la causa + **Reintentar**.
+  - Vacío: admin "Todavía no hay proyectos" / "Creá el primero y sumá a tu equipo." + **Nuevo proyecto**; miembro
+    "Todavía no estás en ningún proyecto" / "Cuando un administrador te sume a uno, aparece acá."
+  - Activos vacío con archivados: "No hay proyectos activos" / admin "Creá uno nuevo o desarchivá alguno de los
+    archivados." (+ **Nuevo proyecto**), miembro "Tus proyectos están archivados: los podés ver en Archivados." +
+    **Ver archivados**.
+  - Archivados vacío (por URL): "No hay proyectos archivados" / "Cuando se archiva un proyecto, aparece acá." + **Ver
+    activos**.
+- Un miembro también ve sus proyectos archivados (las rules se los muestran; el proyecto abre en solo lectura, 6.6).
 
 ### 6.6 Proyecto (`/projects/$projectId?view=&zoom=&task=`)
 
@@ -497,22 +536,63 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 
 ### 6.10 Usuarios (`/admin/users`, solo admin)
 
-- `PageHeader` "Usuarios" / "Quién puede entrar a Gantt PM y con qué rol."; acción **Nuevo usuario**.
-- Tabla (en móvil, lista de tarjetas): **Usuario** (avatar 32 + nombre + email en `text-muted`), **Rol** (`Tag`
-  primary "Admin" o neutral "Miembro"), **Estado** (`Tag` success "Activo" o neutral "Desactivado"), **Acciones**
-  (`Menu` "…": **Hacer admin** / **Hacer miembro**, **Reenviar invitación**, separador, **Desactivar** /
-  **Reactivar**).
-- Usuarios desactivados con opacidad .6 en avatar y nombre.
-- El admin no puede cambiarse el rol ni desactivarse: esas opciones aparecen deshabilitadas con el texto "No podés
-  cambiar tu propia cuenta".
-- **Nuevo usuario** (Modal): **Nombre**, **Email**, **Rol** (`Select`, por defecto Miembro). Ayuda: "Le mandamos un
-  mail para que elija su contraseña. Si el link vence, reenviá la invitación." Botón **Crear y enviar invitación**.
-  Éxito: toast "Invitación enviada a ana@empresa.com.". Email repetido → error en el campo "Ya hay un usuario con
-  este email."
+- `PageHeader` "Usuarios" / "Quién puede entrar a Gantt PM y con qué rol."; acción **Nuevo usuario** (primario,
+  ícono `plus`).
+- Arriba de la tabla: buscador (`TextInput` con ícono `search`, borrable, "Buscar por nombre o email"; ignora tildes y
+  mayúsculas) y a la derecha el conteo en `text-subtle` ("4 usuarios · 1 desactivado"; buscando, "1 de 4").
+- Tabla dentro de una `Card` sin padding. Es una tabla ARIA (`table`/`row`/`columnheader`/`cell`) sobre CSS grid, así
+  en celular cambia de forma sin perder la semántica:
+  - Columnas: **Usuario** (avatar 32 + nombre 500 + email `text-muted` en 13 px, con elipsis), **Rol** (`Tag` primary
+    "Admin" o neutral "Miembro"), **Estado** (`Tag` success "Activo" o neutral "Desactivado") y **Acciones** (`Menu`
+    "…", ícono `dots-h`; encabezado solo para lectores). Encabezado de 36 px en `surface-alt`, filas de 56 px.
+  - Las filas no son clickeables: sin hover (además, el hover se comía el fondo de los tags).
+  - Celular (< 768 px): cada fila es un bloque con avatar + nombre + email y el menú arriba a la derecha, y los tags
+    de rol y estado abajo, alineados con el nombre. El encabezado queda solo para lectores.
+  - Orden por nombre (activos y desactivados mezclados: una fila no salta de lugar al desactivarla).
+- Desactivados: avatar atenuado (`Avatar muted`) y nombre en `text-muted` (en lugar de opacidad .6 en el texto, que
+  bajaba el contraste de AA).
+- **La propia cuenta** lleva `Tag` primary "Vos" junto al nombre y no se puede cambiar: el menú muestra el encabezado
+  "No podés cambiar tu propia cuenta" y **Hacer miembro** / **Desactivar** deshabilitados. Decisión: tampoco con
+  confirmación. Quitarse el admin o desactivarse uno mismo deja afuera a quien lo hace (y puede dejar al equipo sin
+  administradores); si hace falta, lo hace otro admin. Es una protección de la UI: las rules permiten que un admin se
+  cambie a sí mismo.
+- Menú de otro usuario activo: **Hacer admin** / **Hacer miembro**, **Reenviar invitación**, separador, **Desactivar**
+  (danger). Desactivado: **Hacer admin** / **Hacer miembro**, separador, **Reactivar** (sin reenviar: no podría
+  ingresar igual).
+- **Nuevo usuario** (Modal md): descripción "Le mandamos un mail para que elija su contraseña. El link vale 24 horas: si
+  vence, reenviá la invitación." Campos **Nombre** (req., máx. 80), **Email** (req.) y **Rol** (`Select`: Miembro (por
+  defecto) / Administrador) con ayuda según el rol: "Ve los proyectos en los que lo sumes y puede editar sus tareas." /
+  "Ve todos los proyectos, los crea y archiva, y administra usuarios." Botón **Crear y enviar invitación** →
+  "Creando…"; Enter en un campo envía.
+  - Validación local: "Ingresá el nombre.", "Ingresá el email.", "Revisá el formato del email.".
+  - Email repetido (del servidor) → en el campo: "Ya hay un usuario con este email.".
+  - Éxito con mail: se cierra, toast success "Invitación enviada a ana@empresa.com." y la fila aparece en la tabla.
+  - Cuenta creada pero **sin mail** (por ejemplo, el límite de envíos de reset): el modal pasa a "Creamos la cuenta de
+    Ana Pérez" con `Alert` warning "No pudimos mandar la invitación" / "Puede pasar si se mandaron muchos mails
+    seguidos. Esperá unos minutos y reenviala: hasta que le llegue, no puede ingresar. También la podés reenviar más
+    tarde desde el menú del usuario." y los botones **Cerrar** y **Reenviar invitación** ("Reenviando…"). Si el reenvío
+    falla, el error queda en el modal; si sale, toast "Invitación enviada a ana@empresa.com." y se cierra.
+- **Cambio de rol** (con confirmación, porque cambia lo que otra persona puede hacer):
+  - `ConfirmAction` primary "¿Hacer admin a Ana Pérez?" / "Va a ver todos los proyectos, crearlos y archivarlos, y
+    administrar usuarios." → **Hacer admin**.
+  - `ConfirmAction` danger (quita acceso) "¿Hacer miembro a Ana Pérez?" / "Deja de administrar proyectos y usuarios.
+    Solo va a ver los proyectos en los que es miembro." → **Hacer miembro**.
+  - El cambio se ve en el tag: sin toast.
 - **Desactivar:** `ConfirmAction` danger "¿Desactivar a Ana Pérez?" / "No va a poder ingresar. Sus tareas y su
-  historial se conservan, y la podés reactivar cuando quieras." → **Desactivar**.
-- **Reenviar invitación:** directo, toast "Invitación reenviada a ana@empresa.com.".
-- Sin permiso (member que entra por URL): EmptyState "No tenés acceso a esta sección".
+  historial se conservan, y la podés reactivar cuando quieras." → **Desactivar** ("Desactivando…"). Se ve en la fila:
+  sin toast.
+- **Reactivar:** directo (devuelve acceso, no quita nada); si falla, toast error.
+- **Reenviar invitación:** `ConfirmAction` primary "¿Reenviar la invitación a Ana Pérez?" / "Le mandamos a
+  ana@empresa.com un link para elegir su contraseña. Si ya le mandaste uno hace menos de 2 minutos, no sale otro: esperá
+  y probá de nuevo." → **Reenviar**. Éxito: toast "Invitación reenviada a ana@empresa.com.". Lleva confirmación (antes
+  era directo) porque manda un mail a otra persona y porque es el lugar para avisar del límite: PocketBase 0.40.5
+  ignora en silencio un segundo pedido de reset para la misma cuenta dentro de los 2 minutos.
+- Estados: cargando (`Spinner` "Cargando usuarios…" a los 300 ms; al volver se ve la lista anterior mientras recarga),
+  error (`EmptyState` danger "No pudimos cargar los usuarios" + causa + **Reintentar**), vacío ("Todavía no hay
+  usuarios" / "Sumá a tu equipo: cada persona recibe un mail para elegir su contraseña." + **Nuevo usuario**) y búsqueda
+  sin resultados ("No encontramos a nadie" / "Nadie coincide con «xyz»." + **Limpiar búsqueda**).
+- Sin permiso (member que entra por URL): EmptyState "No tenés acceso a esta sección" (lo resuelve la ruta; la pantalla
+  no carga usuarios).
 
 ---
 
@@ -658,6 +738,6 @@ Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión.
 - **Fase 4/6:** indicador de conexión realtime en el header del proyecto (diseño en 4.4).
 - **Fase 5:** forma exacta de la barra de fase (corchete) según lo que permita el template de SVAR sin parches; si no
   se puede, barra plana de 12 px con el mismo color.
-- **Fase 6:** ayuda de atajos (`?`), paginación del historial y la vista de tarjetas de usuarios en móvil.
+- **Fase 6:** ayuda de atajos (`?`) y paginación del historial. (La vista de usuarios en celular quedó en 6.10.)
 - **Tema y borradores:** si en el uso real molesta perder un borrador al cambiar de tema, evaluar mantener siempre
   `Willow` y resolver el oscuro solo con variables (ver `docs/ui-ux.md` §2.5 y el reporte de la Fase 3).
