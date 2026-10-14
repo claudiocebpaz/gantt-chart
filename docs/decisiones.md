@@ -1,0 +1,50 @@
+# Decisiones de diseño
+
+Decisiones que no están cubiertas por `AGENTS.md` o que lo ajustan. Cada una lleva fecha y motivo.
+Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
+
+## 2026-10-14 — Decisiones iniciales
+
+### Confirmadas por el humano (cambian criterios de AGENTS.md)
+
+- **Versiones SVAR.**
+  - Los paquetes `@svar-ui/*` no comparten número de versión.
+  - Cada uno se fija en la versión exacta que declara `@svar-ui/react-gantt` 2.8.1: react-grid 2.7.6, react-core 2.6.1, react-menu 2.6.1, react-toolbar 2.6.1, core-locales 2.6.1.
+  - Motivo: tener una sola copia de cada paquete; una segunda copia de react-core rompe los contextos de tema y locale.
+- **Hook `settings_from_env.pb.js`.**
+  - PocketBase aplica los settings de una migración una sola vez, y no existe forma nativa de releer el entorno en cada arranque. Si no se resuelve, cambiar SMTP o URL en el `.env` no tendría efecto.
+  - Solución: un hook `onBootstrap` mínimo, de pura infraestructura, que los re-aplica en cada boot. La migración los aplica igual en el primer arranque.
+- **Íconos `wxi` vendoreados.**
+  - SVAR carga su fuente de íconos desde `cdn.svar.dev`, y no está en npm.
+  - Para cumplir la autocontención (§12) se vendorea solo el asset (css + woff/woff2, MIT), fijado por commit de `svar-widgets/wxi-font`.
+  - Los temas van con `fonts={false}` y `--wx-font-family` sobrescrita, porque el CSS de SVAR trae `@font-face` de Open Sans y Roboto apuntando al CDN.
+- **Dependencias extra aprobadas.** `@fontsource-variable/inter`, el tooling de test, el de lint y tipos, `@tanstack/router-plugin`, `zod`, `@svar-ui/react-menu`, `react-toolbar` y `core-locales`.
+- **Fecha de fin.**
+  - El dominio, PocketBase y SVAR guardan `end` **exclusivo**, que es la convención de SVAR.
+  - La UI la muestra **inclusiva**: una tarea de 1 día se ve como "2–2 mar".
+  - La conversión vive en `calendar.ts`.
+- **Modelos de subagentes.** Opus 5.5 para dominio, sync, permisos, Docker y QA; Sonnet 5.5 para UI y wrappers; Haiku 5.5 para lo mecánico.
+- **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow.
+
+### Tomadas durante la planificación
+
+- **Desactivación de usuarios.**
+  - Se agrega `users.disabled` (bool), porque la pantalla de admin pide desactivar.
+  - `authRule: "disabled = false"` bloquea login y refresh.
+  - `authRule` no invalida tokens ya emitidos, así que todas las API rules incluyen `@request.auth.disabled = false`.
+- **Rol por defecto.** PocketBase no tiene valores por defecto en campos `select`. `role` es requerido y el default `member` lo pone el formulario de alta.
+- **Guard de rol.** En la update rule de users se usa `@request.body.role:changed = false` (PB ≥ 0.34) en lugar de `:isset = false`: bloquea igual el cambio de rol y permite reenviar el mismo valor.
+- **`manageRule` de users = admin.** Así el admin puede ver emails y gestionar cuentas.
+- **Tarea "done"** = `progress = 100`. Lo usa el filtro de "Mis tareas".
+- **IDs generados en el cliente.** `/core` recibe un `newId` inyectado. Así, un changeset y los links creados en el mismo batch pueden referenciar tareas nuevas.
+- **Restaurar en vez de recrear links.** Recrear un link borrado lógicamente restaura el existente (`deleted = false`), porque el índice único `source + target` impide crear otro.
+- **TypeScript ~6.0.x.** TS 7 no es compatible con typescript-eslint (exige `< 6.1`).
+- **Tests de componentes en browser mode.**
+  - Corren en Vitest browser mode con `@testing-library/react`, no en jsdom.
+  - Motivo: jsdom 30 no soporta Node 24.14 y SVAR necesita un DOM real.
+- **TZ de tests `America/Santiago`.** Cambia de horario a medianoche, así que hay días sin 00:00. Es el peor caso para fechas date-only.
+- **Las pantallas no hablan con PocketBase.** `/features` no importa `/src/pb`: todo pasa por acciones del store (§3).
+- **PB efímero de test por suite.**
+  - El runner de tests lanza un PocketBase efímero por suite, con `pb_data` en tmpfs y puerto libre. Así el rate limiting y los datos no se cruzan entre suites.
+  - El servicio `app` de `compose.test.yml` (imagen de producción, también en tmpfs) queda para e2e.
+- **Context7 y PocketBase.** Context7 indexa PocketBase solo hasta 0.35. Para PB 0.40.5, la verdad es el código y la documentación del tag v0.40.5 (§14.4).

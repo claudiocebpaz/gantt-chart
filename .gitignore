@@ -1,0 +1,29 @@
+# deps / build
+node_modules/
+dist/
+pb_public/
+*.tsbuildinfo
+
+# PocketBase
+pb_data/
+**/pb_data/
+
+# env
+.env
+.env.*
+!.env.example
+
+# tests
+.vitest/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+__screenshots__/
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
