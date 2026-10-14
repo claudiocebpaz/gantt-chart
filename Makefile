@@ -50,9 +50,8 @@ down: .env ## Baja el entorno de desarrollo y el de producción local (conserva 
 	$(DEV) down --remove-orphans
 	$(PROD) down --remove-orphans
 
-seed: .env ## Carga los datos de ejemplo en el PocketBase de desarrollo (lo completa la Fase 2)
-	@test -f scripts/seed.ts || { echo "scripts/seed.ts todavía no existe: lo agrega la Fase 2." >&2; exit 1; }
-	$(DEV) exec web node scripts/seed.ts
+seed: .env ## Carga los datos de ejemplo en el PocketBase de desarrollo (idempotente; requiere make dev)
+	$(DEV) exec -T web node scripts/seed.ts
 
 logs: .env ## Sigue los logs del entorno de desarrollo
 	$(DEV) logs -f --tail=100
@@ -98,7 +97,5 @@ up: .env ## Levanta la imagen de producción en local con docker/compose.yml (pu
 	$(PROD) up -d --no-build --wait --wait-timeout 120
 	@$(PROD) ps
 
-backup-now: ## Backup inmediato de producción vía POST /api/backups (lo completan las Fases 2/7)
-	@echo "Pendiente: la Fase 2/7 implementa este target con POST /api/backups" >&2
-	@echo "(autentica como superuser con PB_SUPERUSER_* y usa curl + jq dentro del contenedor app)." >&2
-	@exit 1
+backup-now: .env ## Backup inmediato de producción vía POST /api/backups (requiere make up)
+	$(PROD) exec -T app /pb/backup-now.sh

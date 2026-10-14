@@ -71,6 +71,7 @@ COPY pb_migrations /pb/pb_migrations
 COPY pb_hooks /pb/pb_hooks
 COPY --from=web /app/dist /pb/pb_public
 COPY --chmod=0755 docker/entrypoint.sh /pb/entrypoint.sh
+COPY --chmod=0755 docker/backup-now.sh /pb/backup-now.sh
 USER 10001:10001
 VOLUME ["/pb/pb_data"]
 EXPOSE 8090

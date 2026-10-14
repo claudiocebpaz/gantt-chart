@@ -33,7 +33,7 @@ Todo corre dentro de Docker. `make help` lista lo mismo.
 |---|---|
 | `make dev` | Crea `.env` si falta y levanta el entorno de desarrollo (PocketBase, Vite con hot reload, Mailpit). |
 | `make down` | Baja el entorno de desarrollo y el de producción local. Conserva los datos. |
-| `make seed` | Carga datos de ejemplo en el PocketBase de desarrollo (lo implementa la Fase 2). |
+| `make seed` | Carga el proyecto de ejemplo en el PocketBase de desarrollo (requiere `make dev`). Es idempotente. Ver "Datos de ejemplo". |
 | `make logs` | Sigue los logs del entorno de desarrollo. |
 | `make shell-pb` | Shell dentro del contenedor de PocketBase de desarrollo. |
 | `make lint` | ESLint (con las fronteras de imports de AGENTS.md) + chequeo de `--wx-` en `src/features` y `src/layout`. |
@@ -44,10 +44,22 @@ Todo corre dentro de Docker. `make help` lista lo mismo.
 | `make test` | `test-unit` + `test-integration` + `test-e2e`. Es lo que corre CI. |
 | `make build` | Construye la imagen de producción `gantt-pm:latest`. |
 | `make up` | Levanta la imagen de producción en local (`docker/compose.yml`). Requiere `make build`. |
-| `make backup-now` | Backup inmediato vía `POST /api/backups` (lo implementan las Fases 2/7). |
+| `make backup-now` | Backup inmediato de la instancia de producción local (requiere `make up`): `POST /api/backups` con un nombre con fecha, vía `docker/backup-now.sh` dentro del contenedor `app`. Lista los backups al terminar. |
 
 Los targets de calidad y tests usan `docker/compose.test.yml`, que no publica puertos ni lee `.env`, y limpian con
 `down -v` al terminar, aunque fallen.
+
+## Datos de ejemplo (`make seed`)
+
+`scripts/seed.ts` se autentica como superuser (`PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD`) y crea, si no existen:
+
+- 3 usuarios: el admin Laura Gómez (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`) y dos members con la contraseña
+  `SEED_MEMBER_PASSWORD`: `mateo.rojas@example.com` (Mateo Rojas) y `valentina.diaz@example.com` (Valentina Díaz).
+- El proyecto "Lanzamiento sitio web" con los tres como miembros, 12 tareas (2 fases, 1 milestone, fechas relativas a hoy),
+  10 dependencias finish-to-start y un changeset inicial "Creó el proyecto de ejemplo".
+
+Es idempotente: busca los usuarios por email y el proyecto por nombre, y si el proyecto ya tiene tareas no toca nada.
+`make seed` lo corre dentro del contenedor `web` de desarrollo, que ya recibe `PB_URL` y el `.env`.
 
 ## Puertos
 
