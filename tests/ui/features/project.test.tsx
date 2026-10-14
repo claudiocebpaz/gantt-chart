@@ -79,7 +79,7 @@ async function drawer(): Promise<HTMLElement> {
 
 function field<T extends HTMLElement = HTMLInputElement>(panel: HTMLElement, label: string): T {
   // "Nombre *": la etiqueta de un campo requerido lleva el asterisco.
-  return within(panel).getByLabelText(new RegExp(`^${label}( \\*)?$`)) as T;
+  return within(panel).getByLabelText<T>(new RegExp(`^${label}( \\*)?$`));
 }
 
 async function typeDate(input: HTMLInputElement, value: string): Promise<void> {
