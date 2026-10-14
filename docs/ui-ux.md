@@ -531,15 +531,14 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   `text-muted`, `Tag` danger "1 vencida" si hay, y link "Abrir proyecto ›" al Gantt) y filas de 44 px:
   - un glifo con el lenguaje del Gantt: barra `--app-gantt-task` (tarea), corchete `--app-gantt-summary` (fase) o
     rombo `--app-gantt-milestone` (hito); las completadas, check `success` y nombre en `text-muted`;
-  - nombre (500, una línea con elipsis);
+  - nombre (500, una línea con elipsis) y, si la tarea está dentro de una fase, debajo "Fase: Diseño" (12 px,
+    `text-muted`, una línea con elipsis; las dos líneas entran en los 44 px de la fila);
   - fechas inclusivas "12–16 oct" (tabular; un hito, "12 oct"), con `Tag` danger "Vencida" si su último día ya pasó y
     no está completa, o `Tag` warning "Vence hoy";
   - avance: barra de 64 px + "60%" (los hitos no muestran avance);
-  - Toda la fila es un link a `/projects/$id?view=gantt&task=$taskId`, con nombre accesible "Maqueta. tarea, 13–18
-    oct. vencida. avance 40%".
-  - En < 768 px la fila pasa a dos líneas: glifo + nombre arriba; fechas, tag y avance abajo.
-  - Pendiente: la línea "Fase: Diseño" debajo del nombre necesita que `useMyTasks` traiga el nombre de la fase (hoy
-    trae solo el id del padre).
+  - Toda la fila es un link a `/projects/$id?view=gantt&task=$taskId`, con nombre accesible "Maqueta, en la fase
+    Diseño. tarea, 13–18 oct. vencida. avance 40%" (sin fase: "Maqueta. tarea, 13–18 oct. …").
+  - En < 768 px la fila pasa a dos renglones: glifo + nombre (y la fase debajo) arriba; fechas, tag y avance abajo.
 - Orden: vencidas primero, después las que vencen hoy, el resto de las abiertas y al final las completadas; dentro, por
   fecha de fin. "Hoy" se revisa cada minuto.
 - Cargando: `Spinner` "Cargando tus tareas…" (300 ms); al cambiar de filtro, la lista anterior queda atenuada mientras

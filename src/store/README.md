@@ -199,13 +199,19 @@ Estado: `items: UserAdminRow[]` (por nombre), `status`, `error`.
 ## `myTasks.ts` — `useMyTasks`
 
 Estado: `userId`, `filter: { status: 'open' | 'done' | 'all', project: string | null }`,
-`items: { task: Task, project: { id, name } }[]` (por inicio), `status`, `error`.
+`items: { task: Task, project: { id, name }, phase: { id, name } | null }[]` (por inicio), `status`,
+`error`.
 
 - `load(userId, filter?)` — las tareas asignadas a `userId`, no borradas, de proyectos no
   archivados. `done` = avance 100. Incluye todos los tipos (también fases e hitos asignados).
+  - `phase`: la fase que contiene a la tarea (su padre directo, que la query trae con
+    `expand: 'project,parent'`). `null` si está en la raíz o si su fase está borrada (igual que
+    `selectVisibleTasks`, que la muestra en la raíz).
 - `setFilter({ status?, project? })` — cambia el filtro y recarga.
 - `reset()`.
-- Selector: `selectMyTasksByProject(s): { project, tasks }[]` (proyectos por nombre).
+- Selector: `selectMyTasksByProject(s): { project, tasks, phases }[]` (proyectos por nombre).
+  `phases` es un `ReadonlyMap` de id de tarea → nombre de su fase, solo con las tareas que están
+  dentro de una fase: `group.phases.get(task.id) ?? null`.
 
 ## `notifications.ts` — `useNotifications`
 

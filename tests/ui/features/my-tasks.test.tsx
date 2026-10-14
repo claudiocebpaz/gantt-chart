@@ -27,15 +27,21 @@ function task(id: string, project: string, text: string, start: string, end: str
   return { id, project, text, start, end, progress: 0, type: 'task', parent: null, assignee: ANA.id, sort: 0, version: 1, deleted: false, ...extra };
 }
 
+const DISENO = { id: 'f-diseno', name: 'Diseño' };
+
 const MINE: MyTask[] = [
   // Terminó anteayer y no está hecha: vencida.
-  { task: task('t-over', WEB.id, 'Relevamiento', day(-5), day(-1), { progress: 40 }), project: WEB },
+  { task: task('t-over', WEB.id, 'Relevamiento', day(-5), day(-1), { progress: 40 }), project: WEB, phase: null },
   // Su último día es hoy.
-  { task: task('t-today', WEB.id, 'Wireframes', day(-2), day(1), { progress: 20 }), project: WEB },
-  { task: task('t-later', WEB.id, 'Maqueta', day(1), day(5)), project: WEB },
-  { task: task('t-done', WEB.id, 'Kickoff', day(-10), day(-9), { progress: 100 }), project: WEB },
-  { task: task('t-ms', APP.id, 'Entrega', day(3), day(3), { type: 'milestone' }), project: APP },
-  { task: task('t-app', APP.id, 'Diseño app', day(0), day(4), { progress: 60 }), project: APP },
+  {
+    task: task('t-today', WEB.id, 'Wireframes', day(-2), day(1), { progress: 20, parent: DISENO.id }),
+    project: WEB,
+    phase: DISENO,
+  },
+  { task: task('t-later', WEB.id, 'Maqueta', day(1), day(5), { parent: DISENO.id }), project: WEB, phase: DISENO },
+  { task: task('t-done', WEB.id, 'Kickoff', day(-10), day(-9), { progress: 100 }), project: WEB, phase: null },
+  { task: task('t-ms', APP.id, 'Entrega', day(3), day(3), { type: 'milestone' }), project: APP, phase: null },
+  { task: task('t-app', APP.id, 'Diseño app', day(0), day(4), { progress: 60 }), project: APP, phase: null },
 ];
 
 function summary(p: { id: string; name: string }, members: UserSummary[]): ProjectSummary {
@@ -144,6 +150,31 @@ describe('Mis tareas', () => {
     expect(within(app).getByRole('link', { name: 'Abrir proyecto «App móvil»' }).getAttribute('href')).toBe('/projects/p2?view=gantt');
   });
 
+  it('debajo del nombre muestra la fase que la contiene, también en el nombre accesible', async () => {
+    setup();
+    renderApp('/my-tasks');
+    const web = await group('Lanzamiento web');
+
+    const maqueta = within(web).getByRole('link', { name: /^Maqueta, en la fase Diseño\. tarea, / });
+    expect(maqueta.querySelector('.my-task__name')?.textContent).toBe('Maqueta');
+    expect(maqueta.querySelector('.my-task__phase')?.textContent).toBe('Fase: Diseño');
+    expect(within(web).getByRole('link', { name: /^Wireframes, en la fase Diseño\./ })).toBeTruthy();
+
+    // Sin fase: una sola línea.
+    const relevamiento = within(web).getByRole('link', { name: /^Relevamiento\. tarea, / });
+    expect(relevamiento.querySelector('.my-task__phase')).toBeNull();
+
+    // Las dos líneas entran en la fila de 44 px, en escritorio y en celular (donde la fila pasa a dos renglones).
+    const height = () => maqueta.getBoundingClientRect().height;
+    expect(height()).toBeLessThanOrEqual(44);
+    expect(maqueta.querySelector('.my-task__phase')!.getBoundingClientRect().width).toBeGreaterThan(0);
+    await page.viewport(375, 800);
+    await waitFor(() => expect(maqueta.querySelector('.my-task__phase')!.getBoundingClientRect().width).toBeGreaterThan(0));
+    const main = maqueta.querySelector('.my-task__main')!.getBoundingClientRect();
+    const when = maqueta.querySelector('.my-task__when')!.getBoundingClientRect();
+    expect(when.top).toBeGreaterThanOrEqual(main.bottom - 1); // fechas debajo del nombre y la fase
+  });
+
   it('el estado se filtra desde el segmentado y queda en la URL', async () => {
     const { calls } = setup();
     const history = renderApp('/my-tasks');
@@ -177,7 +208,7 @@ describe('Mis tareas', () => {
     const history = renderApp('/my-tasks');
     const web = await group('Lanzamiento web');
 
-    await userEvent.click(within(web).getByRole('link', { name: /^Maqueta\./ }));
+    await userEvent.click(within(web).getByRole('link', { name: /^Maqueta, en la fase Diseño\./ }));
     await waitFor(() => expect(history.location.pathname).toBe('/projects/p1'));
     expect(searchOf(history).get('task')).toBe('t-later');
     expect(searchOf(history).get('view')).toBe('gantt');

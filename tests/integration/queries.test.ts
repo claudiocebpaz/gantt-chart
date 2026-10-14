@@ -214,14 +214,44 @@ describe('queries de pantallas', () => {
       expect(open[0]).toEqual({
         task: expect.objectContaining({ id: fx.tasks.a.id, start: '2026-03-02', assignee: me, parent: fx.tasks.phase.id }) as unknown,
         project: { id: fx.project.id, name: 'Proyecto' },
+        phase: { id: fx.tasks.phase.id, name: 'Fase' },
       });
 
       const doneOnly = await listMyTasks(fx.member.client, me, { status: 'done' });
       expect(doneOnly.map((m) => m.task.id)).toEqual([done.id]);
       const all = await listMyTasks(fx.member.client, me, { status: 'all' });
       expect(all.map((m) => m.task.text)).toEqual(['Terminada', 'A']); // por inicio
+      expect(all.map((m) => m.phase)).toEqual([null, { id: fx.tasks.phase.id, name: 'Fase' }]); // 'Terminada' está en la raíz
       expect(await listMyTasks(fx.member.client, me, { status: 'all', project: fx.otherProject.id })).toEqual([]);
       expect((await listMyTasks(fx.member.client, me, { project: fx.project.id })).length).toBe(1);
+    });
+
+    it('la fase de cada tarea: su nombre si está activa, null en la raíz o si la fase está borrada', async () => {
+      const su = fx.superuser.collection('tasks');
+      const me = fx.member.record.id;
+      const phase = await su.create<TaskRecord>(taskBody({ project: fx.project.id, text: 'Diseño', type: 'summary', sort: 20 }));
+      const gone = await su.create<TaskRecord>({
+        ...taskBody({ project: fx.project.id, text: 'Fase borrada', type: 'summary', sort: 21 }),
+        deleted: true,
+      });
+      const inPhase = await su.create<TaskRecord>(
+        taskBody({ project: fx.project.id, text: 'Bocetos', parent: phase.id, assignee: me, start: '2026-04-01 00:00:00.000Z', end: '2026-04-03 00:00:00.000Z' }),
+      );
+      const orphan = await su.create<TaskRecord>(
+        taskBody({ project: fx.project.id, text: 'Huérfana', parent: gone.id, assignee: me, start: '2026-04-02 00:00:00.000Z', end: '2026-04-03 00:00:00.000Z' }),
+      );
+      // Una fase asignada a mí, en la raíz.
+      const ownPhase = await su.create<TaskRecord>(
+        taskBody({ project: fx.project.id, text: 'Mi fase', type: 'summary', assignee: me, start: '2026-04-03 00:00:00.000Z', end: '2026-04-04 00:00:00.000Z' }),
+      );
+
+      const byId = new Map((await listMyTasks(fx.member.client, me, { status: 'all' })).map((m) => [m.task.id, m]));
+      expect(byId.get(inPhase.id)?.phase).toEqual({ id: phase.id, name: 'Diseño' });
+      expect(byId.get(orphan.id)).toMatchObject({ task: { parent: gone.id }, phase: null });
+      expect(byId.get(ownPhase.id)?.phase).toBeNull();
+      // Un admin (no miembro) ve lo mismo por su rol.
+      const asAdmin = await listMyTasks(fx.admin.client, me, { status: 'all' });
+      expect(asAdmin.find((m) => m.task.id === inPhase.id)?.phase).toEqual({ id: phase.id, name: 'Diseño' });
     });
   });
 

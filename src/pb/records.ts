@@ -44,7 +44,7 @@ export interface TaskRecord extends RecordModel {
   sort: number;
   version: number;
   deleted: boolean;
-  expand?: { project?: ProjectRecord };
+  expand?: { project?: ProjectRecord; parent?: TaskRecord };
 }
 
 export interface LinkRecord extends RecordModel {

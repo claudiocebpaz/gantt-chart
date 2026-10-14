@@ -271,6 +271,8 @@ describe('store', () => {
       expect(store.getState().status).toBe('ready');
       const groups = selectMyTasksByProject(store.getState());
       expect(groups.map((g) => [g.project.name, g.tasks.map((t) => t.id)])).toEqual([['Proyecto', [fx.tasks.a.id]]]);
+      expect(store.getState().items[0]?.phase).toEqual({ id: fx.tasks.phase.id, name: 'Fase' });
+      expect([...groups[0]!.phases]).toEqual([[fx.tasks.a.id, 'Fase']]);
       expect(selectMyTasksByProject(store.getState())).toBe(groups);
 
       await store.getState().setFilter({ status: 'done' });
