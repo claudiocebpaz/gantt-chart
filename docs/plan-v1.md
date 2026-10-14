@@ -79,16 +79,17 @@ Nota: Context7 indexa PocketBase solo hasta 0.35. Para PB la verdad es el códig
   - create/update/delete: admin. Sin cascade hacia tasks.
 - **tasks:** `project` (req), `text` (req), `start` y `end` (date req), `progress` (0–100), `type` (task|summary|milestone), `parent` (→tasks), `assignee` (→users), `sort`, `version` (int, 0), `deleted`. Índices por `project` y por `assignee`.
   - Sea **M** = `@request.auth.disabled = false && (@request.auth.role = "admin" || project.members.id ?= @request.auth.id)`.
-  - list/view/create: M. En create, además, `parent` del mismo proyecto.
-  - update: M `&& @request.body.version > version && @request.body.project:changed = false`.
+  - Sea **W** = M `&& project.archived = false`: un proyecto archivado es de solo lectura en el servidor, también para el admin (para editarlo, primero se desarchiva).
+  - list/view: M. create: W; además, `parent` del mismo proyecto y distinto de la propia tarea.
+  - update: W `&& @request.body.version > version && @request.body.project:changed = false`; un `parent` nuevo es del mismo proyecto y no es la propia tarea.
   - delete: `null`.
 - **links:** `project`, `source`, `target`, `type` (select, solo `"e2s"`), `version`, `deleted`. Índice único `source+target`.
-  - create: M y source/target del mismo proyecto.
-  - update: como tasks, sin cambiar source, target ni project.
+  - create: W, source/target del mismo proyecto y `source != target`.
+  - update: W, como tasks, sin cambiar source, target ni project.
   - delete: `null`.
 - **changesets:** `project`, `user`, `summary`, `changes` (json `[{entity, id, op, before, after}]`), `reverts` (→changesets). Índice `project+created`.
   - list/view: M.
-  - create: M `&& @request.body.user = @request.auth.id`.
+  - create: W `&& @request.body.user = @request.auth.id`.
   - update/delete: `null`.
 
 **Fechas:** `DateOnly = "YYYY-MM-DD"`. `end` exclusivo y `duración = diffDays(end, start)`. Milestone: `end = start`.
