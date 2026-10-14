@@ -971,7 +971,8 @@ html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.a
   color: var(--app-color-danger-text);
 }
 
-html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--danger .wx-icon {
+/* SVAR pinta el texto en `.wx-value` (y lo apaga con `.wx-disabled`): el tono tiene que llegar hasta ahí. */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--danger:not(.wx-disabled) :is(.wx-value, .wx-icon) {
   color: inherit;
 }
 

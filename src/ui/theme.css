@@ -301,7 +301,8 @@ html .wx-willow-dark-theme {
   --wx-modal-shadow: var(--app-shadow-lg);
   --wx-modal-border: 1px solid var(--app-color-border);
   --wx-modal-border-radius: var(--app-radius-lg);
-  --wx-modal-width: 400px;
+  /* Es el `min-width` de la ventana de SVAR: en celular no puede pasar el ancho de la pantalla menos los márgenes. */
+  --wx-modal-width: min(400px, calc(100vw - 32px));
   --wx-modal-padding: 0;
   --wx-modal-backdrop: var(--app-color-overlay);
   --wx-modal-header-font-color: var(--app-color-text);
