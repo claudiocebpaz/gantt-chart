@@ -72,6 +72,9 @@ export default defineConfig({
           include: ['tests/integration/**/*.test.ts'],
           // Cada archivo levanta su propio PocketBase efímero: uno a la vez.
           fileParallelism: false,
+          // El realtime del SDK de PocketBase usa `EventSource`, que en Node 22 y 24 existe solo
+          // detrás de este flag (Node ≥ 22.3). Sin él, los tests de realtime no pueden conectarse.
+          execArgv: ['--experimental-eventsource'],
           testTimeout: 60_000,
           hookTimeout: 120_000,
         },
