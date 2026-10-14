@@ -373,7 +373,7 @@ export function TaskDrawer({ taskId, isNew = false, readonly, onClose, onDeleted
                 disabled={locked}
                 readOnly={shown.type === 'summary'}
               />
-              <ProgressBar value={shown.progress} label="Avance" showValue={false} />
+              <ProgressBar value={shown.progress} label={`Avance de «${shown.text}»`} showValue={false} />
             </div>
           </FormField>
         ) : null}
