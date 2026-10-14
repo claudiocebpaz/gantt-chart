@@ -395,6 +395,7 @@ describe('Historial: estados', () => {
     renderApp(PATH);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'No pudimos abrir este proyecto' })).toBeTruthy();
+    expect(screen.getByText('Algo salió mal. Probá de nuevo en un rato.')).toBeTruthy(); // docs/ui-ux.md §9.3
     expect(screen.getByRole('link', { name: 'Ir a proyectos' }).getAttribute('href')).toBe('/projects');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });

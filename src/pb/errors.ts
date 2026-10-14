@@ -128,24 +128,41 @@ export function fieldErrors(error: unknown): Record<string, string> {
   return out;
 }
 
-/** Texto en español para mostrar el error de una query o mutación. */
+/**
+ * Textos de error. Los que tienen un mensaje estándar en docs/ui-ux.md §9.3 (red, desconocido, sesión vencida,
+ * rate limit, sin permiso) son exactamente ese; los demás no tienen uno en la spec.
+ */
+export const ERROR_MESSAGES = {
+  network: 'No pudimos conectarnos con el servidor. Revisá tu conexión.',
+  unknown: 'Algo salió mal. Probá de nuevo en un rato.',
+  sessionExpired: 'Tu sesión venció. Ingresá de nuevo para seguir.',
+  rateLimited: 'Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo.',
+  forbidden: 'No tenés permiso para hacer esto.',
+  notFound: 'No lo encontramos, o no tenés acceso.',
+  invalidData: 'El servidor rechazó los datos. Revisalos y probá de nuevo.',
+} as const;
+
+/**
+ * Texto en español para mostrar el error de una query o mutación. Sin respuesta, o 502/503/504 (el proxy no llega a
+ * PocketBase), es "sin conexión", igual que en la sesión (docs/ui-ux.md §4.4).
+ */
 export function errorMessage(error: unknown): string {
-  if (!(error instanceof ClientResponseError)) return 'Algo salió mal. Probá de nuevo.';
-  if (isNetworkError(error)) return 'No hay conexión con el servidor. Probá de nuevo en un momento.';
+  if (!(error instanceof ClientResponseError)) return ERROR_MESSAGES.unknown;
+  if (isNetworkError(error) || NO_SERVER.has(error.status)) return ERROR_MESSAGES.network;
   switch (error.status) {
     case 400: {
       const fields = Object.values(fieldErrors(error));
-      return fields.length > 0 ? fields.join(' ') : 'El servidor rechazó los datos. Revisalos y probá de nuevo.';
+      return fields.length > 0 ? fields.join(' ') : ERROR_MESSAGES.invalidData;
     }
     case 401:
-      return 'Tu sesión venció. Volvé a entrar.';
+      return ERROR_MESSAGES.sessionExpired;
     case 403:
-      return 'No tenés permiso para hacer esto.';
+      return ERROR_MESSAGES.forbidden;
     case 404:
-      return 'No lo encontramos, o no tenés acceso.';
+      return ERROR_MESSAGES.notFound;
     case 429:
-      return 'Demasiados intentos seguidos. Esperá un momento y probá de nuevo.';
+      return ERROR_MESSAGES.rateLimited;
     default:
-      return 'Algo salió mal en el servidor. Probá de nuevo.';
+      return ERROR_MESSAGES.unknown;
   }
 }
