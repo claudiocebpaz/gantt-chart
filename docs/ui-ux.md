@@ -493,9 +493,14 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 - Grilla de SVAR en árbol, misma jerarquía que el Gantt. Columnas: **Nombre** (con sangría y toggle de fase),
   **Tipo** (ícono), **Inicio**, **Fin** (inclusivo), **Duración** ("5 d"), **Responsable** (avatar 20 + nombre),
   **Avance** (barra + "%"), **Predecesoras** (nombres, elipsis).
-- Edición inline en Nombre, Inicio, Fin, Responsable y Avance (doble clic o Enter; Esc cancela). Cada edición es un
-  changeset.
-- Filas de fase en 600; hitos con rombo en la columna Tipo.
+- Edición inline en Nombre, Inicio, Fin (no en hitos ni fases con tareas), Responsable y Avance (solo tareas) con
+  doble clic, F2 o Enter; Esc cancela. Fecha (calendario de SVAR) y responsable (lista con avatar y "Sin asignar") se
+  guardan al elegir. Cada edición es un changeset; si /core la rechaza, la celda queda como estaba y un toast explica
+  por qué.
+- Doble clic en una celda que no se edita (Tipo, Duración, Predecesoras) abre el detalle. Supr / Backspace eliminan
+  (con confirmación si es una fase con tareas). Clic derecho, Shift+F10 o tecla Menú: el menú de 7.4.
+- Filas de fase en 600 (sin "Sin asignar" en Responsable); hitos con rombo en la columna Tipo y "—" en Duración.
+- Si el área mide menos de 600 px: Nombre, Fin y Avance.
 
 ### 6.8 Historial (`/projects/$projectId/history?user=`)
 
@@ -652,29 +657,40 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 ## 7. Gantt
 
 Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión. Todo color sale de `--app-gantt-*`.
+Contrato y uso desde la pantalla: `src/gantt/README.md`.
 
 ### 7.1 Estructura y medidas
 
-- Grilla a la izquierda de 360 px (redimensionable, mínimo 240), columnas: **Nombre** (árbol), **Inicio**, **Fin**
-  (inclusivo), **Responsable** (avatar 20). En < 768 px la grilla se reduce a la columna Nombre (200 px).
+- Grilla a la izquierda de 360 px (redimensionable con el separador), columnas: **Nombre** (árbol), **Responsable**
+  (avatar 20; el título es un ícono de persona con "Responsable" como nombre accesible), **Inicio** y **Fin**
+  (inclusivo), en "12 oct" con la fecha completa como tooltip. Duración y Avance están en la Lista (6.7) y se pueden
+  sumar (`GANTT_COLUMNS_FULL`); por defecto no van, para que el timeline sea el protagonista.
+- Si el área del Gantt mide menos de 600 px, la grilla se reduce a la columna Nombre (200 px). Con la ventana en
+  ≤ 650 px, SVAR muestra grilla o timeline con un botón para pasar de uno al otro.
 - Filas de 36 px; escala de dos niveles de 28 px cada uno, en 12 px 500 `text-muted`, fondo `surface`.
-- Fines de semana sombreados con `--app-gantt-weekend` (zoom día y semana).
-- **Hoy:** línea vertical de 2 px `--app-gantt-today`, con una etiqueta "Hoy" en la escala.
+- Fines de semana sombreados con `--app-gantt-weekend` (zoom día y semana), en el fondo y en la escala.
+- **Hoy:** línea vertical de 2 px `--app-gantt-today` en el centro del día y, en la escala, el día en una pastilla
+  `--app-gantt-today` ("Hoy" en zoom día; la inicial en zoom semana). En zoom mes no hay línea (SVAR solo marca días
+  en escalas por día): el mes actual va en `--app-gantt-today` 600 en la escala; también la semana actual en zoom
+  semana.
 
 ### 7.2 Barras (template)
 
 - **Tarea:** barra de 24 px de alto, radio 4, `--app-gantt-task`; la parte completada en `--app-gantt-task-progress`
   (de izquierda a derecha según `progress`). Adentro: nombre en 12 px 500 blanco con elipsis y, a la derecha, el
-  avatar del responsable de 18 px con borde blanco de 1.5 px. Si la barra mide menos de 72 px, el nombre y el avatar se
-  muestran **a la derecha de la barra** en `text`.
-- **Fase (summary):** barra de 12 px de alto con los extremos en punta hacia abajo (estilo corchete), `--app-gantt-summary`;
-  el nombre va **a la derecha** de la barra en 12 px 600 `text`. Avance como relleno más oscuro.
-- **Hito:** rombo de 16 px `--app-gantt-milestone`, nombre a la derecha en 12 px 500.
-- **Hover:** la barra se aclara 8% y aparece el cursor de mover; las manijas de redimensionar y de crear dependencia
-  (círculos de 8 px) solo en hover o selección.
-- **Seleccionada:** anillo de 2 px `--app-color-primary` con 2 px de separación, y la fila con `--app-gantt-row-selected`
-  en grilla y timeline.
-- **Tooltip** (hover 400 ms): nombre, fechas inclusivas, duración, responsable, avance.
+  avatar del responsable de 20 px con aro blanco de 1.5 px. Si el nombre (y el avatar) no entran —se mide el texto— o
+  la barra mide menos de 72 px, el nombre y el avatar se muestran **a la derecha de la barra** (después de la manija
+  de dependencia) en `text`, con un halo del color de fondo para que las flechas no lo tapen.
+- **Fase (summary):** corchete de 16 px (barra de 10 px con los extremos en punta hacia abajo), `--app-gantt-summary`;
+  el nombre va **a la derecha** en 12 px 600 `text`. Avance como relleno más oscuro; en las fases no se arrastra.
+- **Hito:** rombo de 17 px (cuadrado de 12 rotado) `--app-gantt-milestone`, nombre a la derecha en 12 px 500.
+- **Hover:** la barra se aclara 10%; aparecen el marcador de avance (abajo, con el %) y las manijas de dependencia
+  (círculos de 12 px con borde primario). Redimensionar: tomando el 20% de cada punta (el cursor cambia).
+- **Seleccionada:** anillo de 2 px `--app-color-primary` con 2 px de separación (en la fase, un halo primario), el
+  nombre de afuera en `primary-text`, y la fila con `--app-gantt-row-selected` en grilla y timeline. El mismo anillo
+  marca el foco de teclado.
+- **Tooltip** (el nativo del navegador): nombre; tipo, fechas inclusivas y duración ("Tarea · 12–16 oct · 5 días");
+  responsable; avance.
 
 ### 7.3 Dependencias, zoom e interacción
 
@@ -684,25 +700,35 @@ Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión.
 
 | Zoom | Escala superior | Escala inferior | Ancho de celda |
 |---|---|---|---|
-| Día | mes y año ("octubre 2026") | día ("lu 12") | 40 px por día |
-| Semana | mes y año | semana ("12–18") | 120 px por semana |
+| Día | mes y año ("octubre 2026") | día ("lu 12"; hoy, "Hoy") | 40 px por día |
+| Semana | semana ("12–18 oct", "28 sep – 4 oct"; con el año si no es el actual) | inicial del día ("L") | 18 px por día (126 por semana) |
 | Mes | año ("2026") | mes ("oct") | 120 px por mes |
 
+- La semana tiene una fila de días para poder sombrear fines de semana y marcar hoy: SVAR solo lo permite en escalas
+  por día.
 - Arrastrar mueve en días enteros; redimensionar cambia el fin; la cascada la decide `/core` y SVAR solo muestra el
   resultado.
-- Doble clic → drawer. Clic derecho → menú contextual.
+- Doble clic → drawer. Clic derecho (o Shift+F10 / tecla Menú) → menú contextual.
 
 ### 7.4 Menú contextual y toolbar
 
-- **Menú contextual** de tarea (`ContextMenu`): **Abrir detalle**, **Nueva tarea debajo**, **Nueva tarea dentro**
-  (solo fases), separador, **Quitar de la fase** (si tiene padre), separador, **Eliminar** (danger).
-- Sobre un espacio vacío del timeline: **Nueva tarea**, **Nueva fase**, **Nuevo hito**.
-- La toolbar es la de 6.6, armada con `Toolbar` de `/src/ui`.
+- **Menú contextual** de tarea (`ContextMenu`, el mismo en Gantt y Lista): **Abrir detalle** (Enter), separador,
+  **Nueva tarea debajo**, **Nueva tarea dentro** (solo fases), separador, **Meter en «Diseño»** (si la de arriba es
+  una fase), **Quitar de la fase** (si tiene padre; queda justo debajo de la fase), **Convertir en hito** / **Convertir
+  en fase** (tareas) o **Convertir en tarea** (hitos y fases sin tareas), separador, **Eliminar** (danger, Supr).
+  - "Nueva tarea debajo": misma fase, justo debajo, desde el día después del fin; "dentro": al final de la fase, desde
+    su inicio. La tarea nueva queda seleccionada y se abre su detalle.
+  - "Eliminar" de una fase con tareas pide confirmación (6.6.1).
+  - En un proyecto archivado, solo **Abrir detalle**.
+- Sobre un espacio vacío del timeline: **Nueva tarea**, **Nueva fase**, **Nuevo hito** (al final, desde hoy).
+- Controles de la vista (`GanttToolbar` / `useGanttToolbarItems`): **Hoy** (centra el timeline en hoy), **Expandir
+  fases** y **Colapsar fases** (íconos con tooltip) y, si la pantalla lo pide, el segmentado Día / Semana / Mes. La
+  pantalla los suma a su `Toolbar` (6.6).
 
 ### 7.5 Locale
 
-- Los textos de Gantt y Grid vienen solo en inglés/chino: la Fase 5 arma `locale-es` con este vocabulario: Tarea,
-  Fase, Hito, Inicio, Fin, Duración, Avance, Responsable, Predecesoras, Hoy, días.
+- Los textos de Gantt y Grid vienen solo en inglés/chino: `src/gantt/locale-es.ts` traduce todas sus claves con este
+  vocabulario: Tarea, Fase, Hito, Inicio, Fin, Duración, Avance, Responsable, Predecesoras, Hoy, días.
 - Fechas: `dd/mm/aaaa` en inputs; `12 oct` en celdas; `12–16 oct` en rangos del mismo mes; `28 oct – 3 nov` si cambian.
 
 ---
@@ -789,8 +815,11 @@ Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión.
 ## 11. Abierto para las fases siguientes
 
 - **Fase 4/6:** indicador de conexión realtime en el header del proyecto (diseño en 4.4).
-- **Fase 5:** forma exacta de la barra de fase (corchete) según lo que permita el template de SVAR sin parches; si no
-  se puede, barra plana de 12 px con el mismo color.
+- **Fase 5 (resuelto en la 5b):** la fase es un corchete dibujado por el template, sin parches (7.2).
+- **Avance de las fases:** 6.6.1 dice que se muestra calculado; `/core` hoy no lo calcula. El Gantt y la Lista muestran
+  el guardado y no dejan editarlo. Falta la regla en `/core` (por ejemplo, promedio ponderado por duración).
+- **Tooltip de la barra:** hoy es el nativo del navegador (7.2). Si se quiere uno propio (400 ms, con avatar), va como
+  componente de `/src/ui`.
 - **Fase 6:** ayuda de atajos (`?`). (La paginación del historial quedó en 6.8 y la vista de usuarios en celular,
   en 6.10.)
 - **Tema y borradores:** si en el uso real molesta perder un borrador al cambiar de tema, evaluar mantener siempre
