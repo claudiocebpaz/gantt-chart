@@ -98,3 +98,33 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
   - Hay dos versiones de `@svar-ui/lib-react` (1.2.2 vía react-core, 1.3.0 vía react-gantt), de `lib-dom` y de `lib-state`.
   - Los contextos de tema y locale viven en `react-core`, que hay una sola (2.6.1).
   - Los tests de contrato de las Fases 3 y 5 lo verifican.
+
+## 2026-10-14 — Fase 2a (schema, API rules, settings y concurrencia)
+
+- **`@request.auth.id != ""` explícito** al frente de todas las rules (`AUTHED`). No cambia el comportamiento: es defensa en profundidad.
+- **Una tarea o un link nace con `version = 0`** (create rule). `version` no es requerido, porque en PocketBase un número requerido no puede valer 0; si no se manda, vale 0.
+- **Guardas de mismo proyecto, además del contrato:**
+  - tasks: `parent` del mismo proyecto, tanto al crear como al cambiarlo en un update;
+  - changesets: `reverts` del mismo proyecto.
+  - Sin ellas, un miembro podía colgar una tarea de una fase de otro proyecto.
+- **`changesets.user` es requerido.** Un usuario con historial no se borra: se desactiva.
+- **`authAlert` apagado.** Son mails en inglés, son notificaciones (v2), y si el SMTP falla PocketBase hace fallar el login desde un dispositivo nuevo.
+- **Token de reset de 24 h** (el default es 30 min). El mismo mail sirve de invitación al dar de alta un usuario.
+  - Plantilla en voseo: asunto `{APP_NAME}: elegí tu contraseña`, saludo con `{RECORD:name}`, link a `{APP_URL}/reset-password?token={TOKEN}`.
+- **`meta.hideControls = true`,** solo por migración (el hook no lo toca): nada se configura a mano en el dashboard.
+- **Exactamente tres reglas de rate limit,** todas desde env: `*:auth`, `*:requestPasswordReset` y `/api/`.
+  - Se sacaron las de fábrica `/api/batch` (3/s) y `*:create` (20 cada 5 s): frenaban batches concurrentes y a un equipo detrás de la misma IP.
+  - `RATE_LIMIT_API_*` también limita, por IP, cada par (colección, acción) de los records, incluidas las sub-requests de un batch.
+  - Un batch de 200 operaciones pasa; uno de 201 se rechaza entero.
+- **Settings desde env.**
+  - La lectura del entorno vive en `pb_hooks/lib/settings_env.js`. Es un módulo CommonJS, no un hook, porque el loader solo carga `*.pb.js`.
+  - La migración de settings y el hook lo usan con ``require(`${__hooks}/lib/settings_env.js`)``.
+  - Una variable está "definida" si está presente en el entorno; el vacío cuenta como no definida, salvo en `SMTP_USERNAME`, `SMTP_PASSWORD` y `TRUSTED_PROXY_HEADERS`.
+  - Un valor inválido hace que PocketBase no arranque, con un error que nombra la variable.
+  - El hook solo guarda si algo cambió y loguea nombres de settings, nunca valores.
+- **Concurrencia.**
+  - **Por batch, es segura:** de N batches concurrentes con la misma versión base pasa exactamente uno. PocketBase tiene una sola conexión de escritura y evalúa la rule dentro de la transacción del batch.
+  - **Un PATCH suelto (fuera de batch) tiene carrera:** la rule se evalúa fuera de la transacción, y con 12 PATCH concurrentes pasaron entre 1 y 3.
+  - **Decisión:** la app manda **todas** sus escrituras por batch, incluso un update suelto (regla obligatoria para la Fase 4). Así no hace falta el hook de versión de §6.3.
+  - Solo un cliente que esquive la app podría pisar versiones por PATCH directo. No es un problema de permisos: igual tiene que ser miembro del proyecto.
+- **PocketBase abre el navegador si arranca sin superuser.** `DefaultInstallerFunc` llama a `osutils.LaunchURL` (en macOS, `open`; no respeta `BROWSER`). Por eso el helper de tests y el entrypoint corren `superuser upsert` **antes** de `serve`, y el smoke test falla si el log contiene "Launch the URL below".

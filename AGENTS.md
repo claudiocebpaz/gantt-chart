@@ -141,7 +141,7 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
   /features           pantallas
   /routes             TanStack Router
 /pb_migrations        schema, rules y settings versionados
-/pb_hooks             solo settings_from_env.pb.js en v1 (ver 6.3)
+/pb_hooks             solo settings_from_env.pb.js (+ su módulo lib/settings_env.js) en v1 (ver 6.3)
 /docker               Dockerfile, compose de dev/test/prod
 /scripts              seed y utilidades
 /tests
