@@ -267,7 +267,7 @@ describe('queries de pantallas', () => {
 
       const first = await listChangesets(fx.member.client, fx.project.id, { perPage: 2 });
       expect(first).toMatchObject({ page: 1, perPage: 2, totalItems: 4, hasMore: true });
-      expect(first.items.map((c) => c.summary)).toEqual(["Renombró 'Dos' a 'Tres'", "Renombró 'Uno' a 'Dos'"]);
+      expect(first.items.map((c) => c.summary)).toEqual(['Renombró «Dos» a «Tres»', 'Renombró «Uno» a «Dos»']);
       expect(first.items[0]?.author).toEqual({ id: fx.admin.record.id, name: 'Admin', avatarUrl: null, avatarLargeUrl: null });
       const second = await listChangesets(fx.member.client, fx.project.id, { perPage: 2, page: 2 });
       expect(second).toMatchObject({ page: 2, hasMore: false });

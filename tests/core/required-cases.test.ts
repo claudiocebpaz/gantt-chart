@@ -67,7 +67,7 @@ describe('5.3 · 2. Mover hacia atrás', () => {
     const r = expectOk(propagate(s, { id: 'A', fields: { start: '2026-02-27', end: '2026-03-02' } }, makeCtx()));
     expect(updatedIds(r.updated)).toEqual({ tasks: ['A'], links: [] });
     expect(r.changeset.changes).toHaveLength(1);
-    expect(r.changeset.summary).toBe("Movió 'A' -3 días");
+    expect(r.changeset.summary).toBe('Movió «A» -3 días');
     const s2 = next(s, r);
     expect(datesOf(s2, 'B')).toEqual(['2026-03-05', '2026-03-07']);
     expect(datesOf(s2, 'C')).toEqual(['2026-03-07', '2026-03-10']);
@@ -82,7 +82,7 @@ describe('5.3 · 3. Alargar A', () => {
     expect(datesOf(s2, 'A')).toEqual(['2026-03-02', '2026-03-07']);
     expect(datesOf(s2, 'B')).toEqual(['2026-03-07', '2026-03-09']);
     expect(datesOf(s2, 'C')).toEqual(['2026-03-09', '2026-03-12']);
-    expect(r.changeset.summary).toBe("Cambió la duración de 'A' a 5 días (afectó 2 tareas)");
+    expect(r.changeset.summary).toBe('Cambió la duración de «A» a 5 días (afectó 2 tareas)');
   });
 
   it('con holgura suficiente, B no se mueve', () => {
@@ -271,7 +271,7 @@ describe('5.3 · 9. Mover una summary', () => {
     expect(datesOf(s2, 'X')).toEqual(['2026-03-11', '2026-03-13']);
     expect(datesOf(s2, 'Y')).toEqual(['2026-03-13', '2026-03-14']);
     expect(updatedIds(r.updated).tasks).toEqual(['C1', 'C2', 'S', 'X', 'Y']);
-    expect(r.changeset.summary).toBe("Movió 'S' +2 días (afectó 4 tareas)");
+    expect(r.changeset.summary).toBe('Movió «S» +2 días (afectó 4 tareas)');
   });
 
   it('propagate sobre la summary (arrastre de la barra) hace lo mismo', () => {
@@ -357,7 +357,7 @@ describe('5.3 · 13. Changeset de una cascada', () => {
       id: 'n1',
       project: 'p1',
       user: 'u1',
-      summary: "Movió 'A' +3 días (afectó 2 tareas)",
+      summary: 'Movió «A» +3 días (afectó 2 tareas)',
       reverts: null,
       changes: [
         { entity: 'task', id: 'A', op: 'update', before: data(A), after: { ...data(A), start: '2026-03-05', end: '2026-03-08' } },
@@ -385,7 +385,7 @@ describe('5.3 · 14. Revert de una cascada', () => {
     for (const id of ['A', 'B', 'C']) expect(datesOf(s3, id)).toEqual(datesOf(s1, id));
 
     expect(rv.changeset.reverts).toBe(r1.changeset.id);
-    expect(rv.changeset.summary).toBe("Revirtió: Movió 'A' +3 días (afectó 2 tareas)");
+    expect(rv.changeset.summary).toBe('Revirtió: Movió «A» +3 días (afectó 2 tareas)');
     expect(rv.changeset.changes.map((c) => [c.id, c.op])).toEqual([
       ['A', 'update'],
       ['B', 'update'],
@@ -432,7 +432,7 @@ describe('5.3 · 16. Revert de un borrado', () => {
       [link('X', 'C1'), link('C1', 'C2'), link('C2', 'Y'), link('S', 'Z'), link('X', 'Z')],
     );
     const del = expectOk(applyAction(s1, { type: 'delete-task', id: 'S' }, makeCtx()));
-    expect(del.changeset.summary).toBe("Borró 'S' y 2 tareas más");
+    expect(del.changeset.summary).toBe('Borró «S» y 2 tareas más');
     expect(del.changeset.changes.map((c) => [c.entity, c.id, c.op])).toEqual([
       ['task', 'C1', 'delete'],
       ['task', 'C2', 'delete'],
@@ -446,7 +446,7 @@ describe('5.3 · 16. Revert de un borrado', () => {
     const s2 = next(s1, del);
 
     const rv = expectOk(revert(del.changeset, s2, makeCtx()));
-    expect(rv.changeset.summary).toBe("Revirtió: Borró 'S' y 2 tareas más");
+    expect(rv.changeset.summary).toBe('Revirtió: Borró «S» y 2 tareas más');
     expect(rv.changeset.changes.map((c) => [c.id, c.op])).toEqual([
       ['C1', 'update'],
       ['C2', 'update'],

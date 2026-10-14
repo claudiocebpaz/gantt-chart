@@ -152,7 +152,7 @@ Uso: `const tasks = useProject(selectVisibleTasks)`;
 
 `ChangesetEntry`: `{ id, project, user, summary, changes, reverts, created, author }`. `created` es
 UTC de PocketBase (`"YYYY-MM-DD HH:MM:SS.sssZ"`); `author` es `{ id, name, avatarUrl,
-avatarLargeUrl }` o `null`. `summary` ya está en español ("Movió 'Diseño' +3 días") y no lleva el
+avatarLargeUrl }` o `null`. `summary` ya está en español ("Movió «Diseño» +3 días") y no lleva el
 nombre del usuario.
 
 - `load(projectId, { user? })` — primera página (reinicia la lista).

@@ -469,7 +469,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
 - `HistoryTimeline`:
   - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual). "Ahora"
     se refresca cada minuto.
-  - Cada entrada: avatar 28, **nombre** + resumen de `/core` con la primera letra en minúscula ("movió 'Diseño' +3 días
+  - Cada entrada: avatar 28, **nombre** + resumen de `/core` con la primera letra en minúscula ("movió «Diseño» +3 días
     (afectó 5 tareas)"), hora "14:32" en `text-subtle` con la fecha completa como tooltip ("miércoles, 14 de octubre
     de 2026, 14:32"), y botón ghost **Revertir** (aparece en hover, con foco y mientras revierte; siempre visible en
     táctil). En < 600 px, Revertir baja debajo del contenido para que el resumen y el detalle usen todo el ancho.
@@ -481,7 +481,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
     datos nació. Las dependencias se leen "«Desarrollo» depende de «Diseño»" con `Tag` **Nueva** / **Quitada** /
     **Restaurada**. Más de 40 filas: "Y N cambios más."
   - Una entrada revertida muestra `Tag` "Revertido" y no ofrece Revertir. Una reversión muestra `Tag` primary
-    "Reversión" y el texto "revirtió [un cambio de Ana]: movió 'Diseño' +3 días": el link lleva a la entrada original
+    "Reversión" y el texto "revirtió [un cambio de Ana]: movió «Diseño» +3 días": el link lleva a la entrada original
     (scroll, foco y resaltado `primary-soft` 2 s). Revertir una reversión vuelve a aplicar el cambio ("deshizo [una
     reversión de Juan]"). "Revertido" se calcula con lo cargado: la reversión vigente más reciente (una reversión
     revertida deja de contar).
@@ -489,7 +489,7 @@ derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin over
   1. `previewRevert` y, con el `revert` de `/core` sin despachar, si se puede. Mientras tanto el botón muestra
      "Revirtiendo…".
   2. Si `/core` no lo permite: `Modal` sm "No se puede revertir este cambio" con el cambio citado y el motivo
-     ("La fase de 'Bocetos' está borrada o ya no es una fase. Revertí primero el cambio que la eliminó."; si no
+     ("La fase de «Bocetos» está borrada o ya no es una fase. Revertí primero el cambio que la eliminó."; si no
      cambiaría nada: "Las tareas ya están como antes de este cambio, así que no hay nada para revertir.") →
      **Entendido**.
   3. `ConfirmAction` "¿Revertir este cambio?" con el cambio citado (avatar, autor, resumen, "14 oct, 13:01") y "Las

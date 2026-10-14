@@ -37,7 +37,7 @@ describe('revert', () => {
       { type: 'create-link', source: 'A', target: 'n3' },
     ]);
     const r = expectOk(h.revert(h.changesets[0]));
-    expect(r.changeset.summary).toBe("Revirtió: Creó la fase 'F'");
+    expect(r.changeset.summary).toBe('Revirtió: Creó la fase «F»');
     expect(r.changeset.reverts).toBe('n2');
     expect(r.changeset.changes.map((c) => [c.id, c.op])).toEqual([
       ['n1', 'delete'],
@@ -51,7 +51,7 @@ describe('revert', () => {
     const h = run(s1, [{ type: 'create-link', source: 'A', target: 'B' }]);
     const r = expectOk(h.revert(h.changesets[0]));
     expect(r.updated.links).toMatchObject([{ id: 'n1', deleted: true }]);
-    expect(r.changeset.summary).toBe("Revirtió: Vinculó 'A' → 'B'");
+    expect(r.changeset.summary).toBe('Revirtió: Vinculó «A» → «B»');
   });
 
   it('de un link borrado lo restaura y vuelve a empujar si hace falta', () => {
@@ -66,7 +66,7 @@ describe('revert', () => {
       ['link', 'A>B', 'update'],
     ]);
     expect(datesOf(next(h.state, r), 'B')).toEqual(['2026-03-08', '2026-03-10']);
-    expect(r.changeset.summary).toBe("Revirtió: Desvinculó 'A' → 'B'");
+    expect(r.changeset.summary).toBe('Revirtió: Desvinculó «A» → «B»');
   });
 
   it('se rechaza si restaurar formaría un ciclo', () => {
@@ -241,7 +241,7 @@ describe('revert', () => {
     const rv = expectOk(h.revert(h.changesets[0]));
     const s2 = next(h.state, rv);
     const redo = expectOk(revert(rv.changeset, s2, h.ctx));
-    expect(redo.changeset.summary).toBe("Revirtió: Revirtió: Movió 'A' +3 días");
+    expect(redo.changeset.summary).toBe('Revirtió: Revirtió: Movió «A» +3 días');
     expect(datesOf(next(s2, redo), 'A')).toEqual(['2026-03-05', '2026-03-08']);
   });
 

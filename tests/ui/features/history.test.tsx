@@ -65,7 +65,7 @@ describe('Historial: lista', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const move = await entryFor(/movió 'Wireframes' \+2 días/);
+    const move = await entryFor(/movió «Wireframes» \+2 días/);
     expect(within(move).getByText('Juan Gómez')).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 1, name: 'Historial' })).toBeTruthy();
     const back = screen.getByRole('link', { name: /Lanzamiento web/ });
@@ -78,7 +78,7 @@ describe('Historial: lista', () => {
     expect(details.textContent).toMatch(/Fechas12–14 oct.*14–16 oct/);
     expect(details.textContent).toMatch(/«Maqueta».*Fechas15–18 oct.*17–20 oct/);
 
-    const assign = await entryFor(/cambió el responsable de 'Maqueta'/);
+    const assign = await entryFor(/cambió el responsable de «Maqueta»/);
     await userEvent.click(within(assign).getByRole('button', { name: 'Ver detalle' }));
     expect(assign.textContent).toMatch(/ResponsableSin asignar.*Ana Pérez/);
   });
@@ -92,7 +92,7 @@ describe('Historial: lista', () => {
     const reversion = await entryFor(/revirtió/);
     expect(within(reversion).getByText('Reversión')).toBeTruthy();
     // La reversión repite el resumen original: se busca la entrada que empieza con él.
-    const original = await entryFor(/^\s*cambió el avance de 'Contenidos' a 50%/);
+    const original = await entryFor(/^\s*cambió el avance de «Contenidos» a 50%/);
     expect(within(original).getByText('Revertido')).toBeTruthy();
     expect(within(original).queryByRole('button', { name: 'Revertir' })).toBeNull();
 
@@ -106,12 +106,12 @@ describe('Historial: lista', () => {
     setup = setupHistory(scenario.server());
     const { history } = renderApp(PATH);
 
-    await entryFor(/cambió el avance de 'Contenidos'/);
+    await entryFor(/cambió el avance de «Contenidos»/);
     const select = screen.getByLabelText<HTMLSelectElement>('Persona');
     await userEvent.selectOptions(select, JUAN.id);
     await waitFor(() => expect(new URLSearchParams(history.location.search).get('user')).toBe(JUAN.id));
-    await waitFor(() => expect(screen.queryByText(/cambió el avance de 'Contenidos'/)).toBeNull());
-    expect(screen.getByText(/movió 'Wireframes'/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/cambió el avance de «Contenidos»/)).toBeNull());
+    expect(screen.getByText(/movió «Wireframes»/)).toBeTruthy();
     expect(setup.queries.at(-1)?.user).toBe(JUAN.id);
   });
 
@@ -123,7 +123,7 @@ describe('Historial: lista', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ana Pérez no hizo cambios en este proyecto' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
-    await screen.findByText(/movió 'Wireframes'/);
+    await screen.findByText(/movió «Wireframes»/);
     expect(history.location.search).not.toContain('user=');
   });
 
@@ -132,10 +132,10 @@ describe('Historial: lista', () => {
     setup = setupHistory(scenario.server(), { perPage: 2 });
     renderApp(PATH);
 
-    await entryFor(/cambió el responsable de 'Maqueta'/);
-    expect(screen.queryByText(/movió 'Wireframes'/)).toBeNull();
+    await entryFor(/cambió el responsable de «Maqueta»/);
+    expect(screen.queryByText(/movió «Wireframes»/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }));
-    await entryFor(/movió 'Wireframes'/);
+    await entryFor(/movió «Wireframes»/);
     expect(setup.queries.at(-1)?.page).toBe(2);
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull();
   });
@@ -144,20 +144,20 @@ describe('Historial: lista', () => {
     const { scenario } = baseScenario();
     setup = setupHistory(scenario.server());
     renderApp(PATH);
-    await entryFor(/movió 'Wireframes'/);
+    await entryFor(/movió «Wireframes»/);
 
     const remote: ChangesetEntry = {
       id: 'remote1',
       project: PROJECT,
       user: JUAN.id,
-      summary: "Renombró 'Contenidos' a 'Textos'",
+      summary: 'Renombró «Contenidos» a «Textos»',
       changes: [],
       reverts: null,
       created: '2026-10-14 15:00:00.000Z',
       author: JUAN,
     };
     setup.transport.emitChangeset(remote);
-    const entry = await entryFor(/renombró 'Contenidos' a 'Textos'/);
+    const entry = await entryFor(/renombró «Contenidos» a «Textos»/);
     expect(within(entry).getByText('Juan Gómez')).toBeTruthy();
   });
 });
@@ -168,7 +168,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const entry = await entryFor(/cambió el avance de 'Contenidos' a 50%/);
+    const entry = await entryFor(/cambió el avance de «Contenidos» a 50%/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     expect(within(dialog).getByText(/Las tareas vuelven a como estaban antes de este cambio/)).toBeTruthy();
@@ -188,7 +188,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const entry = await entryFor(/movió 'Wireframes'/);
+    const entry = await entryFor(/movió «Wireframes»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     expect(within(dialog).getByText('Algunas tareas cambiaron después de este cambio')).toBeTruthy();
@@ -210,7 +210,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const entry = await entryFor(/movió 'Wireframes'/);
+    const entry = await entryFor(/movió «Wireframes»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     expect(within(dialog).getByText('Si revertís, vas a pisar estos cambios:')).toBeTruthy();
@@ -233,7 +233,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const entry = await entryFor(/creó la tarea 'Prototipo'/);
+    const entry = await entryFor(/creó la tarea «Prototipo»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     expect(within(dialog).getByText('Si revertís, vas a pisar estos cambios:')).toBeTruthy();
@@ -246,7 +246,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(scenario.server());
     renderApp(PATH);
 
-    const entry = await entryFor(/cambió el avance de 'Contenidos'/);
+    const entry = await entryFor(/cambió el avance de «Contenidos»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
@@ -265,10 +265,10 @@ describe('Historial: revertir', () => {
     renderApp(PATH);
 
     // Juan borró la tarea; después Ana borró su fase: restaurar la tarea la dejaría en una fase borrada.
-    const entry = await entryFor(/borró 'Bocetos'/);
+    const entry = await entryFor(/borró «Bocetos»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: 'No se puede revertir este cambio' });
-    expect(within(dialog).getByText(/La fase de 'Bocetos' está borrada o ya no es una fase\. Revertí primero el cambio que la eliminó\./)).toBeTruthy();
+    expect(within(dialog).getByText(/La fase de «Bocetos» está borrada o ya no es una fase\. Revertí primero el cambio que la eliminó\./)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Entendido' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(setup.transport.commits).toHaveLength(0);
@@ -293,7 +293,7 @@ describe('Historial: revertir', () => {
     setup.transport.failNext = { code: 'network', message: 'sin red' };
     renderApp(PATH);
 
-    const entry = await entryFor(/cambió el avance de 'Contenidos'/);
+    const entry = await entryFor(/cambió el avance de «Contenidos»/);
     await userEvent.click(within(entry).getByRole('button', { name: 'Revertir' }));
     const dialog = await screen.findByRole('dialog', { name: '¿Revertir este cambio?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Revertir' }));
@@ -317,7 +317,7 @@ describe('Historial: revertir', () => {
     setup = setupHistory(server);
     renderApp(PATH);
 
-    await entryFor(/movió 'Wireframes'/);
+    await entryFor(/movió «Wireframes»/);
     expect(screen.getByText(/Este proyecto está archivado/)).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: 'Revertir' })).toHaveLength(0);
   });
@@ -353,7 +353,7 @@ describe('Historial: estados', () => {
 
     expect(await screen.findByRole('heading', { name: 'No pudimos cargar el historial' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await entryFor(/movió 'Wireframes'/);
+    await entryFor(/movió «Wireframes»/);
   });
 
   it.each([404, 403])('proyecto inexistente o sin acceso (%i): lo dice y lleva a proyectos', async (status) => {
@@ -384,7 +384,7 @@ describe('Historial: estados', () => {
     expect(screen.getByText('No pudimos conectarnos con el servidor. Revisá tu conexión.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Ir a proyectos' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await entryFor(/movió 'Wireframes'/);
+    await entryFor(/movió «Wireframes»/);
     expect(calls).toBe(2);
   });
 
