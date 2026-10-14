@@ -258,3 +258,28 @@ El detalle de UX de cada pantalla está en `docs/ui-ux.md`: §6.5 Proyectos, §6
   - el modal se desbordaba en celular;
   - `ConfirmAction` conservaba un error viejo.
 - **Primera corrida de tests de UI en el host después de un merge.** Falla en masa porque Vite descubre dependencias nuevas y recarga; la segunda corrida pasa. En Docker no pasa. Se estabiliza con `optimizeDeps.include` antes de la QA.
+
+## 2026-10-14 — Fase 5a (adapter de SVAR Gantt)
+
+Contrato en `src/gantt/README.md`. Las extensiones E-05 a E-11 están en `EXTENSIONS.md`.
+
+- **Patrón de AGENTS §8.3.** Cada handler despacha al store (que calcula con `/core` y persiste), re-emite `result.updated` con `__fromCore` y devuelve `false`.
+  - Pasan sin persistir: lo marcado con `__fromCore`, los `update-task` internos de SVAR (`eventSource`) y el arrastre del avance en curso (`inProgress`).
+  - `no-changes` no avisa.
+- **Fases.** A una fase con hijas nunca se le mandan fechas. Si se le manda un `start` nuevo, SVAR mueve a todas sus hijas por su cuenta, incluso las que `/core` no movió.
+  - En pantalla manda el min/max que deriva SVAR de las tareas que le dio `/core`: es la misma regla, y 9 tests de contrato lo verifican.
+- **Si `/core` rechaza un arrastre, la barra vuelve a su lugar** (E-08). Sin esto, SVAR la deja donde se soltó.
+- **Reflejo store → SVAR** (`bridge.ts`, E-07).
+  - El bridge guarda, por id, el último objeto que le aplicó a SVAR. Compara por identidad, así no re-emite lo que el handler ya emitió.
+  - Reconcilia los cambios `local` externos (toolbar, TaskDrawer), `remote`, `rollback` y `reload`.
+  - También reconcilia las hijas y los links de cada tarea cambiada, para tolerar eventos realtime desordenados. Había un bug: un link que llegaba antes que su tarea no se dibujaba.
+  - Un `load` re-inicializa SVAR sin re-montar: conserva la api, el scroll y las fases abiertas.
+- **Ids.** `add-task` y `add-link` se crean con el id del dominio, nunca con el temporal de SVAR.
+- **Arrastre de filas.** No se bloquea el cierre del arrastre (`move-task` con `inProgress: false`), porque SVAR limpia su estado en ese handler. En `api.on` se lee dónde quedó la fila y `/core` decide `{parent, sort}`. Si rechaza, la fila vuelve a su lugar (E-09).
+- **Rechazos y bloqueos.**
+  - Los links que no son fin → inicio (`s2s`, `e2e`, `s2e`) se rechazan con aviso, porque son v2.
+  - Se bloquean `copy-task`, `update-link` y Ctrl+C / X / V (E-10).
+- **Selección simple.** La de la URL se re-aplica después de cada re-inicialización de SVAR.
+- **`locateTask`.** Está exportado y tipado en los `.d.ts` de react-gantt 2.8.1; se usa para el menú contextual y está registrado en SVAR_SURFACE.
+- **`markers` está anulado en MIT** (`isCommunity()`): la línea de "Hoy" sale de `highlightDay` o de una capa propia.
+- **`optimizeDeps.include` en `vitest.config.ts`.** Lista todos los paquetes que importa la app. Sin eso, en una primera corrida Vite re-optimiza dependencias a mitad de la suite y fallan tests en masa, o quedan dos copias de React. Al agregar un import de un paquete nuevo en `src/`, hay que sumarlo ahí.

@@ -26,6 +26,30 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Browser mode: pre-bundle de entrada todo lo que importan la app y los tests de ui/svar-contract.
+  // Si Vite descubre una dependencia a mitad de la corrida, recarga la página y fallan tests en masa
+  // (o quedan dos copias de React). Al agregar un import de un paquete nuevo en src/, sumarlo acá.
+  optimizeDeps: {
+    include: [
+      'react',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-dom',
+      'react-dom/client',
+      '@tanstack/react-router',
+      'zustand',
+      'zustand/react/shallow',
+      'zod',
+      'pocketbase',
+      '@svar-ui/react-core',
+      '@svar-ui/react-menu',
+      '@svar-ui/react-toolbar',
+      '@svar-ui/react-gantt',
+      '@svar-ui/react-grid',
+      '@svar-ui/core-locales',
+      '@testing-library/react',
+    ],
+  },
   test: {
     // Sin `include` ni `setupFiles` en el root: cada proyecto define los suyos
     // (en v5 los arrays del root se concatenan con los del proyecto).
