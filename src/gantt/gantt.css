@@ -1,9 +1,14 @@
 /*
- * Contenedor del Gantt (AGENTS §8.2, escalón 5): SVAR necesita que el contenedor tenga alto.
- * Solo layout. Los estilos visuales del Gantt (barras, escala, grilla) los pone la Fase 5b en `overrides.css`,
- * con variables --wx-gantt-* mapeadas desde --app-gantt-* en src/ui/theme.css.
+ * Gantt y Lista (Fase 5b, docs/ui-ux.md §7). Escalón 5 de AGENTS §8.2, primero por variables:
+ * 1. Contenedor (`.gantt-host`, `.list-host`): SVAR necesita que tenga alto.
+ * 2. Variables --wx-* de SVAR desde --app-* (las que theme.css no mapea o que el Gantt quiere distinto).
+ * 3. Clases propias: template de barra, celdas, hoy, tooltip. Las clases de SVAR van en overrides.css (EXTENSIONS).
  */
-.gantt-host {
+
+/* 1. Contenedor ------------------------------------------------------------ */
+
+.gantt-host,
+.list-host {
   position: relative;
   height: 100%;
   min-height: 0;
@@ -12,4 +17,317 @@
 
 .gantt-surface {
   height: 100%;
+}
+
+/* 2. Variables ------------------------------------------------------------- */
+
+/* `.gantt-host .wx-…-theme` (0,2,0) le gana a `html .wx-…-theme` (0,1,1) de theme.css. */
+:is(.gantt-host, .list-host) :is(.wx-willow-theme, .wx-willow-dark-theme) {
+  --wx-gantt-bar-font: var(--app-font-weight-medium) var(--app-font-size-xs) / var(--app-line-height-xs) var(--app-font-family);
+  --wx-gantt-bar-border-radius: var(--app-radius-sm);
+  --wx-gantt-link-marker-background: var(--app-color-surface);
+  --wx-gantt-link-marker-color: var(--app-color-primary);
+  --wx-gantt-link-color: var(--app-gantt-link);
+  --wx-gantt-link-color-hovered: var(--app-gantt-link-active);
+  --wx-gantt-progress-marker-height: 20px;
+  --wx-gantt-progress-border-color: var(--app-color-border-strong);
+  --wx-gantt-select-color: var(--app-gantt-row-selected);
+  --wx-gantt-holiday-background: var(--app-gantt-weekend);
+  --wx-gantt-holiday-color: var(--app-color-text-subtle);
+  --wx-grid-header-font: var(--app-font-weight-medium) var(--app-font-size-xs) / var(--app-line-height-xs) var(--app-font-family);
+  --wx-grid-header-font-color: var(--app-color-text-muted);
+  --wx-grid-header-text-transform: none;
+  --wx-grid-body-font: var(--app-font-weight-regular) var(--app-font-size-sm) / var(--app-line-height-sm) var(--app-font-family);
+  --wx-grid-body-font-color: var(--app-color-text);
+  --wx-grid-body-row-border: 1px solid var(--app-color-border);
+  --wx-grid-cell-padding-x: 10px;
+  --wx-timescale-font: var(--app-font-weight-medium) var(--app-font-size-xs) / var(--app-line-height-xs) var(--app-font-family);
+  --wx-timescale-font-color: var(--app-color-text-muted);
+  --wx-timescale-border: 1px solid var(--app-color-border);
+  --wx-timescale-shadow: none;
+  /* Grid (Lista) */
+  --wx-table-select-background: var(--app-gantt-row-selected);
+  --wx-table-select-color: var(--app-color-text);
+  --wx-table-border: 1px solid var(--app-color-border);
+  --wx-table-select-border: inset 3px 0 var(--app-color-primary);
+  --wx-table-header-border: 1px solid var(--app-color-border);
+  --wx-table-header-cell-border: 1px solid var(--app-color-border);
+  --wx-table-cell-border: 1px solid var(--app-color-border);
+  --wx-table-header-background: var(--app-color-surface-alt);
+  --wx-header-font-weight: var(--app-font-weight-medium);
+  --wx-table-editor-dropdown-border: 1px solid var(--app-color-border);
+  --wx-table-editor-dropdown-shadow: var(--app-shadow-md);
+  --wx-table-drag-over-background: var(--app-color-primary-soft);
+}
+
+/* 3. Template de barra ----------------------------------------------------- */
+
+.gantt-bar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  font: var(--app-font-weight-medium) var(--app-font-size-xs) / var(--app-line-height-xs) var(--app-font-family);
+  text-align: left;
+}
+
+.gantt-bar__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tarea */
+.gantt-bar__body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 24px;
+  margin-top: -12px;
+  overflow: hidden;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-gantt-task);
+  color: var(--app-gantt-bar-text);
+  transition: box-shadow var(--app-duration-fast) var(--app-ease);
+}
+
+/* Hover: la barra se aclara (§7.2). */
+.gantt-bar__body::after,
+.gantt-bar__bracket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--app-duration-fast) var(--app-ease);
+}
+
+.gantt-bar__progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  max-width: 100%;
+  background: var(--app-gantt-task-progress);
+}
+
+.gantt-bar__inside {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 2px 0 8px;
+}
+
+.gantt-bar__inside .gantt-bar__name {
+  flex: 1 1 auto;
+}
+
+.gantt-bar__avatar {
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+}
+
+/* El aro del avatar es blanco dentro de la barra (§7.2). */
+.gantt-bar__inside .gantt-bar__avatar {
+  box-shadow: 0 0 0 1.5px var(--app-gantt-bar-text);
+}
+
+/* Afuera de la barra: a la derecha, después de la manija de dependencia. Sin eventos: el clic va al timeline. */
+.gantt-bar__outside {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 20px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 480px;
+  transform: translateY(-50%);
+  color: var(--app-color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Un halo del color del fondo para que las flechas de dependencia no tapen el nombre. */
+.gantt-bar__outside .gantt-bar__name {
+  text-shadow:
+    1px 0 0 var(--app-color-surface),
+    -1px 0 0 var(--app-color-surface),
+    0 1px 0 var(--app-color-surface),
+    0 -1px 0 var(--app-color-surface);
+}
+
+/* Fase: corchete con las puntas hacia abajo. */
+.gantt-bar__bracket {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 16px;
+  margin-top: -9px;
+  overflow: hidden;
+  background: var(--app-gantt-summary);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 7px) 10px, 7px 10px, 0 100%);
+}
+
+.gantt-bar__bracket .gantt-bar__progress {
+  background: var(--app-gantt-summary-progress);
+}
+
+.gantt-bar--summary .gantt-bar__outside {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+/* Hito: rombo. */
+.gantt-bar__diamond {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--app-gantt-milestone);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: box-shadow var(--app-duration-fast) var(--app-ease);
+}
+
+.gantt-bar--milestone .gantt-bar__outside {
+  left: calc(50% + 14px);
+}
+
+/* Celdas de la grilla */
+.gantt-cell-avatar {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+}
+
+.gantt-cell-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.gantt-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--app-color-text-muted);
+}
+
+/* Hoy: línea en el cuerpo y etiqueta en la escala (clases que pone `highlightDay`). */
+.gantt-host .wx-area .gantt-today {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gantt-host .wx-area .gantt-today::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--app-gantt-today);
+}
+
+.gantt-host .wx-scale .gantt-today > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--app-radius-full);
+  background: var(--app-gantt-today);
+  color: #ffffff;
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.gantt-host .wx-scale .gantt-scale-current {
+  color: var(--app-gantt-today);
+  font-weight: var(--app-font-weight-semibold);
+}
+
+/* Tooltip de la barra */
+.gantt-tooltip {
+  position: fixed;
+  z-index: 1002;
+  max-width: 280px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-md);
+  color: var(--app-color-text);
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  pointer-events: none;
+}
+
+/* 4. Lista ----------------------------------------------------------------- */
+
+.list-surface {
+  height: 100%;
+}
+
+.list-type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.list-type__glyph--task {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--app-gantt-task);
+}
+
+.list-type__glyph--summary {
+  width: 14px;
+  height: 8px;
+  background: var(--app-gantt-summary);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 78% 55%, 22% 55%, 0 100%);
+}
+
+.list-type__glyph--milestone {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--app-gantt-milestone);
+  transform: rotate(45deg);
+}
+
+.list-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.list-person__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-person__none {
+  width: 20px;
+  height: 20px;
+  border: 1.5px dashed var(--app-color-border-strong);
+  border-radius: 50%;
+}
+
+.list-muted {
+  color: var(--app-color-text-subtle);
 }

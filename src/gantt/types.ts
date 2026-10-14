@@ -2,6 +2,7 @@
 // las pantallas (Fase 6) y la parte visual (Fase 5b) trabajan con estos.
 import type { ComponentType } from 'react';
 import type { DateOnly, TaskType } from '@core/domain';
+import type { IconName } from '@/ui';
 
 /** Nivel de zoom del timeline (search param `zoom`). */
 export type GanttZoom = 'day' | 'week' | 'month';
@@ -44,7 +45,10 @@ export interface GanttColumn {
    * `start` y `end` son las fechas. Cualquier otro id es una columna propia (con `text` o `cell`).
    */
   id: string;
+  /** Título de la columna (también el nombre accesible si va un ícono). */
   header: string;
+  /** Ícono en lugar del título (columnas angostas, como la del avatar del responsable). */
+  headerIcon?: IconName;
   width?: number;
   /** Reparte el ancho que sobra (en vez de `width`). */
   flexgrow?: number;
@@ -89,6 +93,12 @@ export interface GanttContextTarget {
 
 /** Métodos imperativos del Gantt (por `ref`). */
 export interface GanttViewHandle {
-  /** Lleva el timeline a una fecha (botón "Hoy"). */
+  /** Lleva el timeline a una fecha (queda en el borde izquierdo). */
   scrollToDate(date: DateOnly): void;
+  /** Centra el timeline en hoy (botón "Hoy"). */
+  scrollToToday(): void;
+  /** Abre todas las fases. */
+  expandAll(): void;
+  /** Cierra todas las fases. */
+  collapseAll(): void;
 }

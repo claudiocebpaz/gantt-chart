@@ -13,6 +13,7 @@ import {
   addCalendarDays,
   type DateOnly,
   formatDateOnly,
+  fromDisplayEnd,
   type Link,
   parseDateOnly,
   type Task,
@@ -201,4 +202,43 @@ export function toTaskView(svar: ITask): GanttTaskView {
 /** Link del dominio → link de SVAR (finish-to-start es `e2s` en los dos). */
 export function toSvarLink(link: Link): ILink {
   return { id: link.id, source: link.source, target: link.target, type: link.type };
+}
+
+// ---------------------------------------------------------------------------
+// Lista (SVAR Grid)
+// ---------------------------------------------------------------------------
+
+/**
+ * Valor de una celda editada en la Lista (`update-cell` de SVAR Grid) → campos para `update-task` de /core, o `null`
+ * si no cambió nada. Las fechas llegan como `Date`; el fin es el **inclusivo** que ve el usuario y se pasa al
+ * exclusivo del dominio (`fromDisplayEnd`). El avance llega como texto del input numérico: lo valida /core.
+ */
+export function fromListCell(column: string, value: unknown, domain: Task): TaskPatch | null {
+  switch (column) {
+    case 'text': {
+      const text = typeof value === 'string' ? value : '';
+      return text.trim() === domain.text ? null : { text };
+    }
+    case 'start': {
+      if (!(value instanceof Date)) return null;
+      const start = fromSvarDate(value);
+      return start === domain.start ? null : { start };
+    }
+    case 'end': {
+      if (!(value instanceof Date) || domain.type === 'milestone') return null;
+      const end = fromDisplayEnd(domain.start, fromSvarDate(value), domain.type);
+      return end === domain.end ? null : { end };
+    }
+    case 'assignee': {
+      const assignee = typeof value === 'string' && value !== '' ? value : null;
+      return assignee === domain.assignee ? null : { assignee };
+    }
+    case 'progress': {
+      const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
+      const progress = text === '' ? Number.NaN : Math.round(Number(text));
+      return progress === domain.progress ? null : { progress };
+    }
+    default:
+      return null;
+  }
 }
