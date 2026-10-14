@@ -39,6 +39,8 @@ export interface ProjectsState {
   addMember: (id: string, userId: string) => Promise<MutationResult<ProjectSummary>>;
   /** Admin. */
   removeMember: (id: string, userId: string) => Promise<MutationResult<ProjectSummary>>;
+  /** Vuelve al estado inicial y descarta las cargas en curso (al cerrar sesión). */
+  reset: () => void;
 }
 
 export interface ProjectsApi {
@@ -57,6 +59,8 @@ function byName(a: ProjectSummary, b: ProjectSummary): number {
 
 export function createProjectsStore(api: ProjectsApi) {
   let request = 0;
+  // Sube con cada `reset`: una mutación que termina después (de la sesión anterior) no toca la lista.
+  let epoch = 0;
 
   return create<ProjectsState>()((set, get) => {
     /** Reemplaza (o agrega) un proyecto en la lista, respetando el filtro de archivados. */
@@ -68,9 +72,10 @@ export function createProjectsStore(api: ProjectsApi) {
       });
     };
     const mutate = async (run: () => Promise<ProjectSummary>): Promise<MutationResult<ProjectSummary>> => {
+      const mine = epoch;
       try {
         const project = await run();
-        upsert(project);
+        if (mine === epoch) upsert(project);
         return ok(project);
       } catch (error) {
         return failure(error);
@@ -100,6 +105,11 @@ export function createProjectsStore(api: ProjectsApi) {
       setMembers: (id, members) => mutate(() => api.setMembers(id, members)),
       addMember: (id, userId) => mutate(() => api.addMember(id, userId)),
       removeMember: (id, userId) => mutate(() => api.removeMember(id, userId)),
+      reset: () => {
+        request += 1;
+        epoch += 1;
+        set({ items: [], includeArchived: false, status: 'idle', error: null });
+      },
     };
   });
 }

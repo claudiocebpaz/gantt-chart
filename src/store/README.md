@@ -16,6 +16,7 @@ fábrica (`createXStore(deps)`) para tests. Fuera de React: `useX.getState()` y 
 | `notifications.ts` | `useNotifications` | Cola de avisos |
 | `result.ts` | — | `MutationResult<T>` y `LoadStatus` compartidos |
 | `session.ts` | `useSession` | Sesión (Fase 3) |
+| `reset.ts` | — | `resetDataStores()`: limpia todos los slices de datos al cerrar sesión (abajo) |
 
 **Selectores estables.** Zustand 5 compara por referencia: un selector que arma un array nuevo en
 cada llamada produce un loop de renders. Los selectores exportados acá devuelven la misma referencia
@@ -180,7 +181,8 @@ created, updated }`.
   `setArchived(id, archived)`, `setMembers(id, ids)`, `addMember(id, userId)`,
   `removeMember(id, userId)`.
 
-Las mutaciones devuelven `MutationResult<ProjectSummary>` y actualizan `items`.
+Las mutaciones devuelven `MutationResult<ProjectSummary>` y actualizan `items`. `reset()` vuelve al
+estado inicial (lo usa `resetDataStores`).
 
 ## `users.ts` — `useUsers` (admin)
 
@@ -195,6 +197,7 @@ Estado: `items: UserAdminRow[]` (por nombre), `status`, `error`.
 - `resendInvitation(email)` → `MutationResult<null>`. PocketBase responde OK siempre; si ya mandó un
   mail hace muy poco, no manda otro.
 - `setRole(id, role)`, `setDisabled(id, disabled)` → `MutationResult<UserAdminRow>`.
+- `reset()` — vuelve al estado inicial (lo usa `resetDataStores`).
 
 ## `myTasks.ts` — `useMyTasks`
 
@@ -235,3 +238,28 @@ type MutationResult<T> =
 `error` es un texto en español para un aviso; `fields` trae los errores por campo para el
 formulario (`{ email: 'El email ya está en uso.' }`). Los slices **no** avisan solos de estos
 errores: la pantalla decide.
+
+## `reset.ts` — al cerrar sesión
+
+`resetDataStores(): Promise<void>` deja todos los slices de datos en su estado inicial, para que otra
+cuenta que entra en la misma pestaña no vea, ni por un instante, lo que había cargado la anterior:
+
+- `useProject.close()`: cierra el proyecto abierto y su `SyncEngine` (`dispose`: corta las
+  suscripciones realtime);
+- `useHistory.reset()`, `useMyTasks.reset()`, `useProjects.reset()`, `useUsers.reset()`: vacían la
+  lista y descartan las cargas en curso (una respuesta que llega tarde no vuelve a llenarla; una
+  mutación que termina tarde tampoco);
+- `useNotifications.clear()`.
+
+El estado queda vacío apenas se llama (sincrónico); la promesa termina cuando el engine se cerró.
+`useSession` no se toca.
+
+**Quién la llama:** el singleton `useSession` la recibe como `onSignOut`
+(`createSessionStore(api, { onSignOut })`). La sesión la invoca cuando se va el usuario que estaba,
+después de actualizar su propio estado: `logout()`, un cierre de sesión en otra pestaña o el
+ingreso de otra cuenta (todo llega por `authStore.onChange`). Renovar el token o editar el perfil
+no la dispara, y tampoco una sesión vencida al arrancar (todavía no había datos cargados).
+
+Riesgo conocido: los commits que el engine tenía en cola se siguen mandando al cerrarse (regla 10
+de `core/sync/README.md`). Si alguno falla después del logout, su aviso aparece en la pantalla de
+ingreso.
