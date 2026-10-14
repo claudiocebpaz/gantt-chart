@@ -1,0 +1,449 @@
+/*
+ * Gantt PM — tokens de diseño.
+ *
+ * 1. Tokens --app-* (claro y oscuro). Son la ÚNICA paleta que usan /features, /layout y /gantt.
+ * 2. Mapeo --app-* → --wx-* sobre los temas de SVAR (Willow / WillowDark), incluidos los popups en Portal.
+ * 3. Base del documento (tipografía Inter, links, foco, selección, reduced motion).
+ *
+ * Especificación: docs/ui-ux.md §2. Contrastes AA calculados ahí.
+ * El tema se elige con html[data-theme="light" | "dark"] (lo pone ThemeProvider y el script inline de index.html).
+ */
+
+/* ------------------------------------------------------------------------- */
+/* 1. Tokens                                                                  */
+/* ------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* Superficies y texto */
+  --app-color-bg: #f5f6f8;
+  --app-color-surface: #ffffff;
+  --app-color-surface-alt: #f0f2f5;
+  --app-color-surface-hover: #e9ecf1;
+  --app-color-border: #dfe3e9;
+  --app-color-border-strong: #878f9e;
+  --app-color-text: #18202b;
+  --app-color-text-muted: #4f5a6a;
+  --app-color-text-subtle: #5f6979;
+  --app-color-overlay: rgba(16, 24, 40, 0.45);
+
+  /* Marca y estados */
+  --app-color-primary: #3451d1;
+  --app-color-primary-hover: #2a43b3;
+  --app-color-primary-soft: #e9edfc;
+  --app-color-primary-text: #2c46bf;
+  --app-color-on-primary: #ffffff;
+  --app-color-success: #1c7c45;
+  --app-color-success-soft: #e3f3e9;
+  --app-color-warning: #9a5600;
+  --app-color-warning-soft: #fdf0dc;
+  --app-color-danger: #c4302b;
+  --app-color-danger-hover: #a92823;
+  --app-color-danger-text: #c4302b;
+  --app-color-danger-soft: #fbe9e8;
+  --app-color-info: var(--app-color-primary);
+
+  /* Gantt */
+  --app-gantt-task: #4263eb;
+  --app-gantt-task-progress: #2f4ac4;
+  --app-gantt-summary: #6741d9;
+  --app-gantt-summary-progress: #5030b5;
+  --app-gantt-milestone: #e8590c;
+  --app-gantt-link: #8a94a6;
+  --app-gantt-link-active: var(--app-color-primary);
+  --app-gantt-today: #e03131;
+  --app-gantt-weekend: var(--app-color-surface-alt);
+  --app-gantt-row-selected: var(--app-color-primary-soft);
+  --app-gantt-bar-text: #ffffff;
+
+  /* Foco */
+  --app-focus-color: var(--app-color-primary);
+  --app-focus-ring: 0 0 0 3px rgba(52, 81, 209, 0.28);
+
+  /* Tipografía */
+  --app-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --app-font-size-xs: 12px;
+  --app-line-height-xs: 16px;
+  --app-font-size-sm: 13px;
+  --app-line-height-sm: 18px;
+  --app-font-size-md: 14px;
+  --app-line-height-md: 20px;
+  --app-font-size-lg: 16px;
+  --app-line-height-lg: 24px;
+  --app-font-size-xl: 20px;
+  --app-line-height-xl: 28px;
+  --app-font-size-2xl: 24px;
+  --app-line-height-2xl: 32px;
+  --app-font-weight-regular: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+
+  /* Espaciado (grilla de 4 px) */
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 20px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+  --app-space-10: 40px;
+  --app-space-12: 48px;
+
+  /* Radios */
+  --app-radius-sm: 4px;
+  --app-radius-md: 6px;
+  --app-radius-lg: 10px;
+  --app-radius-full: 999px;
+
+  /* Sombras */
+  --app-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --app-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.1), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --app-shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.08);
+
+  /* Densidad y medidas del shell */
+  --app-control-height: 32px;
+  --app-control-height-lg: 40px;
+  --app-row-height: 36px;
+  --app-header-height: 56px;
+  --app-sidebar-width: 240px;
+  --app-sidebar-width-collapsed: 64px;
+  --app-toolbar-height: 48px;
+  --app-drawer-width: 440px;
+  --app-content-max-width: 1120px;
+
+  /* Movimiento */
+  --app-ease: cubic-bezier(0.2, 0, 0, 1);
+  --app-duration-fast: 120ms;
+  --app-duration-base: 180ms;
+  --app-duration-slow: 220ms;
+
+  /* Capas propias (las de SVAR: popup 1001, modal 1000, toast 1010) */
+  --app-z-header: 20;
+  --app-z-sidebar-mobile: 40;
+  --app-z-drawer: 900;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --app-color-bg: #0e1116;
+  --app-color-surface: #161a21;
+  --app-color-surface-alt: #1d222b;
+  --app-color-surface-hover: #252b36;
+  --app-color-border: #2a313c;
+  --app-color-border-strong: #5f6a7c;
+  --app-color-text: #e7eaf0;
+  --app-color-text-muted: #a7afbd;
+  --app-color-text-subtle: #8b94a4;
+  --app-color-overlay: rgba(0, 0, 0, 0.6);
+
+  --app-color-primary: #4a66e8;
+  --app-color-primary-hover: #5b76f0;
+  --app-color-primary-soft: #1f2747;
+  --app-color-primary-text: #a9b8ff;
+  --app-color-on-primary: #ffffff;
+  --app-color-success: #5fd394;
+  --app-color-success-soft: #13291d;
+  --app-color-warning: #f4b04f;
+  --app-color-warning-soft: #2e2312;
+  --app-color-danger: #cc3a34;
+  --app-color-danger-hover: #db4b45;
+  --app-color-danger-text: #ff8a82;
+  --app-color-danger-soft: #33181a;
+
+  --app-gantt-task: #4462e6;
+  --app-gantt-task-progress: #2e48c2;
+  --app-gantt-summary: #7650e6;
+  --app-gantt-summary-progress: #5a37c9;
+  --app-gantt-milestone: #f07a35;
+  --app-gantt-link: #76829a;
+  --app-gantt-today: #ff6b6b;
+
+  --app-focus-color: #8ea2ff;
+  --app-focus-ring: 0 0 0 3px rgba(142, 162, 255, 0.35);
+
+  --app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --app-shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --app-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ------------------------------------------------------------------------- */
+/* 2. Mapeo a SVAR                                                            */
+/* ------------------------------------------------------------------------- */
+/*
+ * `html .wx-*-theme` le gana en especificidad a las reglas `.wx-willow-theme` de SVAR, sin importar el orden de carga.
+ * Aplica también a los popups: Portal agrega la clase del tema al nodo que mueve al body.
+ * Como las --app-* ya cambian con data-theme, Willow y WillowDark reciben el mismo mapeo.
+ */
+:root {
+  /* La fuente de SVAR (Open Sans en el CDN) nunca se usa: sin esto, el navegador la pediría a cdn.svar.dev. */
+  --wx-font-family: var(--app-font-family);
+}
+
+html .wx-willow-theme,
+html .wx-willow-dark-theme {
+  /* Colores base */
+  --wx-color-primary: var(--app-color-primary);
+  --wx-color-primary-selected: var(--app-color-primary-soft);
+  --wx-color-primary-font: var(--app-color-on-primary);
+  --wx-color-secondary: transparent;
+  --wx-color-secondary-hover: var(--app-color-surface-hover);
+  --wx-color-secondary-font: var(--app-color-text);
+  --wx-color-secondary-font-hover: var(--app-color-text);
+  --wx-color-secondary-border: var(--app-color-border-strong);
+  --wx-color-secondary-border-disabled: var(--app-color-border);
+  --wx-color-success: var(--app-color-success);
+  --wx-color-warning: var(--app-color-warning);
+  --wx-color-info: var(--app-color-info);
+  --wx-color-danger: var(--app-color-danger);
+  --wx-color-disabled: var(--app-color-surface-alt);
+  --wx-color-disabled-alt: var(--app-color-surface-hover);
+  --wx-color-font: var(--app-color-text);
+  --wx-color-font-alt: var(--app-color-text-subtle);
+  --wx-color-font-disabled: var(--app-color-text-subtle);
+  --wx-color-link: var(--app-color-primary-text);
+  --wx-background: var(--app-color-surface);
+  --wx-background-alt: var(--app-color-surface-alt);
+  --wx-background-hover: var(--app-color-surface-hover);
+
+  /* Tipografía */
+  --wx-font-family: var(--app-font-family);
+  --wx-font-size: var(--app-font-size-md);
+  --wx-line-height: var(--app-line-height-md);
+  --wx-font-size-md: var(--app-font-size-md);
+  --wx-line-height-md: var(--app-line-height-lg);
+  --wx-font-size-hd: var(--app-font-size-lg);
+  --wx-line-height-hd: var(--app-line-height-lg);
+  --wx-font-size-sm: var(--app-font-size-xs);
+  --wx-line-height-sm: var(--app-line-height-xs);
+  --wx-font-weight: var(--app-font-weight-regular);
+  --wx-font-weight-md: var(--app-font-weight-medium);
+  --wx-font-weight-b: var(--app-font-weight-semibold);
+
+  /* Íconos */
+  --wx-icon-color: var(--app-color-text-muted);
+  --wx-icon-size: 20px;
+  --wx-icon-border-radius: var(--app-radius-sm);
+
+  /* Bordes, radios, sombras, espaciado */
+  --wx-border-color: var(--app-color-border);
+  --wx-border: 1px solid var(--app-color-border);
+  --wx-border-radius: var(--app-radius-md);
+  --wx-radius-major: var(--app-radius-lg);
+  --wx-border-light: 1px solid var(--app-color-border);
+  --wx-border-medium: 1px solid var(--app-color-border);
+  --wx-shadow-light: var(--app-shadow-md);
+  --wx-shadow-medium: var(--app-shadow-lg);
+  --wx-box-shadow: var(--app-shadow-md);
+  --wx-box-shadow-strong: var(--app-shadow-lg);
+  --wx-padding: var(--app-space-2);
+
+  /* Inputs */
+  --wx-input-font-color: var(--app-color-text);
+  --wx-input-background: var(--app-color-surface);
+  --wx-input-background-disabled: var(--app-color-surface-alt);
+  --wx-input-placeholder-color: var(--app-color-text-subtle);
+  --wx-input-border: 1px solid var(--app-color-border-strong);
+  --wx-input-border-focus: 1px solid var(--app-color-primary);
+  --wx-input-border-disabled: 1px solid var(--app-color-border);
+  --wx-input-border-radius: var(--app-radius-md);
+  --wx-input-height: var(--app-control-height);
+  --wx-input-padding: 5px 10px;
+  --wx-input-icon-color: var(--app-color-text-muted);
+  --wx-multicombo-tag-background: var(--app-color-surface-alt);
+  --wx-checkbox-border-color: var(--app-color-border-strong);
+  --wx-checkbox-border-radius: var(--app-radius-sm);
+  --wx-checkbox-size: 16px;
+  --wx-checkbox-border-width: 1.5px;
+  --wx-label-font-weight: var(--app-font-weight-medium);
+  --wx-label-font-color: var(--app-color-text);
+
+  /* Botones */
+  --wx-button-font-size: var(--app-font-size-md);
+  --wx-button-font-weight: var(--app-font-weight-medium);
+  --wx-button-background: var(--app-color-surface-alt);
+  --wx-button-font-color: var(--app-color-text);
+  --wx-button-danger-font-color: #ffffff;
+  --wx-button-border: 1px solid transparent;
+  --wx-button-border-radius: var(--app-radius-md);
+  --wx-button-height: var(--app-control-height);
+  --wx-button-padding: 5px 14px;
+  --wx-button-pressed: var(--app-color-surface-hover);
+  --wx-button-primary-pressed: var(--app-color-primary-hover);
+  --wx-button-danger-pressed: var(--app-color-danger-hover);
+  --wx-button-box-shadow: none;
+  --wx-button-primary-box-shadow: none;
+
+  /* Segmentado y pestañas */
+  --wx-segmented-background: var(--app-color-surface-alt);
+  --wx-segmented-background-hover: var(--app-color-surface-hover);
+  --wx-segmented-border-radius: var(--app-radius-md);
+  --wx-segmented-padding: 2px;
+  --wx-tabs-background: transparent;
+  --wx-tabs-hover-border: var(--app-color-border-strong);
+  --wx-tabs-cell-min-width: 0px;
+  --wx-tabs-active-color: var(--app-color-primary-text);
+
+  /* Switch */
+  --wx-switch-background: var(--app-color-border-strong);
+  --wx-switch-thumb-background: #ffffff;
+
+  /* Popups, modales y toasts */
+  --wx-popup-background: var(--app-color-surface);
+  --wx-popup-shadow: var(--app-shadow-md);
+  --wx-popup-border: 1px solid var(--app-color-border);
+  --wx-popup-border-radius: var(--app-radius-md);
+  --wx-modal-background: var(--app-color-surface);
+  --wx-modal-shadow: var(--app-shadow-lg);
+  --wx-modal-border: 1px solid var(--app-color-border);
+  --wx-modal-border-radius: var(--app-radius-lg);
+  --wx-modal-width: 400px;
+  --wx-modal-padding: 0;
+  --wx-modal-backdrop: var(--app-color-overlay);
+  --wx-modal-header-font-color: var(--app-color-text);
+  --wx-notice-background: var(--app-color-surface);
+  --wx-notice-shadow: var(--app-shadow-md);
+  --wx-notice-border: 1px solid var(--app-color-border);
+  --wx-notice-border-radius: var(--app-radius-md);
+  --wx-notice-width: 340px;
+  --wx-notice-margin: 8px 16px;
+  --wx-notice-padding: 12px;
+  --wx-notice-font-color: var(--app-color-text);
+  --wx-notice-type-font-color: var(--app-color-text);
+  --wx-notice-icon-color: var(--app-color-text-muted);
+  --wx-notice-type-icon-color: var(--app-color-text-muted);
+
+  /* Calendario */
+  --wx-calendar-border-radius: var(--app-radius-md);
+  --wx-calendar-cell-size: 32px;
+
+  /* Tooltip */
+  --wx-tooltip-font-color: #ffffff;
+  --wx-tooltip-background: #1b2230;
+  --wx-tooltip-border: transparent;
+  --wx-tooltip-padding: 4px 8px;
+
+  /* Gantt y grilla (los usa la Fase 5; ver docs/ui-ux.md §7) */
+  --wx-gantt-border-color: var(--app-color-border);
+  --wx-gantt-border: 1px solid var(--app-color-border);
+  --wx-gantt-icon-color: var(--app-color-text-muted);
+  --wx-gantt-bar-border-radius: var(--app-radius-sm);
+  --wx-gantt-milestone-border-radius: 2px;
+  --wx-gantt-task-color: var(--app-gantt-task);
+  --wx-gantt-task-fill-color: var(--app-gantt-task-progress);
+  --wx-gantt-task-border-color: var(--app-gantt-task-progress);
+  --wx-gantt-task-font-color: var(--app-gantt-bar-text);
+  --wx-gantt-summary-color: var(--app-gantt-summary);
+  --wx-gantt-summary-fill-color: var(--app-gantt-summary-progress);
+  --wx-gantt-summary-border-color: var(--app-gantt-summary-progress);
+  --wx-gantt-summary-font-color: var(--app-gantt-bar-text);
+  --wx-gantt-milestone-color: var(--app-gantt-milestone);
+  --wx-gantt-select-color: var(--app-gantt-row-selected);
+  --wx-gantt-link-color: var(--app-gantt-link);
+  --wx-gantt-link-color-hovered: var(--app-gantt-link-active);
+  --wx-gantt-link-marker-background: var(--app-color-surface-alt);
+  --wx-gantt-link-marker-color: var(--app-color-text-muted);
+  --wx-gantt-holiday-background: var(--app-gantt-weekend);
+  --wx-gantt-holiday-color: var(--app-color-text-subtle);
+  --wx-gantt-marker-color: var(--app-gantt-today);
+  --wx-gantt-marker-font-color: #ffffff;
+  --wx-gantt-bar-shadow: var(--app-shadow-sm);
+  --wx-grid-header-font-color: var(--app-color-text-muted);
+  --wx-grid-header-text-transform: none;
+  --wx-grid-body-font-color: var(--app-color-text);
+  --wx-timescale-font-color: var(--app-color-text-muted);
+}
+
+/* ------------------------------------------------------------------------- */
+/* 3. Base del documento                                                      */
+/* ------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-color-bg);
+  color: var(--app-color-text);
+  font-family: var(--app-font-family);
+  font-size: var(--app-font-size-md);
+  line-height: var(--app-line-height-md);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* El contenedor de tema de SVAR ocupa todo y no pinta encima del fondo de la app. */
+html .wx-theme.wx-willow-theme,
+html .wx-theme.wx-willow-dark-theme {
+  height: 100%;
+  background: var(--app-color-bg);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--app-color-primary-text);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-text);
+}
+
+.app-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --app-duration-fast: 0ms;
+    --app-duration-base: 0ms;
+    --app-duration-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
