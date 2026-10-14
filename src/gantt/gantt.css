@@ -2,7 +2,7 @@
  * Gantt y Lista (Fase 5b, docs/ui-ux.md §7). Escalón 5 de AGENTS §8.2, primero por variables:
  * 1. Contenedor (`.gantt-host`, `.list-host`): SVAR necesita que tenga alto.
  * 2. Variables --wx-* de SVAR desde --app-* (las que theme.css no mapea o que el Gantt quiere distinto).
- * 3. Clases propias: template de barra, celdas, hoy, tooltip. Las clases de SVAR van en overrides.css (EXTENSIONS).
+ * 3. Clases propias: template de barra, celdas, hoy y Lista. Las clases de SVAR van en overrides.css (EXTENSIONS).
  */
 
 /* 1. Contenedor ------------------------------------------------------------ */
@@ -253,22 +253,6 @@
 .gantt-host .wx-scale .gantt-scale-current {
   color: var(--app-gantt-today);
   font-weight: var(--app-font-weight-semibold);
-}
-
-/* Tooltip de la barra */
-.gantt-tooltip {
-  position: fixed;
-  z-index: 1002;
-  max-width: 280px;
-  padding: 8px 10px;
-  border: 1px solid var(--app-color-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-color-surface);
-  box-shadow: var(--app-shadow-md);
-  color: var(--app-color-text);
-  font-size: var(--app-font-size-sm);
-  line-height: var(--app-line-height-sm);
-  pointer-events: none;
 }
 
 /* 4. Lista ----------------------------------------------------------------- */
