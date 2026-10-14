@@ -1,0 +1,127 @@
+# EXTENSIONS.md — extensiones sobre SVAR
+
+Registro de cada extensión sobre SVAR de los escalones 3 a 6 de la escalera (AGENTS §8.2), y de los assets de SVAR
+vendoreados (excepción aprobada de AGENTS §8.1). **Sin entrada, no se mergea.** Cada entrada lleva escalón, qué
+reemplaza, puntos de SVAR que toca, archivos, tests y criterio de retiro.
+
+Versiones: react-core 2.6.1, react-menu 2.6.1, react-toolbar 2.6.1, core-locales 2.6.1 (las que declara react-gantt 2.8.1).
+La Fase 5 agrega acá las extensiones del Gantt y la grilla (templates, editor propio, `overrides.css`).
+
+---
+
+## E-01 · Fuente de íconos `wxi` vendoreada
+
+- **Tipo:** asset vendoreado (excepción aprobada por el humano el 2026-10-14, AGENTS §8.1 y §12). No es código.
+- **Qué reemplaza:** el `<link rel="stylesheet" href="https://cdn.svar.dev/fonts/wxi/wx-icons.css">` que inyectan
+  `Willow`/`WillowDark` cuando `fonts` es `true`. Los temas se usan siempre con `fonts={false}`.
+- **Origen y versión fijada:**
+  - CSS: `https://cdn.svar.dev/fonts/wxi/wx-icons.css` (Last-Modified 2026-09-24, hash de build
+    `5c1d2b451b95eb4894fd97b9270b27ad`, 99 íconos).
+  - Fuentes: `https://cdn.svar.dev/fonts/wxi/wx-icons.woff2` y `.woff` con ese mismo hash, que son las que referencia ese CSS.
+  - Licencia: MIT (`package.json` de `github.com/svar-widgets/wxi-font`; el repo no trae archivo LICENSE).
+- **Desvío respecto de lo planeado (reportado al orquestador):** el plan pedía las fuentes de `svar-widgets/wxi-font`
+  (`dist/`) fijadas por commit. Ese repo tiene un único commit, `5a6a81d365c7aceca8acd054bc9c69b56817f260`
+  (2023-10-25), con una versión vieja de la fuente: 88 íconos, sin `wxi-flag`, `wxi-link`, `wxi-triangles-out-h`,
+  `wxi-menu-left`, `wxi-warning`, `wxi-cash`, `wxi-collapse`, `wxi-expand`, entre otros, y con otros codepoints. El
+  CSS del CDN es de la versión de 99 íconos, así que combinarlo con esas fuentes mostraría glifos equivocados, y
+  react-gantt 2.8.1 usa `wxi-flag`, `wxi-link` y `wxi-triangles-out-h`. Se vendorea el set coherente del CDN (CSS +
+  woff2 + woff del mismo build), fijado por sha256.
+  - sha256 del repo para referencia: `wx-icons.woff2` `a21a086c78b610974fcdbcc652fdaf48f56e36f3dcab4755ac5f77d1bfa89ca7`,
+    `wx-icons.woff` `650435f5c7408c3452a344e4534971355f26a209b4085420ed7accc85024b902`.
+- **Archivos y sha256:**
+
+  | Archivo | sha256 |
+  |---|---|
+  | `src/ui/assets/wxi/wx-icons.woff2` | `1caf83b1a4f747d44613c77d0e5ac4c67722280352805fae6f603fb1486d1349` (idéntico al del CDN) |
+  | `src/ui/assets/wxi/wx-icons.woff` | `61bba7d0c179a28da14c97199cb8550648b03d4ef425cc6bdb770fa5280e666a` (idéntico al del CDN) |
+  | `src/ui/assets/wxi/wx-icons.css` | `d9b6a1f98171943d0b6057cbbfb7e2be6073a82edd716eb9c8baa28dfee7b588` (original del CDN: `8e9024d5a76e7117ed92a2724d8a2f0daed7547db8c12b4dd93e2e009d21e361`) |
+
+  Cambios al CSS original, y nada más: comentario de cabecera, URLs relativas sin el query del hash, woff2 primero y
+  `font-display: block`.
+- **Clases verificadas:** todas las `wxi-*` que usan los paquetes instalados existen en el CSS vendoreado
+  (`angle-*`, `arrow-up/down`, `calendar`, `clock`, `close`, `delete`, `delete-outline`, `dots-h`, `dots-v`, `drag`,
+  `edit`, `edit-outline`, `empty`, `eye`, `filter-multiple-outline`, `filter-plus-outline`, `flag`, `link`,
+  `menu-down/right/left`, `plus`, `triangles-out-h`), relevadas con grep sobre `dist/` de react-core, react-menu,
+  react-toolbar, react-gantt, react-grid, react-editor, react-comments, react-filter y react-tasklist.
+- **Se carga en:** `src/ui/styles.ts` (lo importa `AppProviders`). La Fase 5 usa los temas del Gantt con `fonts={false}`.
+- **Tests:**
+  - `tests/ui/no-cdn.test.tsx`: renderiza controles, popups, menú, toolbar y modal; verifica que no haya `<link>` ni
+    pedidos a `cdn.svar.dev`, que Open Sans/Roboto (declaradas por el CSS de SVAR) nunca se carguen, y que Inter y
+    `wx-icons` se carguen localmente. Se comprobó con un control negativo (`<Willow>` con `fonts` por defecto) que el
+    test detecta los pedidos al CDN.
+  - `tests/ui/display.test.tsx` ("cada ícono wxi existe en la fuente vendoreada"): cada nombre de `IconName` resuelve
+    a una clase con glifo.
+- **Criterio de retiro:** cuando SVAR publique la fuente `wxi` en npm (paquete propio o dentro de react-core), se
+  borra `src/ui/assets/wxi/`, se importa el CSS del paquete y se quita esta entrada. Revisarlo en cada upgrade de SVAR
+  (AGENTS §8.5). Si un upgrade de SVAR empieza a usar un ícono que este CSS no tiene, se re-vendorea desde el CDN y se
+  actualizan los sha256.
+
+---
+
+## E-02 · Atributos de accesibilidad y formulario sobre el markup de SVAR Core
+
+- **Escalón:** 5 (acople al markup interno), sin clases: solo atributos HTML/ARIA que SVAR no maneja. No cambia
+  estructura, clases ni eventos de SVAR.
+- **Qué agrega:** lo que la API de SVAR Core 2.6.1 no expone y la app necesita para ser accesible y funcionar bien con
+  gestores de contraseñas:
+  - `type="button"` en los botones (SVAR no pone `type` y dentro de un `<form>` todos envían) y `type="submit"` en el
+    que corresponde;
+  - `aria-label`, `aria-busy`, `aria-disabled`, `aria-haspopup`, `aria-expanded`, `aria-controls`, `aria-pressed`;
+  - en inputs: `name`, `autocomplete`, `inputmode`, `autocapitalize`, `spellcheck`, `maxlength`, `min`, `max`, `step`,
+    `required`, `aria-required`, `aria-invalid`, `aria-describedby`, `role="combobox"`;
+  - roles `group` (Segmented), `tablist`/`tab` + `aria-selected` + `tabindex` (Tabs), `toolbar` (Toolbar), `menu` /
+    `menuitem` / `menuitemradio` + `aria-checked` + `tabindex` (react-menu);
+  - en Select, `hidden`/`disabled` en la opción vacía cuando no hay placeholder;
+  - Esc y Enter con una lista de Combo/MultiCombo abierta (`svarListOpen`, busca `.wx-popup .wx-list`): no cierran el
+    Modal ni el Drawer y no envían el formulario, porque son para la lista.
+- **Puntos de SVAR que toca:** el markup que renderizan `Button`, `Text`, `TextArea`, `DatePicker`, `Select`, `Combo`,
+  `MultiCombo`, `Checkbox`, `Segmented`, `Tabs`, `Toolbar` y `Menu` (react-menu). Se ubican por elemento (`button`,
+  `input`, `select`, `textarea`, `option`) o por clases documentadas en la skill (`.wx-segmented`, `.wx-tabs`,
+  `.wx-toolbar`, `.wx-option`, `[data-id="$menu"]`).
+- **Archivos:** `src/ui/internal/dom.ts` (`useDomPatch`, `setAttrs`, `svarListOpen`) y su uso en `Button.tsx`, `TextInput.tsx`,
+  `TextArea.tsx`, `NumberInput.tsx`, `DateInput.tsx`, `Select.tsx`, `UserPicker.tsx`, `Checkbox.tsx`,
+  `SegmentedControl.tsx`, `Tabs.tsx`, `Toolbar.tsx`, `Menu.tsx` (teclado del menú: `useMenuA11y`), `Modal.tsx` y
+  `Drawer.tsx`.
+- **Tests:** `tests/ui/Button.test.tsx`, `inputs.test.tsx`, `DateInput.test.tsx`, `selection.test.tsx`,
+  `menus.test.tsx`, `overlays.test.tsx` (cada atributo y rol se verifica por su API pública: `getByRole`,
+  `getByLabelText`, teclado).
+- **Criterio de retiro:** por componente, cuando SVAR Core acepte esos atributos por props (o pase `...rest` al
+  elemento nativo) y cuando react-menu tenga roles y teclado propios. En cada upgrade (AGENTS §8.5) se revisa el
+  changelog; si un test de los de arriba se rompe, el markup cambió y hay que ajustar el selector.
+
+---
+
+## E-03 · Estilos de foco y estado sobre clases documentadas de SVAR
+
+- **Escalón:** 5 (CSS). Primero variables (`theme.css` mapea `--app-*` → `--wx-*`); esto cubre lo que no tiene
+  variable.
+- **Qué agrega:** anillo de foco visible (SVAR pone `outline: none` en botones, inputs, segmentados y pestañas),
+  variantes `secondary`/`ghost` con borde y hover propios, opción activa del segmentado en superficie (en vez de
+  relleno primario), error de input sin texto rojo, menú con radio y foco por teclado, posición de los toasts debajo
+  del header, drawer a alto completo.
+- **Puntos de SVAR que toca:** solo clases documentadas en la skill (`.wx-button`, `.wx-text`, `.wx-input`,
+  `.wx-error`, `.wx-select`, `.wx-textarea`, `.wx-segmented`, `.wx-selected`, `.wx-tabs`, `.wx-active`, `.wx-menu`,
+  `.wx-option`, `.wx-icon`, `.wx-toolbar`, `.wx-notices`, `.wx-sidearea`, `.wx-avatar`, `.wx-popup`), siempre detrás
+  de una clase propia y con prefijo `html :is(.wx-willow-theme, .wx-willow-dark-theme)`.
+- **Archivos:** `src/ui/components.css`, `src/ui/theme.css` (sección 2).
+- **Tests:** `tests/ui/portal-context.test.tsx` (las variables llegan a los popups), `tests/ui/inputs.test.tsx`
+  (`size="lg"` da 40 px).
+- **Criterio de retiro:** por regla, cuando SVAR exponga una variable equivalente (por ejemplo un anillo de foco
+  configurable). Se revisa en cada upgrade.
+
+---
+
+## E-04 · Tipos documentados que faltan en los `.d.ts` instalados
+
+- **Escalón:** no cambia comportamiento; son declaraciones de tipos para API **documentada** en la skill que los
+  `.d.ts` de 2.6.1 no declaran.
+- **Qué declara:**
+  - `context` de `@svar-ui/react-core` (`helpers`, `theme`, `i18n`, `fieldId`): `src/ui/internal/svar.ts`.
+    Documentado en `core/globals.md` y `core/locale.md`.
+  - `children` como función `({ option }) => ReactNode` en `Combo` y `MultiCombo`: `src/ui/UserPicker.tsx`.
+    Documentado en `core/combo.md` y `core/multicombo.md` (los `.d.ts` dicen `ReactNode`).
+  - `disabled` en las opciones de `@svar-ui/react-menu`: `src/ui/Menu.tsx`. Documentado en `menu/index.md`.
+  - Tipos de `@svar-ui/core-locales` (el paquete no trae `.d.ts`): `src/ui/internal/svar-core-locales.d.ts`.
+- **Tests:** `tests/ui/overlays.test.tsx` (`useNotify`), `selection.test.tsx` (UserPicker con plantilla),
+  `menus.test.tsx` (ítem deshabilitado), `portal-context.test.tsx` (locale `es`).
+- **Criterio de retiro:** cuando los `.d.ts` de SVAR los declaren; borrar el cast correspondiente.

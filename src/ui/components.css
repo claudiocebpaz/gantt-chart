@@ -1,0 +1,1264 @@
+/*
+ * Estilos de los componentes de /src/ui.
+ *
+ * Reglas sobre markup de SVAR: solo clases documentadas en la skill (`.wx-button`, `.wx-text`, `.wx-input`,
+ * `.wx-select`, `.wx-textarea`, `.wx-segmented`, `.wx-selected`, `.wx-tabs`, `.wx-active`, `.wx-option`, `.wx-menu`,
+ * `.wx-notices`, `.wx-toolbar`…) o elementos (`button`, `input`, `label`), siempre detrás de una clase propia.
+ * Prefijo `html :is(.wx-willow-theme, .wx-willow-dark-theme)` para ganarle a SVAR por especificidad.
+ * Registro: SVAR_SURFACE.md (sección "Clases CSS documentadas que usamos").
+ */
+
+.app-contents {
+  display: contents;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Íconos                                                                     */
+/* ------------------------------------------------------------------------- */
+
+.app-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-style: normal;
+  vertical-align: middle;
+}
+
+.app-icon--svg {
+  display: inline-block;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Botones                                                                    */
+/* ------------------------------------------------------------------------- */
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--app-control-height);
+  padding: 0 14px;
+  border-radius: var(--app-radius-md);
+  font-weight: var(--app-font-weight-medium);
+  line-height: var(--app-line-height-md);
+  background-image: none;
+  transition:
+    background-color var(--app-duration-fast) var(--app-ease),
+    border-color var(--app-duration-fast) var(--app-ease),
+    color var(--app-duration-fast) var(--app-ease);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button:focus-visible {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: 2px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--primary:not([disabled]):hover {
+  background-color: var(--app-color-primary-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--secondary:not([disabled]) {
+  background-color: var(--app-color-surface);
+  border: 1px solid var(--app-color-border-strong);
+  color: var(--app-color-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--secondary:not([disabled]):hover {
+  background-color: var(--app-color-surface-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button:is(.app-button--ghost, .app-button--ghost-danger) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--ghost:not([disabled]) {
+  color: var(--app-color-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--ghost-danger:not([disabled]) {
+  color: var(--app-color-danger-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button:is(.app-button--ghost, .app-button--ghost-danger):not([disabled]):hover {
+  background-color: var(--app-color-surface-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--danger:not([disabled]):hover {
+  background-color: var(--app-color-danger-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--lg {
+  min-height: var(--app-control-height-lg);
+  padding: 0 18px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--block {
+  display: flex;
+  width: 100%;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--loading {
+  cursor: progress;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-button--menu {
+  gap: 4px;
+  padding-right: 10px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-icon-button {
+  width: var(--app-control-height);
+  min-width: var(--app-control-height);
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
+  padding: 0;
+  color: var(--app-color-text-muted);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-icon-button:not([disabled]):hover,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-icon-button[aria-expanded='true'],
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-icon-button[aria-pressed='true'] {
+  color: var(--app-color-text);
+  background-color: var(--app-color-surface-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-icon-button--sm {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Spinner                                                                    */
+/* ------------------------------------------------------------------------- */
+
+.app-spinner {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: app-spin 0.7s linear infinite;
+  opacity: 0.85;
+}
+
+.app-spinner--sm {
+  width: 16px;
+  height: 16px;
+}
+
+.app-spinner--md {
+  width: 20px;
+  height: 20px;
+}
+
+.app-spinner--lg {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+.app-spinner-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  color: var(--app-color-primary);
+}
+
+.app-spinner-wrap--centered {
+  display: flex;
+  justify-content: center;
+  padding: var(--app-space-12) var(--app-space-4);
+  width: 100%;
+}
+
+.app-spinner-label {
+  color: var(--app-color-text-muted);
+}
+
+@keyframes app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Campos de formulario                                                       */
+/* ------------------------------------------------------------------------- */
+
+.app-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+}
+
+.app-field__label {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  font-weight: var(--app-font-weight-medium);
+  color: var(--app-color-text);
+}
+
+.app-field__required {
+  color: var(--app-color-danger-text);
+}
+
+.app-field__label-action {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+}
+
+.app-field__hint,
+.app-field__error {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+}
+
+.app-field__hint {
+  color: var(--app-color-text-subtle);
+}
+
+.app-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--app-color-danger-text);
+}
+
+.app-field__error .app-icon {
+  margin-top: 1px;
+}
+
+/* Inputs de SVAR: anillo de foco, error sin texto rojo, solo lectura. */
+.app-input,
+.app-number,
+.app-date,
+.app-select,
+.app-textarea,
+.app-user-picker {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-input--lg {
+  --wx-input-height: var(--app-control-height-lg);
+  --wx-input-padding: 9px 12px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme)
+  :is(.app-input, .app-number, .app-date, .app-user-picker)
+  .wx-input:focus,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-select .wx-select:focus,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-textarea .wx-textarea:focus {
+  box-shadow: var(--app-focus-ring);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-input, .app-number, .app-date) .wx-text.wx-error .wx-input,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-select .wx-select.wx-error,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-textarea .wx-textarea.wx-error {
+  color: var(--wx-input-font-color);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-input, .app-number) .wx-input[readonly] {
+  background: var(--app-color-surface-alt);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-input--with-action .wx-input {
+  padding-right: 84px;
+}
+
+.app-input__action {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-input__action:not([disabled]) {
+  color: var(--app-color-primary-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-button.app-input__action {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--app-font-size-sm);
+}
+
+/* Número: sufijo fijo y sin flechitas nativas (las flechas del teclado siguen funcionando). */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-number .wx-input {
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.app-number input::-webkit-outer-spin-button,
+.app-number input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-number--suffix .wx-input {
+  padding-right: 30px;
+}
+
+.app-number__suffix {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: var(--app-color-text-subtle);
+  pointer-events: none;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-date .wx-input {
+  font-variant-numeric: tabular-nums;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-textarea .wx-textarea {
+  min-height: calc(var(--app-textarea-rows, 4) * var(--app-line-height-md) + 12px);
+}
+
+/* Checkbox: anillo de foco sobre la etiqueta (el input nativo de SVAR es invisible). */
+.app-checkbox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-checkbox input:focus-visible ~ label {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-sm);
+}
+
+.app-checkbox__description {
+  margin-left: 26px;
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-muted);
+}
+
+/* Selector de usuarios */
+.app-user-picker__selected-avatar {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.app-user-picker--multiple {
+  --wx-input-height: auto;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-user-picker__combo--with-avatar .wx-input {
+  padding-left: 34px;
+}
+
+.app-user-option {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.app-user-option__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-user-option__name,
+.app-user-option__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-user-option__detail {
+  font-size: var(--app-font-size-xs);
+  line-height: var(--app-line-height-xs);
+  color: var(--app-color-text-subtle);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Segmentado y pestañas                                                      */
+/* ------------------------------------------------------------------------- */
+
+.app-segmented {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented {
+  border: 1px solid var(--app-color-border);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented > button {
+  min-height: 26px;
+  padding: 2px 12px;
+  border-radius: calc(var(--app-radius-md) - 2px);
+  color: var(--app-color-text-muted);
+  white-space: nowrap;
+  transition:
+    background-color var(--app-duration-fast) var(--app-ease),
+    color var(--app-duration-fast) var(--app-ease);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented > button:hover {
+  color: var(--app-color-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented > button.wx-selected {
+  background: var(--app-color-surface-raised);
+  color: var(--app-color-text);
+  box-shadow: var(--app-shadow-sm);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented .wx-segmented > button:focus-visible,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-tabs .wx-tabs > button:focus-visible {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: 1px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-segmented--sm .wx-segmented > button {
+  min-height: 22px;
+  padding: 0 10px;
+  font-size: var(--app-font-size-sm);
+}
+
+.app-tabs {
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-tabs .wx-tabs > button {
+  padding: 8px 14px;
+  color: var(--app-color-text-muted);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-tabs .wx-tabs > button.wx-active {
+  color: var(--app-color-primary-text);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Modal                                                                      */
+/* ------------------------------------------------------------------------- */
+
+.app-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  text-align: left;
+  color: var(--app-color-text);
+  outline: none;
+}
+
+.app-modal--sm {
+  width: min(400px, calc(100vw - 32px));
+}
+
+.app-modal--lg {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.app-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  padding: var(--app-space-4) var(--app-space-4) var(--app-space-2) var(--app-space-6);
+}
+
+.app-modal__title {
+  font-size: var(--app-font-size-lg);
+  line-height: var(--app-line-height-lg);
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.app-modal__description {
+  padding: 0 var(--app-space-6);
+  color: var(--app-color-text-muted);
+}
+
+.app-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  padding: var(--app-space-3) var(--app-space-6) var(--app-space-5);
+  overflow: auto;
+}
+
+.app-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+  padding: var(--app-space-4) var(--app-space-6);
+  border-top: 1px solid var(--app-color-border);
+  background: var(--app-color-surface);
+  border-bottom-left-radius: var(--app-radius-lg);
+  border-bottom-right-radius: var(--app-radius-lg);
+}
+
+.app-confirm__message {
+  color: var(--app-color-text-muted);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Drawer                                                                     */
+/* ------------------------------------------------------------------------- */
+
+.app-drawer-layer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--app-z-drawer);
+  width: min(var(--app-drawer-width, 440px), 100vw);
+  pointer-events: none;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-drawer-layer .wx-sidearea {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid var(--app-color-border);
+  box-shadow: var(--app-shadow-lg);
+  pointer-events: auto;
+  animation: app-drawer-in var(--app-duration-slow) var(--app-ease);
+}
+
+@keyframes app-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.app-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--app-color-text);
+  background: var(--app-color-surface);
+  outline: none;
+}
+
+.app-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  min-height: var(--app-header-height);
+  padding: var(--app-space-2) var(--app-space-3) var(--app-space-2) var(--app-space-5);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.app-drawer__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.app-drawer__title {
+  font-size: var(--app-font-size-lg);
+  line-height: var(--app-line-height-lg);
+  font-weight: var(--app-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-drawer__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-5);
+  padding: var(--app-space-5);
+  overflow: auto;
+}
+
+.app-drawer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-space-2);
+  padding: var(--app-space-3) var(--app-space-5);
+  border-top: 1px solid var(--app-color-border);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Toasts (Globals de SVAR)                                                   */
+/* ------------------------------------------------------------------------- */
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-notices {
+  top: calc(var(--app-header-height) + 4px);
+  right: 0;
+  max-width: 100vw;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Avatares                                                                   */
+/* ------------------------------------------------------------------------- */
+
+.app-avatar,
+.app-avatar-group {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.app-avatar--muted {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-avatar, .app-avatar-group) .wx-avatar {
+  font-family: var(--app-font-family);
+  font-weight: var(--app-font-weight-semibold);
+  box-shadow: 0 0 0 1.5px var(--app-color-surface);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-avatar, .app-avatar-group) .wx-avatar img {
+  object-fit: cover;
+}
+
+.app-avatar-upload {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-5);
+  flex-wrap: wrap;
+}
+
+.app-avatar-upload__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+}
+
+.app-avatar-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+.app-avatar-upload__hint,
+.app-avatar-upload__error {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+}
+
+.app-avatar-upload__hint {
+  color: var(--app-color-text-subtle);
+}
+
+.app-avatar-upload__error {
+  display: flex;
+  gap: 6px;
+  color: var(--app-color-danger-text);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tag, Alert, EmptyState, Card, PageHeader, ProgressBar                      */
+/* ------------------------------------------------------------------------- */
+
+.app-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--app-radius-full);
+  font-size: var(--app-font-size-xs);
+  line-height: var(--app-line-height-xs);
+  font-weight: var(--app-font-weight-medium);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.app-tag .app-icon {
+  margin-left: -2px;
+}
+
+.app-tag--neutral {
+  background: var(--app-color-surface-alt);
+  color: var(--app-color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--app-color-border);
+}
+
+.app-tag--primary {
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-text);
+}
+
+.app-tag--success {
+  background: var(--app-color-success-soft);
+  color: var(--app-color-success);
+}
+
+.app-tag--warning {
+  background: var(--app-color-warning-soft);
+  color: var(--app-color-warning);
+}
+
+.app-tag--danger {
+  background: var(--app-color-danger-soft);
+  color: var(--app-color-danger-text);
+}
+
+.app-alert {
+  display: flex;
+  gap: var(--app-space-3);
+  padding: var(--app-space-3) var(--app-space-4);
+  border-radius: var(--app-radius-md);
+  border-left: 3px solid currentColor;
+  text-align: left;
+}
+
+.app-alert__icon {
+  display: inline-flex;
+  flex: none;
+  padding-top: 1px;
+}
+
+.app-alert__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--app-color-text);
+}
+
+.app-alert__title {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.app-alert__action {
+  margin-top: var(--app-space-1);
+}
+
+.app-alert--info,
+.app-alert--primary {
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-text);
+}
+
+.app-alert--success {
+  background: var(--app-color-success-soft);
+  color: var(--app-color-success);
+}
+
+.app-alert--warning {
+  background: var(--app-color-warning-soft);
+  color: var(--app-color-warning);
+}
+
+.app-alert--danger {
+  background: var(--app-color-danger-soft);
+  color: var(--app-color-danger-text);
+}
+
+.app-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding: var(--app-space-12) var(--app-space-6);
+  text-align: center;
+}
+
+.app-empty--compact {
+  padding: var(--app-space-8) var(--app-space-4);
+}
+
+.app-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--app-space-2);
+  border-radius: 50%;
+  background: var(--app-color-surface-alt);
+  color: var(--app-color-text-muted);
+}
+
+.app-empty--danger .app-empty__icon {
+  background: var(--app-color-danger-soft);
+  color: var(--app-color-danger-text);
+}
+
+.app-empty__title {
+  font-size: var(--app-font-size-lg);
+  line-height: var(--app-line-height-lg);
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.app-empty__description {
+  max-width: 420px;
+  color: var(--app-color-text-muted);
+}
+
+.app-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--app-space-2);
+  margin-top: var(--app-space-3);
+}
+
+.app-card {
+  background: var(--app-color-surface);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+  min-width: 0;
+}
+
+.app-card--md {
+  padding: var(--app-space-4) var(--app-space-5);
+}
+
+.app-card--lg {
+  padding: var(--app-space-6);
+}
+
+.app-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--app-space-6);
+}
+
+.app-page-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  min-width: 0;
+}
+
+.app-page-header__eyebrow {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-muted);
+}
+
+.app-page-header__title {
+  font-size: var(--app-font-size-xl);
+  line-height: var(--app-line-height-xl);
+  font-weight: var(--app-font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.app-page-header__description {
+  color: var(--app-color-text-muted);
+}
+
+.app-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+@media (max-width: 767px) {
+  .app-page-header {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: var(--app-space-4);
+  }
+}
+
+.app-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.app-progress__track {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 40px;
+  height: 6px;
+  border-radius: var(--app-radius-full);
+  background: var(--app-color-surface-alt);
+  box-shadow: inset 0 0 0 1px var(--app-color-border);
+  overflow: hidden;
+}
+
+.app-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-color-primary);
+}
+
+.app-progress--done .app-progress__fill {
+  background: var(--app-color-success);
+}
+
+.app-progress__value {
+  min-width: 3.5ch;
+  font-size: var(--app-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-color-text-muted);
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Menús (react-menu)                                                         */
+/* ------------------------------------------------------------------------- */
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu {
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-md);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-color-text);
+  outline: none;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:hover,
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:focus {
+  background: var(--app-color-surface-hover);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-separator {
+  margin: 4px 0;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--app-focus-color);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--danger {
+  color: var(--app-color-danger-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--danger .wx-icon {
+  color: inherit;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option[aria-checked='true'] .wx-icon {
+  color: var(--app-color-primary-text);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Toolbar (react-toolbar)                                                    */
+/* ------------------------------------------------------------------------- */
+
+.app-toolbar {
+  min-width: 0;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar {
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  align-items: center;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar button:focus-visible {
+  outline: 2px solid var(--app-focus-color);
+  outline-offset: 2px;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar .wx-button:not(.wx-primary):not([disabled]) {
+  background-color: var(--app-color-surface);
+  border: 1px solid var(--app-color-border-strong);
+  color: var(--app-color-text);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .app-toolbar .wx-toolbar .wx-button:not(.wx-primary):not([disabled]):hover {
+  background-color: var(--app-color-surface-hover);
+  background-image: none;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Línea de tiempo del historial                                              */
+/* ------------------------------------------------------------------------- */
+
+.app-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+.app-timeline__day-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--app-space-2) 0;
+  background: var(--app-color-bg);
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  font-weight: var(--app-font-weight-semibold);
+  color: var(--app-color-text-muted);
+}
+
+.app-timeline__day-heading::first-letter {
+  text-transform: uppercase;
+}
+
+.app-timeline__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--app-color-surface);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.app-timeline__entry {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: var(--app-space-3);
+  align-items: start;
+  padding: var(--app-space-3) var(--app-space-4);
+}
+
+.app-timeline__entry + .app-timeline__entry {
+  border-top: 1px solid var(--app-color-border);
+}
+
+.app-timeline__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  min-width: 0;
+}
+
+.app-timeline__summary {
+  overflow-wrap: anywhere;
+}
+
+.app-timeline__summary strong {
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.app-timeline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-timeline__toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--app-color-primary-text);
+  cursor: pointer;
+  border-radius: var(--app-radius-sm);
+}
+
+.app-timeline__toggle:hover {
+  text-decoration: underline;
+}
+
+.app-timeline__details {
+  margin-top: var(--app-space-2);
+  padding: var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface-alt);
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+}
+
+.app-timeline__actions {
+  opacity: 0;
+  transition: opacity var(--app-duration-fast) var(--app-ease);
+}
+
+.app-timeline__entry:hover .app-timeline__actions,
+.app-timeline__actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .app-timeline__actions {
+    opacity: 1;
+  }
+}
+
+.app-timeline__more {
+  display: flex;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Logo                                                                       */
+/* ------------------------------------------------------------------------- */
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--app-color-text);
+  font-weight: var(--app-font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.app-logo--lg {
+  font-size: var(--app-font-size-xl);
+}
+
+.app-logo__bg {
+  fill: var(--app-color-primary);
+}
+
+.app-logo__bar {
+  fill: #ffffff;
+  opacity: 0.7;
+}
+
+.app-logo__bar--strong {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Page                                                                       */
+/* ------------------------------------------------------------------------- */
+
+.app-page {
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--app-space-6);
+}
+
+.app-page--default {
+  max-width: calc(var(--app-content-max-width) + 2 * var(--app-space-6));
+}
+
+.app-page--narrow {
+  max-width: calc(720px + 2 * var(--app-space-6));
+}
+
+.app-page--full {
+  height: 100%;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .app-page:not(.app-page--full) {
+    padding: var(--app-space-4);
+  }
+}
+
+/* Encabezado no clickeable dentro de un menú (nombre y email del usuario). */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
+  line-height: var(--app-line-height-sm);
+  padding: 6px 10px 8px;
+  cursor: default;
+  pointer-events: none;
+  background: transparent;
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-value {
+  color: var(--app-color-text);
+  font-weight: var(--app-font-weight-semibold);
+  line-height: var(--app-line-height-md);
+}
+
+html :is(.wx-willow-theme, .wx-willow-dark-theme) .wx-menu.app-menu .wx-option.app-menu-option--label .wx-subtext {
+  margin: 0;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-subtle);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Links con aspecto de botón (para el <Link> del router en features/layout)  */
+/* ------------------------------------------------------------------------- */
+
+.app-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--app-control-height);
+  padding: 0 14px;
+  border: 1px solid var(--app-color-border-strong);
+  border-radius: var(--app-radius-md);
+  background: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-weight: var(--app-font-weight-medium);
+  line-height: var(--app-line-height-md);
+  white-space: nowrap;
+  transition: background-color var(--app-duration-fast) var(--app-ease);
+}
+
+.app-link-button:hover {
+  background: var(--app-color-surface-hover);
+  text-decoration: none;
+}
+
+.app-link-button--primary {
+  border-color: transparent;
+  background: var(--app-color-primary);
+  color: var(--app-color-on-primary);
+}
+
+.app-link-button--primary:hover {
+  background: var(--app-color-primary-hover);
+}
+
+.app-link-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Inputs de solo lectura: texto atenuado además del fondo. */
+html :is(.wx-willow-theme, .wx-willow-dark-theme) :is(.app-input, .app-number) .wx-input[readonly] {
+  color: var(--app-color-text-muted);
+}
+
+/* En los chips del selector múltiple solo va el nombre (el detalle queda para la lista). */
+.app-user-picker--multiple .app-user-option__detail {
+  display: none;
+}

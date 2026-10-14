@@ -1,0 +1,663 @@
+# Gantt PM — Especificación de UI/UX
+
+Especificación visual y de experiencia de **toda** la app. Es la fuente para implementar `/src/ui`, `/src/layout`, las
+pantallas de `/src/features` y las vistas del Gantt y la lista (`/src/gantt`). Si una fase mejora o completa algo, lo
+actualiza en la sección correspondiente y lo reporta.
+
+- Manda `AGENTS.md`. Esta spec no cambia arquitectura: dice cómo se ve y cómo se usa.
+- Los nombres de componentes son los de `/src/ui` (API completa en `src/ui/README.md`).
+- Los tokens son los `--app-*` de `src/ui/theme.css`. Fuera de `/src/ui` y `/src/gantt` no existe ninguna `--wx-*`.
+
+---
+
+## 1. Principios
+
+1. **El plan es el protagonista.** La pantalla del proyecto le da al Gantt todo el espacio posible: el chrome (header,
+   barra lateral, toolbar) es liviano, de bajo contraste y se puede colapsar.
+2. **Denso pero respirable.** Es una herramienta de trabajo diario: filas de 36 px, controles de 32 px y texto de 14 px.
+   La densidad sale de una grilla de 4 px consistente, no de apretar márgenes.
+3. **Un solo lugar para cada cosa.** Cada acción tiene un lugar canónico (toolbar, menú de la fila, drawer). Los atajos
+   y los menús contextuales son caminos rápidos al mismo lugar, nunca el único.
+4. **Seguro por defecto.** Lo destructivo pide confirmación con el verbo concreto ("Desactivar", "Revertir"), y todo
+   cambio de tareas queda en el historial y se puede revertir. Por eso editar es directo: sin "¿Seguro?" para cambios
+   que se pueden deshacer.
+5. **Feedback inmediato y honesto.** Los cambios se ven al instante (optimista). Si el servidor los rechaza, se
+   revierten y se explica por qué en una frase.
+6. **Accesible de base.** Todo se puede hacer con teclado, el foco siempre se ve, y el color nunca es la única señal.
+   Contraste AA en claro y oscuro.
+7. **Una sola voz.** Español rioplatense con **voseo** ("Ingresá", "Revisá"), frases cortas, sin tecnicismos ni culpas.
+
+---
+
+## 2. Sistema visual
+
+### 2.1 Color
+
+Todos los colores son tokens `--app-*` definidos en `src/ui/theme.css` para claro y oscuro. El tema se elige en
+`html[data-theme="light" | "dark"]`; las pantallas nunca preguntan en qué tema están.
+
+Los contrastes son WCAG 2.2 calculados sobre el fondo indicado: texto ≥ 4.5:1 y componentes de interfaz (bordes de
+input, íconos con significado, barras del Gantt) ≥ 3:1.
+
+#### Superficies y texto
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--app-color-bg` | `#f5f6f8` | `#0e1116` | Fondo de la app (detrás de las tarjetas y del contenido). |
+| `--app-color-surface` | `#ffffff` | `#161a21` | Header, sidebar, tarjetas, modales, drawer, popups. |
+| `--app-color-surface-alt` | `#f0f2f5` | `#1d222b` | Rellenos sutiles: cabeceras de tabla, fines de semana del Gantt, botón neutro. |
+| `--app-color-surface-hover` | `#e9ecf1` | `#252b36` | Hover de filas, ítems de menú y botones neutros. |
+| `--app-color-surface-raised` | `#ffffff` | `#2c3340` | Elemento "levantado" sobre `surface-alt` (opción activa del segmentado). |
+| `--app-color-border` | `#dfe3e9` | `#2a313c` | Divisores y bordes de tarjeta. |
+| `--app-color-border-strong` | `#878f9e` | `#5f6a7c` | Borde de inputs y controles (≥ 3:1). |
+| `--app-color-text` | `#18202b` | `#e7eaf0` | Texto principal (16.4:1 / 14.5:1). |
+| `--app-color-text-muted` | `#4f5a6a` | `#a7afbd` | Texto secundario: descripciones, metadatos (7.0:1 / 7.9:1). |
+| `--app-color-text-subtle` | `#5f6979` | `#8b94a4` | Placeholders, ayudas, fechas relativas (≥ 4.9:1 también sobre `surface-alt`). |
+| `--app-color-overlay` | `rgba(16, 24, 40, .45)` | `rgba(0, 0, 0, .6)` | Fondo detrás de modales y del sidebar móvil. |
+
+#### Marca y estados
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--app-color-primary` | `#3451d1` | `#4a66e8` | Botón primario, selección, foco, links (blanco encima: 6.5:1 / 4.8:1). |
+| `--app-color-primary-hover` | `#2a43b3` | `#5b76f0` | Hover/pressed del primario. |
+| `--app-color-primary-soft` | `#e9edfc` | `#1f2747` | Fondo de selección: fila seleccionada, ítem activo del sidebar. |
+| `--app-color-primary-text` | `#2c46bf` | `#a9b8ff` | Texto/ícono primario sobre `surface` o `primary-soft` (links, ítem activo). |
+| `--app-color-on-primary` | `#ffffff` | `#ffffff` | Texto sobre primario. |
+| `--app-color-success` | `#1c7c45` | `#5fd394` | Texto e ícono de éxito. |
+| `--app-color-success-soft` | `#e3f3e9` | `#13291d` | Fondo de tag/alerta de éxito. |
+| `--app-color-warning` | `#9a5600` | `#f4b04f` | Texto e ícono de advertencia. |
+| `--app-color-warning-soft` | `#fdf0dc` | `#2e2312` | Fondo de tag/alerta de advertencia. |
+| `--app-color-danger` | `#c4302b` | `#cc3a34` | Botón destructivo (blanco encima: 5.5:1 / 5.0:1), borde de error. |
+| `--app-color-danger-text` | `#c4302b` | `#ff8a82` | Texto de error. |
+| `--app-color-danger-soft` | `#fbe9e8` | `#33181a` | Fondo de tag/alerta de error. |
+| `--app-color-info` | = primary | = primary | Notificaciones informativas. |
+
+#### Gantt
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--app-gantt-task` | `#4263eb` | `#4462e6` | Barra de tarea (blanco encima: 5.0:1 / 5.1:1). |
+| `--app-gantt-task-progress` | `#2f4ac4` | `#2e48c2` | Parte completada de la barra de tarea. |
+| `--app-gantt-summary` | `#6741d9` | `#7650e6` | Barra de fase (summary). |
+| `--app-gantt-summary-progress` | `#5030b5` | `#5a37c9` | Parte completada de la fase. |
+| `--app-gantt-milestone` | `#e8590c` | `#f07a35` | Rombo del hito. |
+| `--app-gantt-link` | `#8a94a6` | `#76829a` | Flechas de dependencia. |
+| `--app-gantt-link-active` | = primary | = primary | Dependencia en hover o seleccionada. |
+| `--app-gantt-today` | `#e03131` | `#ff6b6b` | Línea de hoy. |
+| `--app-gantt-weekend` | = surface-alt | = surface-alt | Columnas de fin de semana. |
+| `--app-gantt-row-selected` | = primary-soft | = primary-soft | Fila seleccionada (grilla y timeline). |
+| `--app-gantt-bar-text` | `#ffffff` | `#ffffff` | Texto dentro de las barras. |
+
+#### Avatares sin foto
+
+Las iniciales usan un color de fondo derivado del id del usuario (estable entre sesiones) de esta paleta de 8 tonos
+medios, todos con texto blanco ≥ 4.5:1: `#4263eb #7048e8 #ae3ec9 #d6336c #c2410c #237032 #0b7285 #364fc7`.
+No hay tokens por avatar: la paleta vive en `src/ui/Avatar.tsx`.
+
+### 2.2 Tipografía
+
+- **Familia:** Inter (variable, self-hosted con `@fontsource-variable/inter`), fallback `system-ui, -apple-system,
+  "Segoe UI", Roboto, sans-serif`. Números con `font-variant-numeric: tabular-nums` en fechas, porcentajes y tablas.
+- **Escala** (`--app-font-size-*` / `--app-line-height-*`):
+
+| Token | Tamaño / interlineado | Peso | Uso |
+|---|---|---|---|
+| `xs` | 12 / 16 | 500 | Tags, contadores, escala del Gantt. |
+| `sm` | 13 / 18 | 400 | Metadatos, ayudas de campo, celdas secundarias. |
+| `md` | 14 / 20 | 400 | Texto base, inputs, botones (500). |
+| `lg` | 16 / 24 | 600 | Títulos de sección, título de modal y drawer. |
+| `xl` | 20 / 28 | 600 | Título de página. |
+| `2xl` | 24 / 32 | 700 | Título de las pantallas de acceso (login, reset). |
+
+- Pesos: `--app-font-weight-regular` 400, `-medium` 500, `-semibold` 600, `-bold` 700.
+- Nada en mayúsculas sostenidas salvo las etiquetas de grupo del sidebar (12 px, 600, `letter-spacing: .04em`).
+
+### 2.3 Espaciado, radios, sombras y densidad
+
+- **Grilla de 4 px:** `--app-space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-8` 32 · `-10` 40 · `-12` 48.
+- **Radios:** `--app-radius-sm` 4 px (tags, checkbox) · `-md` 6 px (inputs, botones, menús) · `-lg` 10 px (tarjetas,
+  modales) · `-full` (avatares, pills).
+- **Sombras:** `--app-shadow-sm` (tarjetas, header al hacer scroll) · `-md` (menús, popups, toasts) · `-lg` (modales,
+  drawer). En oscuro las sombras se refuerzan y se combinan con borde, porque sobre fondo oscuro casi no se ven.
+- **Densidad:**
+
+| Elemento | Medida |
+|---|---|
+| Control (input, botón, select) | 32 px de alto (`--app-control-height`); 40 px en las pantallas de acceso (`size="lg"`). |
+| Fila de tabla, lista y Gantt | 36 px. |
+| Header | 56 px. |
+| Sidebar | 240 px expandido, 64 px colapsado. |
+| Toolbar del proyecto | 48 px. |
+| Drawer de tarea | 440 px (100% en < 600 px). |
+| Contenido de páginas de listado | ancho máximo 1120 px, padding 24 px (16 px en móvil). |
+| Objetivo táctil mínimo | 32 × 32 px (los íconos de 20 px llevan área de 32). |
+
+### 2.4 Iconografía, movimiento y capas
+
+- **Íconos:** fuente `wxi` de SVAR (vendoreada, ver `EXTENSIONS.md`) más un puñado de SVG propios (sol, luna, monitor,
+  logo). Siempre por nombre semántico de `src/ui` (`<Icon name="plus" />`), nunca por clase. 20 px en controles,
+  16 px en texto. Un ícono solo nunca es la única etiqueta de una acción: lleva `label` accesible y tooltip.
+- **Movimiento:** 120 ms para hover y foco, 180 ms para abrir menús y popups, 220 ms para drawer y sidebar móvil,
+  `cubic-bezier(.2, 0, 0, 1)`. Con `prefers-reduced-motion: reduce` todo pasa a 0 ms.
+- **Capas (z-index):** contenido 0 · header 20 · sidebar móvil 40 · popups y menús 1001 (SVAR) · modal 1000 (SVAR) ·
+  toasts 1010 (SVAR). El drawer usa 900 para quedar debajo de los popups que abre.
+
+### 2.5 Tema claro y oscuro
+
+- Preferencia por usuario y dispositivo: **Sistema** (por defecto), **Claro** u **Oscuro**. Se guarda en
+  `localStorage` (`gantt-pm:theme`) y se aplica antes de pintar (script inline en `index.html`) para que no haya
+  destello.
+- Se cambia desde el menú del usuario y desde el botón de tema del header (alterna claro/oscuro; el menú tiene las tres
+  opciones).
+- Con **Sistema**, la app sigue en vivo a `prefers-color-scheme`.
+- Cambiar de tema re-monta la UI por debajo del tema de SVAR (`Willow` ↔ `WillowDark`): los borradores abiertos en un
+  modal o drawer se pierden. Es un cambio raro y explícito; no se agrega persistencia de borradores por esto.
+
+---
+
+## 3. Layout y navegación
+
+### 3.1 Estructura
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Header 56 px: [☰ móvil] Logo Gantt PM            [tema] [Avatar ▾]   │
+├────────────┬─────────────────────────────────────────────────────────┤
+│ Sidebar    │ <main id="contenido">                                   │
+│ 240 px     │   PageHeader (título, descripción, acciones)            │
+│ Proyectos  │   Contenido                                             │
+│ Mis tareas │                                                         │
+│ ─ Admin ─  │                                                         │
+│ Usuarios   │                                                         │
+│ ...        │                                                         │
+│ [«] colap. │                                                         │
+└────────────┴─────────────────────────────────────────────────────────┘
+```
+
+- **Header** (`surface`, borde inferior): logo + nombre de la app (link a `/projects`), a la derecha el botón de tema y
+  el menú del usuario (avatar 28 px + nombre en ≥ 1024 px). El menú tiene: nombre y email (no clickeable), **Mi perfil**,
+  **Tema** (Sistema / Claro / Oscuro con check), separador, **Cerrar sesión**.
+- **Sidebar** (`surface`, borde derecho): ítems de 36 px con ícono + texto. Ítem activo con fondo `primary-soft`, texto
+  `primary-text` y `aria-current="page"`. Grupo **Administración** (solo admins) con **Usuarios**. Al pie, el botón
+  **Colapsar** («/»): guarda la preferencia en `localStorage` (`gantt-pm:sidebar`).
+- **Main**: scroll propio. Las páginas de listado usan contenedor de 1120 px; la del proyecto ocupa todo el ancho y alto.
+- **Skip link** "Saltar al contenido" como primer foco, visible solo con foco.
+
+### 3.2 Navegación
+
+| Ítem | Ruta | Ícono |
+|---|---|---|
+| Proyectos | `/projects` (+ `/projects/$id`, `/projects/$id/history`) | `folder` |
+| Mis tareas | `/my-tasks` | `check` |
+| Usuarios (admin) | `/admin/users` | `account` |
+
+- El ítem queda activo también en las sub-rutas (Proyectos activo dentro de un proyecto).
+- El título del documento sigue la pantalla: `"<Pantalla> · Gantt PM"` (por ejemplo `"Mis tareas · Gantt PM"`).
+
+### 3.3 Responsive
+
+| Ancho | Sidebar | Header | Contenido |
+|---|---|---|---|
+| ≥ 1024 px | Expandido (o colapsado si el usuario lo eligió). | Avatar + nombre. | Padding 24 px. |
+| 768–1023 px | Colapsado a 64 px (solo íconos con tooltip). | Solo avatar. | Padding 24 px. |
+| < 768 px | Oculto; el botón ☰ lo abre como panel superpuesto con overlay. Se cierra con Esc, tocando afuera o al navegar. | ☰ + logo + avatar. | Padding 16 px. Las acciones del PageHeader pasan debajo del título. |
+
+En < 768 px el proyecto abre igual en Gantt (`view` tiene default `gantt` en la URL), con scroll horizontal; la Lista
+queda a un toque en el segmentado de la cabecera.
+
+---
+
+## 4. Patrones
+
+### 4.1 Formularios
+
+- Etiqueta arriba del campo (`FormField`), 13 px 500. Requeridos con `*` en `danger-text` y `aria-required`.
+- Ayuda debajo en `text-subtle` 13 px; el error reemplaza a la ayuda, en `danger-text` con ícono `alert`, y el campo
+  queda con borde `danger` y `aria-invalid`.
+- **Validación:** se valida al enviar. Después del primer intento, cada campo se re-valida al cambiar. Nunca se marca
+  un campo en rojo antes de que el usuario intente enviar.
+- Al enviar con errores, el foco va al primer campo inválido.
+- **Errores del servidor:** un `Alert` arriba del formulario (rol `alert`), con texto accionable. Si el servidor
+  devuelve errores por campo, se muestran en el campo.
+- **Enviar:** botón primario a la derecha (en modales) o a todo el ancho (pantallas de acceso). Mientras envía:
+  `loading` (spinner + texto en gerundio, "Guardando…"), los campos quedan habilitados pero el botón no.
+- Enter envía (formulario nativo). En `TextArea`, Enter hace salto de línea.
+- Botones secundarios (Cancelar) a la izquierda del primario. En modales, Esc equivale a Cancelar.
+
+### 4.2 Feedback (`Notify`)
+
+| Tipo | Cuándo | Duración |
+|---|---|---|
+| `success` | Una acción terminó y su efecto no se ve en pantalla ("Invitación enviada"). | 3.5 s |
+| `info` | Un evento ajeno relevante ("Ana revirtió un cambio"). | 5 s |
+| `warning` | Algo salió parcialmente ("Se guardó, pero 2 tareas cambiaron de fecha"). | 7 s |
+| `error` | Algo falló y no se ve en pantalla ("No pudimos guardar. Revisá tu conexión."). | 8 s, con cierre |
+
+- Toasts arriba a la derecha, debajo del header, apilados. Máximo una línea de 80 caracteres.
+- Lo que se ve en pantalla no se notifica (mover una barra no muestra "Guardado").
+- Los errores de un formulario abierto van al `Alert` del formulario, no a un toast.
+
+### 4.3 Confirmaciones (`ConfirmAction`)
+
+- Solo para lo irreversible o con impacto en otros: desactivar usuario, archivar proyecto, borrar una tarea con hijas,
+  revertir con conflictos, descartar cambios sin guardar.
+- Título como pregunta con el objeto ("¿Desactivar a Ana Pérez?"), cuerpo con la consecuencia en una o dos frases,
+  botón de confirmación con el verbo ("Desactivar"), tono `danger` si destruye o quita acceso.
+- El foco inicial va a **Cancelar** cuando la acción es destructiva, y al botón de confirmación en el resto.
+- Mientras confirma: `loading` en el botón; si falla, el error queda dentro del modal.
+
+### 4.4 Estados
+
+| Estado | Cómo se ve |
+|---|---|
+| **Cargando** | `Spinner` centrado con texto ("Cargando proyectos…"), que aparece recién a los 300 ms para no parpadear. En botones, spinner inline. |
+| **Vacío** | `EmptyState`: ícono en círculo `surface-alt`, título corto, una frase de ayuda y, si corresponde, la acción principal. |
+| **Error** | `EmptyState` con tono `danger`: "No pudimos cargar…", la causa si se sabe y **Reintentar**. |
+| **Sin permiso** | `EmptyState` con ícono `alert`: "No tenés acceso a esta sección" y link a Proyectos. |
+| **No encontrado** | `EmptyState`: "No encontramos esta página" / "No encontramos este proyecto" y link a Proyectos. |
+| **Sin conexión** | Toast de error en la acción que falló; si el realtime se corta, un `Tag` "Sin conexión" en el header del proyecto (fase 4/6). |
+| **Sesión** | Al arrancar se verifica la sesión guardada (authRefresh) con un spinner de página. Si el servidor dice que el token no vale (401/403/404: vencido, usuario desactivado o borrado) se cierra la sesión y se va a `/login`. Si no hay servidor (red, 502–504, 5xx), se sigue con el usuario guardado: un corte no desloguea a nadie. |
+
+### 4.5 Atajos de teclado
+
+Se ignoran cuando el foco está en un campo de texto. La ayuda se abre con `?` (fase 6).
+
+| Atajo | Dónde | Acción |
+|---|---|---|
+| `Esc` | Modal, drawer, menú, sidebar móvil | Cierra (con confirmación si hay cambios sin guardar). |
+| `Ctrl/⌘ + Enter` | Drawer de tarea | Guardar. |
+| `n` | Proyecto | Nueva tarea debajo de la seleccionada. |
+| `Enter` | Proyecto, con una tarea seleccionada | Abrir el drawer de la tarea. |
+| `Supr` / `Backspace` | Proyecto, con una tarea seleccionada | Eliminar (con confirmación si tiene hijas). |
+| `g` `l` / `g` `g` | Proyecto | Cambiar a Lista / Gantt. |
+| `Shift + F10` o tecla Menú | Gantt y lista | Menú contextual de la tarea seleccionada. |
+
+---
+
+## 5. Componentes (`/src/ui`)
+
+API completa en `src/ui/README.md`. Acá va el aspecto y el comportamiento.
+
+| Componente | Aspecto y comportamiento |
+|---|---|
+| `Button` | Variantes `primary` (relleno primario), `secondary` (relleno `surface-alt`, texto normal), `ghost` (sin fondo, hover `surface-hover`), `danger` (relleno danger). Alto 32 (40 con `size="lg"`), radio md, padding 0 14 px, 14 px 500. Ícono opcional a la izquierda. `loading` muestra spinner y bloquea. |
+| `IconButton` | Cuadrado 32 × 32, ghost, ícono 20 px `text-muted` (hover `text`). Siempre con `label` (aria-label + tooltip). |
+| `TextInput`, `TextArea`, `NumberInput` | Borde `border-strong`, radio md, fondo `surface`; foco con borde primario + anillo de 3 px. Error con borde danger. Placeholder `text-subtle`. |
+| `DateInput` | Input con ícono de calendario; abre el calendario de SVAR con clic, Enter o ↓. Se puede tipear `dd/mm/aaaa`. Lunes como primer día. |
+| `Select` | `<select>` nativo estilado (el más accesible y el mejor en móvil). Para listas cortas de opciones fijas. |
+| `UserPicker` | Combo con buscador y avatar + nombre en cada opción. Modo simple (con "Sin asignar") o múltiple (chips). |
+| `Checkbox` | Casilla de 16 px con etiqueta clickeable. |
+| `SegmentedControl` | Grupo de 2–4 opciones excluyentes (Gantt/Lista, Día/Semana/Mes, filtros de estado). Opción activa en `surface-raised` con sombra sm sobre fondo `surface-alt`. |
+| `Tabs` | Tira de pestañas con subrayado primario de 2 px. Solo la tira: el contenido lo maneja la pantalla. |
+| `Modal` | Centrado, ancho 480 (`size="sm"` 400, `"lg"` 640), radio lg, sombra lg, overlay. Header con título 16 px 600 y botón cerrar; footer con acciones a la derecha. Atrapa el foco y lo devuelve al cerrar. |
+| `Drawer` | Panel derecho de 440 px, alto completo, sombra lg, borde izquierdo. Header fijo con título y cerrar, cuerpo con scroll, footer fijo. Click afuera o Esc → `onClose`. |
+| `ConfirmAction` | Modal `sm` con título, mensaje, Cancelar + confirmar (ver 4.3). |
+| `Notify` | Hook `useNotify()` → `success/info/warning/error(texto)`. Toast de 320 px con banda de color a la izquierda. |
+| `Avatar` | Círculo; foto (thumb) o iniciales sobre color estable. Tamaños 20, 24, 28, 32, 40, 64, 96. `AvatarGroup` apila con superposición y `+N`. |
+| `AvatarUpload` | Avatar de 96 + botones "Cambiar foto" / "Quitar". Acepta JPG, PNG, WEBP o GIF de hasta 5 MB; muestra la previsualización antes de guardar. |
+| `Tag` | Pill de 20 px, 12 px 500, tonos `neutral`, `primary`, `success`, `warning`, `danger`. |
+| `Alert` | Caja con borde izquierdo de 3 px y fondo soft del tono, ícono, título opcional y texto. `danger` usa `role="alert"`. |
+| `EmptyState` | Centrado, ícono 24 px en círculo de 48, título 16 px 600, texto `text-muted`, acciones. |
+| `Spinner` | Anillo de 16/20/32 px en primario, con `label` para lectores de pantalla. |
+| `Menu` | Botón disparador + menú flotante (SVAR). Ítems de 32 px con ícono opcional, separadores, tono `danger` para lo destructivo. Teclado: ↑/↓, Inicio/Fin, Enter, Esc. |
+| `ContextMenu` | Igual que `Menu`, abierto con clic derecho o Shift+F10 sobre el contenido. |
+| `Toolbar` | Barra horizontal de botones (SVAR) con separadores y espaciador; lo que no entra pasa a un menú "…". |
+| `HistoryTimeline` | Línea de tiempo agrupada por día (ver 6.8). |
+| `PageHeader` | Título (h1, 20 px 600), descripción, acciones a la derecha; en móvil las acciones bajan. |
+| `Card` | Superficie con borde, radio lg y padding 16/20. |
+| `FormField` | Etiqueta + control + ayuda/error con los ids conectados. |
+| `ThemeProvider` / `AppProviders` | Tema SVAR, `Globals` (toasts y modales), locale `es`. |
+
+---
+
+## 6. Pantallas
+
+Cada pantalla define estructura, acciones, estados y microcopy. Las pantallas de acceso usan el `AuthLayout`: fondo
+`bg`, tarjeta centrada de 400 px (100% − 32 px en móvil) con el logo arriba, y debajo el selector de tema (link
+discreto). Título 24 px, subtítulo `text-muted`.
+
+### 6.1 Login (`/login?redirect=`)
+
+- Título **"Ingresá a Gantt PM"**; subtítulo "Usá el email y la contraseña de tu cuenta."
+- Campos: **Email** (`autocomplete="username"`, teclado de email), **Contraseña** (`current-password`, con botón
+  "Mostrar"/"Ocultar").
+- Botón **Ingresar** (primario, lg, ancho completo) → "Ingresando…". Debajo, centrado, el link **"¿Olvidaste tu
+  contraseña?"** (después del botón en el orden de Tab: email → contraseña → Mostrar → Ingresar → link).
+- Validación local: email vacío → "Ingresá tu email."; email inválido → "Revisá el formato del email."; contraseña
+  vacía → "Ingresá tu contraseña."
+- Errores del servidor (`Alert` arriba):
+  - credenciales inválidas → "El email o la contraseña no son correctos.";
+  - usuario desactivado (403) → "Tu cuenta está desactivada. Pedile a un administrador que la reactive.";
+  - rate limit (429) → "Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo.";
+  - red → "No pudimos conectarnos con el servidor. Revisá tu conexión.".
+- Éxito: navega a `redirect` (saneado: empieza con `/` y no con `//`) o a `/projects`.
+- Si ya hay sesión, `/login` redirige directo.
+- Al llegar desde `/reset-password` con éxito: `Alert` success "Listo, ya podés ingresar con tu nueva contraseña."
+  (search param `reset=ok`).
+
+### 6.2 Olvidé mi contraseña (`/forgot-password`)
+
+- Título **"Recuperá tu contraseña"**; subtítulo "Te mandamos un link para que elijas una nueva."
+- Campo **Email**; botón **Enviar link**.
+- Éxito (siempre, exista o no el email: PocketBase responde 204): reemplaza el formulario por un estado de
+  confirmación con ícono de mail: **"Revisá tu correo"** / "Si hay una cuenta con **ana@empresa.com**, en unos minutos
+  te llega un link para elegir una contraseña nueva. Revisá también la carpeta de spam." Acciones: **Volver a
+  ingresar** y "Usar otro email" (vuelve al formulario).
+- Errores: solo rate limit y red (mismos textos que login).
+- Link "Volver a ingresar" debajo del formulario.
+
+### 6.3 Nueva contraseña (`/reset-password?token=`)
+
+- Título **"Elegí una contraseña nueva"**.
+- Campos: **Contraseña nueva** (`new-password`, mínimo 8 caracteres; ayuda "Mínimo 8 caracteres.") y **Repetí la
+  contraseña**. Botón **Guardar contraseña**.
+- Validación: vacía, < 8 → "Tiene que tener al menos 8 caracteres."; no coinciden → "Las contraseñas no coinciden."
+- Sin token en la URL: estado de error "Este link no es válido" / "Pedí uno nuevo desde «¿Olvidaste tu contraseña?»."
+  con botón **Pedir un link nuevo**.
+- Token vencido o inválido (400 del servidor): `Alert` "El link venció o ya se usó. Pedí uno nuevo." con link.
+- Éxito: navega a `/login?reset=ok`. No inicia sesión automáticamente.
+- Este link también es la **invitación** de un usuario nuevo (el admin dispara el reset al crearlo): el texto sirve
+  para los dos casos.
+
+### 6.4 Mi perfil (`/profile`)
+
+- `PageHeader` "Mi perfil" / "Tu nombre y tu foto se ven en los proyectos y en el historial."
+- `Card` con `AvatarUpload` a la izquierda (arriba en móvil) y el formulario: **Nombre** (requerido, máx. 80) y
+  **Email** (solo lectura, con ayuda "Para cambiar tu email, hablá con un administrador.") y **Rol** (Tag).
+- Botón **Guardar cambios**, habilitado solo si hay cambios. Éxito: toast "Perfil actualizado.".
+- Foto: elegir archivo muestra la previsualización al instante; se sube al guardar. "Quitar foto" vuelve a las
+  iniciales (y al guardar se borra). Archivo inválido → error en el componente: "Elegí una imagen JPG, PNG, WEBP o GIF
+  de hasta 5 MB."
+
+### 6.5 Proyectos (`/projects`)
+
+- `PageHeader` "Proyectos"; acción **Nuevo proyecto** (solo admin).
+- Filtro con `SegmentedControl`: **Activos** / **Archivados** (archivados solo si hay alguno).
+- Grilla de tarjetas (3 columnas ≥ 1024, 2 ≥ 640, 1 debajo). Cada tarjeta es un link al proyecto (toda la tarjeta
+  clickeable, foco visible en el borde):
+  - nombre (16 px 600, una línea), descripción (`text-muted`, dos líneas con elipsis),
+  - pie: `AvatarGroup` de miembros (máx. 5 + N) y, si está archivado, `Tag` "Archivado".
+  - Admin: `Menu` "…" en la esquina (**Editar**, **Miembros**, **Archivar** / **Desarchivar**).
+- Modal de proyecto (admin): **Nombre** (req.), **Descripción** (TextArea), **Miembros** (`UserPicker` múltiple).
+  "Crear proyecto" / "Guardar cambios".
+- Archivar: `ConfirmAction` "¿Archivar «Lanzamiento web»?" / "Deja de aparecer en la lista de activos. Las tareas y el
+  historial se conservan y lo podés desarchivar cuando quieras." → **Archivar**.
+- Vacío: admin "Todavía no hay proyectos" / "Creá el primero y sumá a tu equipo." + **Nuevo proyecto**; miembro
+  "Todavía no estás en ningún proyecto" / "Cuando un administrador te sume a uno, aparece acá."
+
+### 6.6 Proyecto (`/projects/$projectId?view=&zoom=&task=`)
+
+Pantalla de alto completo, sin contenedor de ancho máximo.
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Lanzamiento web   [avatares +3]          [Gantt|Lista] [Día|Semana|Mes] [Historial]│  header 56
+├──────────────────────────────────────────────────────────────────────────────┤
+│ [+ Nueva tarea] [Fase] [Hito]  |                                [Hoy]          │  toolbar 48
+├───────────────────────────┬──────────────────────────────────────────────────┤
+│ grilla (Nombre, Inicio,   │ timeline                                          │
+│ Fin, Responsable)         │                                                   │
+└───────────────────────────┴──────────────────────────────────────────────────┘
+```
+
+- **Header del proyecto:** nombre (20 px 600, elipsis; en ≥ 1024 px seguido de la descripción en `text-muted` si
+  entra), `AvatarGroup` de miembros (tooltip con nombres), `SegmentedControl` **Gantt / Lista** (`view`),
+  `SegmentedControl` **Día / Semana / Mes** (`zoom`, solo en Gantt) y botón ghost **Historial** (ícono `clock`).
+  En < 768 px, los segmentados pasan a una segunda fila y Historial queda como `IconButton`.
+- **Toolbar** (`Toolbar`): **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios), separador y,
+  a la derecha, **Hoy** (centra el timeline en hoy, solo en Gantt). Si hay una tarea seleccionada, "Nueva tarea" la
+  crea debajo y dentro de su misma fase.
+- **Crear:** la tarea nueva se agrega con nombre "Nueva tarea" (o "Nueva fase", "Nuevo hito"), inicio hoy (o el día
+  después del fin de la seleccionada), 1 día, y abre el drawer con el nombre seleccionado.
+- **Selección:** `task` en la URL refleja la tarea seleccionada; al entrar con `task` (desde Mis tareas), la fila se
+  selecciona, se hace scroll hasta ella y el Gantt se centra en su inicio.
+- **Archivado:** banner `Alert` info "Este proyecto está archivado. Podés verlo, pero no editarlo." y todo en solo
+  lectura.
+- **Estados:** cargando (spinner a pantalla completa del área), no encontrado / sin acceso (EmptyState "No encontramos
+  este proyecto" / "Puede que no exista o que no seas miembro." + "Ir a proyectos"), vacío (EmptyState dentro del área:
+  "Este proyecto no tiene tareas todavía" / "Empezá con una fase para agrupar el trabajo, o con una tarea suelta." +
+  **Nueva tarea** y **Nueva fase**).
+- **Errores de guardado:** si el servidor rechaza por versión, se revierte lo optimista y toast warning "Otra persona
+  cambió esta tarea recién. Actualizamos la vista con su versión."; si es un ciclo: toast error "Esa dependencia crearía
+  un ciclo: «B» ya depende de «A»." (texto que viene de `/core`).
+- **Realtime:** cambios de otros se aplican sin aviso, con un resaltado breve (fondo `primary-soft` 1.2 s) en la fila.
+
+#### 6.6.1 Drawer de tarea (`TaskDrawer`)
+
+Se abre con doble clic en la barra o la fila, Enter sobre la seleccionada, o "Abrir detalle" del menú. `Drawer`
+derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin overlay oscuro).
+
+- **Header:** tipo como `Tag` (Tarea / Fase / Hito) + título "Detalle de la tarea", botón cerrar.
+- **Campos**, en este orden:
+  1. **Nombre** (TextInput, requerido, foco inicial con el texto seleccionado si es nueva).
+  2. **Tipo** (`SegmentedControl`: Tarea / Fase / Hito). Pasar a Hito fija fin = inicio. Pasar de Fase a otro tipo con
+     hijas está deshabilitado con ayuda "Primero sacá las tareas de esta fase."
+  3. **Fechas**: dos `DateInput` lado a lado, **Inicio** y **Fin** (fin **inclusivo**: una tarea de un día muestra el
+     mismo día en los dos). Debajo, en `text-subtle`: "Duración: 5 días". En Hito, un solo campo **Fecha**. En Fase,
+     solo lectura con ayuda "Las fechas de una fase salen de sus tareas." Fin anterior a inicio → error "El fin no
+     puede ser anterior al inicio."
+  4. **Responsable** (`UserPicker` simple con los miembros del proyecto, opción "Sin asignar").
+  5. **Avance** (`NumberInput` 0–100, paso 5, sufijo "%") con una barra de progreso al lado. No aplica a hitos ni fases
+     (en fases se muestra calculado, solo lectura).
+  6. **Fase** (`Select` con las fases del proyecto, "Sin fase").
+  7. **Predecesoras**: lista de chips (nombre + quitar) y un `Select` "Agregar predecesora…" con las tareas que no
+     generan ciclo. Ayuda: "La tarea empieza después de que terminan todas sus predecesoras."
+- **Footer:** **Eliminar** (ghost danger, izquierda), **Cancelar** y **Guardar** (primario). Guardar produce un solo
+  changeset y cierra; si la cascada movió otras tareas: toast info "Se movieron 3 tareas que dependían de esta."
+- Cerrar con cambios sin guardar → `ConfirmAction` "¿Descartar los cambios?" / **Descartar**.
+- Eliminar: sin hijas, directo (queda en el historial); con hijas, `ConfirmAction` "¿Eliminar «Diseño» y sus 4 tareas?"
+  / "Podés recuperarlas desde el historial." → **Eliminar**.
+
+### 6.7 Lista (`view=list`)
+
+- Grilla de SVAR en árbol, misma jerarquía que el Gantt. Columnas: **Nombre** (con sangría y toggle de fase),
+  **Tipo** (ícono), **Inicio**, **Fin** (inclusivo), **Duración** ("5 d"), **Responsable** (avatar 20 + nombre),
+  **Avance** (barra + "%"), **Predecesoras** (nombres, elipsis).
+- Edición inline en Nombre, Inicio, Fin, Responsable y Avance (doble clic o Enter; Esc cancela). Cada edición es un
+  changeset.
+- Filas de fase en 600; hitos con rombo en la columna Tipo.
+
+### 6.8 Historial (`/projects/$projectId/history?user=`)
+
+- `PageHeader` con breadcrumb "‹ Lanzamiento web" (link al proyecto), título "Historial" y filtro **Persona**
+  (`Select`: "Todas" + miembros) que actualiza `user`.
+- `HistoryTimeline`:
+  - Grupos por día con encabezado sticky: "Hoy", "Ayer", "lunes, 12 de octubre" (con año si no es el actual).
+  - Cada entrada: avatar 28, **nombre** + resumen de `/core` ("movió «Diseño» y 3 tareas más"), hora "14:32" en
+    `text-subtle`, y botón ghost **Revertir** (aparece en hover y siempre con foco; siempre visible en táctil).
+  - "Ver detalle" despliega la lista de cambios: por tarea, campo, antes → después (fechas inclusivas, "Sin asignar",
+    etc.).
+  - Una entrada revertida muestra `Tag` "Revertido" y no ofrece Revertir; una reversión muestra `Tag` primary
+    "Reversión" y el texto "revirtió un cambio de Ana".
+- **Revertir:** `ConfirmAction` "¿Revertir este cambio?" / "Las tareas vuelven a como estaban antes de este cambio. La
+  reversión queda en el historial." → **Revertir**. Si `/core` detecta conflictos: `Alert` warning dentro del modal
+  "Algunas tareas cambiaron después de este cambio" + lista ("«Diseño»: fin, cambiado por Juan el 13/10") y botón
+  **Revertir igual** (danger).
+- Éxito: toast success "Cambio revertido." y la nueva entrada aparece arriba.
+- Vacío: "Todavía no hay cambios" / "Cada cambio en las tareas queda registrado acá." Con filtro: "Ana no hizo
+  cambios en este proyecto." + "Ver todos".
+- Paginación: carga de a 50 con botón **Cargar más** al final.
+
+### 6.9 Mis tareas (`/my-tasks?status=&project=`)
+
+- `PageHeader` "Mis tareas" / "Las tareas que tenés asignadas en todos tus proyectos."
+- Filtros: `SegmentedControl` **Abiertas / Completadas / Todas** (`status`) y `Select` **Proyecto** ("Todos los
+  proyectos" + proyectos con tareas asignadas) (`project`).
+- Agrupadas por proyecto: una `Card` por proyecto con encabezado (nombre + cantidad, link "Abrir proyecto") y filas de
+  44 px:
+  - nombre (500) y, debajo, la fase en `text-subtle` ("Fase: Diseño");
+  - fechas inclusivas "12–16 oct" (tabular), con `Tag` danger "Vencida" si el fin ya pasó y no está completa, o `Tag`
+    warning "Vence hoy";
+  - avance: barra de 64 px + "60%"; las completadas con check verde y nombre en `text-muted`.
+  - Toda la fila es un link a `/projects/$id?task=$taskId` (y `view=gantt`).
+- Orden: vencidas primero, después por fecha de fin.
+- Vacío: abiertas "No tenés tareas abiertas" / "Cuando te asignen una, aparece acá."; completadas "Todavía no
+  completaste tareas"; con filtro de proyecto "No tenés tareas en este proyecto".
+
+### 6.10 Usuarios (`/admin/users`, solo admin)
+
+- `PageHeader` "Usuarios" / "Quién puede entrar a Gantt PM y con qué rol."; acción **Nuevo usuario**.
+- Tabla (en móvil, lista de tarjetas): **Usuario** (avatar 32 + nombre + email en `text-muted`), **Rol** (`Tag`
+  primary "Admin" o neutral "Miembro"), **Estado** (`Tag` success "Activo" o neutral "Desactivado"), **Acciones**
+  (`Menu` "…": **Hacer admin** / **Hacer miembro**, **Reenviar invitación**, separador, **Desactivar** /
+  **Reactivar**).
+- Usuarios desactivados con opacidad .6 en avatar y nombre.
+- El admin no puede cambiarse el rol ni desactivarse: esas opciones aparecen deshabilitadas con el texto "No podés
+  cambiar tu propia cuenta".
+- **Nuevo usuario** (Modal): **Nombre**, **Email**, **Rol** (`Select`, por defecto Miembro). Ayuda: "Le mandamos un
+  mail para que elija su contraseña. Si el link vence, reenviá la invitación." Botón **Crear y enviar invitación**.
+  Éxito: toast "Invitación enviada a ana@empresa.com.". Email repetido → error en el campo "Ya hay un usuario con
+  este email."
+- **Desactivar:** `ConfirmAction` danger "¿Desactivar a Ana Pérez?" / "No va a poder ingresar. Sus tareas y su
+  historial se conservan, y la podés reactivar cuando quieras." → **Desactivar**.
+- **Reenviar invitación:** directo, toast "Invitación reenviada a ana@empresa.com.".
+- Sin permiso (member que entra por URL): EmptyState "No tenés acceso a esta sección".
+
+---
+
+## 7. Gantt
+
+Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión. Todo color sale de `--app-gantt-*`.
+
+### 7.1 Estructura y medidas
+
+- Grilla a la izquierda de 360 px (redimensionable, mínimo 240), columnas: **Nombre** (árbol), **Inicio**, **Fin**
+  (inclusivo), **Responsable** (avatar 20). En < 768 px la grilla se reduce a la columna Nombre (200 px).
+- Filas de 36 px; escala de dos niveles de 28 px cada uno, en 12 px 500 `text-muted`, fondo `surface`.
+- Fines de semana sombreados con `--app-gantt-weekend` (zoom día y semana).
+- **Hoy:** línea vertical de 2 px `--app-gantt-today`, con una etiqueta "Hoy" en la escala.
+
+### 7.2 Barras (template)
+
+- **Tarea:** barra de 24 px de alto, radio 4, `--app-gantt-task`; la parte completada en `--app-gantt-task-progress`
+  (de izquierda a derecha según `progress`). Adentro: nombre en 12 px 500 blanco con elipsis y, a la derecha, el
+  avatar del responsable de 18 px con borde blanco de 1.5 px. Si la barra mide menos de 72 px, el nombre y el avatar se
+  muestran **a la derecha de la barra** en `text`.
+- **Fase (summary):** barra de 12 px de alto con los extremos en punta hacia abajo (estilo corchete), `--app-gantt-summary`;
+  el nombre va **a la derecha** de la barra en 12 px 600 `text`. Avance como relleno más oscuro.
+- **Hito:** rombo de 16 px `--app-gantt-milestone`, nombre a la derecha en 12 px 500.
+- **Hover:** la barra se aclara 8% y aparece el cursor de mover; las manijas de redimensionar y de crear dependencia
+  (círculos de 8 px) solo en hover o selección.
+- **Seleccionada:** anillo de 2 px `--app-color-primary` con 2 px de separación, y la fila con `--app-gantt-row-selected`
+  en grilla y timeline.
+- **Tooltip** (hover 400 ms): nombre, fechas inclusivas, duración, responsable, avance.
+
+### 7.3 Dependencias, zoom e interacción
+
+- Flechas de 1.5 px `--app-gantt-link` con punta; en hover o seleccionada, `--app-gantt-link-active` y 2 px. Clic en
+  una flecha la selecciona; Supr la borra.
+- **Zoom** (`zoom` en la URL):
+
+| Zoom | Escala superior | Escala inferior | Ancho de celda |
+|---|---|---|---|
+| Día | mes y año ("octubre 2026") | día ("lu 12") | 40 px por día |
+| Semana | mes y año | semana ("12–18") | 120 px por semana |
+| Mes | año ("2026") | mes ("oct") | 120 px por mes |
+
+- Arrastrar mueve en días enteros; redimensionar cambia el fin; la cascada la decide `/core` y SVAR solo muestra el
+  resultado.
+- Doble clic → drawer. Clic derecho → menú contextual.
+
+### 7.4 Menú contextual y toolbar
+
+- **Menú contextual** de tarea (`ContextMenu`): **Abrir detalle**, **Nueva tarea debajo**, **Nueva tarea dentro**
+  (solo fases), separador, **Quitar de la fase** (si tiene padre), separador, **Eliminar** (danger).
+- Sobre un espacio vacío del timeline: **Nueva tarea**, **Nueva fase**, **Nuevo hito**.
+- La toolbar es la de 6.6, armada con `Toolbar` de `/src/ui`.
+
+### 7.5 Locale
+
+- Los textos de Gantt y Grid vienen solo en inglés/chino: la Fase 5 arma `locale-es` con este vocabulario: Tarea,
+  Fase, Hito, Inicio, Fin, Duración, Avance, Responsable, Predecesoras, Hoy, días.
+- Fechas: `dd/mm/aaaa` en inputs; `12 oct` en celdas; `12–16 oct` en rangos del mismo mes; `28 oct – 3 nov` si cambian.
+
+---
+
+## 8. Accesibilidad
+
+- **Foco:** anillo de 2 px `--app-color-primary` con 2 px de separación (`--app-focus-ring`) en todo elemento
+  interactivo con `:focus-visible`, incluidos los controles de SVAR (que lo quitan por defecto: se restaura en
+  `theme.css`).
+- **Teclado:** todo control es alcanzable con Tab en orden visual. Menús con flechas, Inicio/Fin, Enter y Esc; el foco
+  vuelve al disparador al cerrar. Modales y drawer atrapan el foco y lo devuelven al cerrar.
+- **Semántica:** landmarks `header`, `nav` (con `aria-label="Navegación principal"`), `main`. Un solo `h1` por pantalla
+  (el del `PageHeader`). Botones de solo ícono con `aria-label`. `aria-current="page"` en la navegación.
+  `aria-invalid` + `aria-describedby` en campos con error. Toggles con `aria-pressed`, pestañas con roles `tablist`/`tab`.
+- **Anuncios:** los toasts usan `role="status"` (`aria-live="polite"`); los errores de formulario, `role="alert"`.
+- **Color:** estados siempre con texto o ícono además del color (Tags con texto, error con ícono).
+- **Movimiento:** se respeta `prefers-reduced-motion`.
+- **Zoom:** usable al 200% y a 320 px de ancho (salvo el timeline, que scrollea).
+- **Gantt:** la lista es la alternativa accesible del timeline (todo lo que se hace arrastrando se puede hacer desde el
+  drawer o la lista).
+
+---
+
+## 9. Microcopy
+
+### 9.1 Reglas
+
+- **Voseo** siempre: "Ingresá", "Elegí", "Revisá", "Podés". Nunca "usted" ni tuteo.
+- Frases cortas, en positivo, sin culpa: "Revisá el formato del email", no "Email inválido".
+- Botones con verbo en infinitivo y objeto cuando hace falta: "Guardar cambios", "Crear proyecto", "Enviar link".
+- Gerundio mientras carga: "Guardando…", "Ingresando…" (con el carácter `…`).
+- Sin punto final en botones, títulos, tags y opciones de menú; con punto en frases de ayuda, errores y toasts.
+- Comillas « » para nombres de tareas y proyectos dentro de mensajes.
+- Fechas: `dd/mm/aaaa` en inputs, `12 oct` y `lunes 12 de octubre` en textos, hora `14:32` (24 h).
+- Sin emojis.
+
+### 9.2 Vocabulario
+
+| Usamos | No usamos |
+|---|---|
+| Proyecto, tarea, fase, hito | Task, summary, milestone, grupo |
+| Responsable | Asignado, owner |
+| Avance | Progreso, % completado |
+| Predecesoras / depende de | Links, dependencias FS |
+| Historial, cambio, revertir | Changeset, log, deshacer |
+| Miembro, administrador (Admin en tags) | Member, admin user |
+| Ingresar, cerrar sesión | Login, logout, salir |
+| Desactivar / reactivar usuario | Borrar, bloquear |
+| Archivar / desarchivar proyecto | Eliminar proyecto |
+
+### 9.3 Mensajes estándar
+
+| Situación | Texto |
+|---|---|
+| Error de red | No pudimos conectarnos con el servidor. Revisá tu conexión. |
+| Error desconocido | Algo salió mal. Probá de nuevo en un rato. |
+| Sesión vencida | Tu sesión venció. Ingresá de nuevo para seguir. |
+| Rate limit | Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo. |
+| Sin permiso | No tenés permiso para hacer esto. |
+| Conflicto de versión | Otra persona cambió esta tarea recién. Actualizamos la vista con su versión. |
+| Guardado (cuando no se ve) | Cambios guardados. |
+
+---
+
+## 10. Convención ruta → pantalla
+
+- Cada pantalla vive en `src/features/<pantalla>/` y exporta un componente `<Nombre>Screen` desde su `index.ts`.
+- Los search params de cada pantalla se definen con Zod **en la feature** (`src/features/<pantalla>/search.ts`), y la
+  ruta los importa para `validateSearch`. Así la pantalla conoce su tipo sin importar `src/routes`.
+- La ruta renderiza la pantalla con props:
+  - los path params ya tipados (`projectId`);
+  - `search`: el objeto validado (con defaults aplicados);
+  - `onSearchChange(patch, { replace? })`: mezcla `patch` con los search params actuales y navega. Por defecto
+    `replace: true` (filtros, zoom, selección: no ensucian el historial del navegador); `replace: false` para cambios
+    que el usuario espera poder deshacer con "Atrás" (cambiar de Gantt a Lista).
+  - El tipo genérico es `ScreenProps<Search>` de `src/features/screen.ts`.
+- Para ir a **otra** pantalla, las features usan `Link` o `useNavigate` de `@tanstack/react-router` con rutas tipadas
+  (el router se registra globalmente en `src/router.ts`). Nunca importan `src/routes`.
+- Los datos llegan por acciones del store (`src/store`), nunca de `src/pb`.
+- El título del documento lo pone la pantalla con `useDocumentTitle("Mis tareas")` de `src/ui`.
+
+---
+
+## 11. Abierto para las fases siguientes
+
+- **Fase 4/6:** indicador de conexión realtime en el header del proyecto (diseño en 4.4).
+- **Fase 5:** forma exacta de la barra de fase (corchete) según lo que permita el template de SVAR sin parches; si no
+  se puede, barra plana de 12 px con el mismo color.
+- **Fase 6:** ayuda de atajos (`?`), paginación del historial y la vista de tarjetas de usuarios en móvil.
+- **Tema y borradores:** si en el uso real molesta perder un borrador al cambiar de tema, evaluar mantener siempre
+  `Willow` y resolver el oscuro solo con variables (ver `docs/ui-ux.md` §2.5 y el reporte de la Fase 3).

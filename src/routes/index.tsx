@@ -1,10 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+/** `/` lleva a Proyectos (si no hay sesión, el guard de /_authed manda a /login). */
 export const Route = createFileRoute('/')({
-  component: HomePage,
+  beforeLoad: () => {
+    redirect({ to: '/projects', replace: true, throw: true });
+  },
 });
-
-// Placeholder de la Fase 0. La Fase 3 lo reemplaza.
-function HomePage() {
-  return <h1>Gantt PM</h1>;
-}
