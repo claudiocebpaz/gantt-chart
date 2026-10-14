@@ -275,7 +275,7 @@ traducimos se ve en inglés. `src/gantt/locale-es.ts` (`GANTT_LOCALE_ES`) traduc
 `AppProviders`: calendario y core siguen en español). Las escalas y las fechas de las celdas no dependen del locale:
 son funciones propias.
 
-### Clases CSS (escalón 5; `overrides.css` y `gantt.css`, siempre dentro de `.gantt-host` / `.list-host`)
+### Clases CSS (escalón 5; solo en `overrides.css` (test `css-boundary`), siempre dentro de `.gantt-host` / `.list-host`)
 
 - Barra: `.wx-bar`, `.wx-task`, `.wx-summary`, `.wx-milestone`, `.wx-content`, `.wx-selected`, `.wx-progress-wrapper`,
   `.wx-progress-marker`, `.wx-link`, `.wx-inner`, `.wx-left`, `.wx-right` (E-13).

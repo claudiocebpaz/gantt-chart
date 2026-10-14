@@ -27,8 +27,8 @@ import { GanttToolbar, GanttView, type GanttViewHandle, ListView, newTaskAction,
 | `storeContext.ts` | Store y selección del Gantt para templates y celdas (`useGanttStore`, `useMember`) |
 | `useCompact.ts` | Grilla reducida cuando el contenedor mide menos de 600 px |
 | `types.ts` | Tipos públicos en términos del dominio |
-| `gantt.css` | Contenedor, variables `--wx-*` desde `--app-*` y clases propias (barra, celdas, hoy, Lista) |
-| `overrides.css` | Clases de SVAR que hace falta tocar (EXTENSIONS E-13 a E-15) |
+| `gantt.css` | Contenedor, variables `--wx-*` desde `--app-*` y clases propias (barra, celdas, Lista). Sin clases `.wx-*` |
+| `overrides.css` | Clases de SVAR que hace falta tocar (EXTENSIONS E-13 a E-15), también la línea de hoy. Único lugar con `.wx-*` |
 
 ## Cómo lo monta la pantalla del proyecto (6b)
 
