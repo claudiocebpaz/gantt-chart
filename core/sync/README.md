@@ -48,7 +48,7 @@ interface Transport {
 const engine = new SyncEngine({ projectId, transport, store, ctx: { calendar, newId, userId }, notify });
 await engine.start();                       // suscribe, carga y deja el estado en el store
 const r = engine.dispatch(action);          // DispatchResult: ActionResult del dominio, sincrónico, + committed
-await engine.previewRevert(changesetId);    // { ok, changeset, conflicts } (detectConflicts)
+await engine.previewRevert(changesetId);    // { ok, changeset, conflicts, result }: detectConflicts + dry-run de revert (ctx.calendar, sin consumir ids)
 await engine.revert(changesetId);           // DispatchResult (revert del dominio + commit)
 await engine.dispose();
 ```

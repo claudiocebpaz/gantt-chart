@@ -2,7 +2,8 @@
  * Gantt y Lista (Fase 5b, docs/ui-ux.md §7). Escalón 5 de AGENTS §8.2, primero por variables:
  * 1. Contenedor (`.gantt-host`, `.list-host`): SVAR necesita que tenga alto.
  * 2. Variables --wx-* de SVAR desde --app-* (las que theme.css no mapea o que el Gantt quiere distinto).
- * 3. Clases propias: template de barra, celdas, hoy y Lista. Las clases de SVAR van en overrides.css (EXTENSIONS).
+ * 3. Clases propias: template de barra, celdas y Lista. Las clases de SVAR (también la línea de hoy) van en
+ *    overrides.css (EXTENSIONS).
  */
 
 /* 1. Contenedor ------------------------------------------------------------ */
@@ -219,41 +220,8 @@
   color: var(--app-color-text-muted);
 }
 
-/* Hoy: línea en el cuerpo y etiqueta en la escala (clases que pone `highlightDay`). */
-.gantt-host .wx-area .gantt-today {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  pointer-events: none;
-}
-
-.gantt-host .wx-area .gantt-today::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 1px);
-  width: 2px;
-  background: var(--app-gantt-today);
-}
-
-.gantt-host .wx-scale .gantt-today > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--app-radius-full);
-  background: var(--app-gantt-today);
-  color: #ffffff;
-  font-weight: var(--app-font-weight-semibold);
-}
-
-.gantt-host .wx-scale .gantt-scale-current {
-  color: var(--app-gantt-today);
-  font-weight: var(--app-font-weight-semibold);
-}
+/* Hoy (`gantt-today`) y el mes actual (`gantt-scale-current`): se ubican dentro del cuerpo y la escala de SVAR, así que
+   sus reglas viven en overrides.css (E-14). */
 
 /* 4. Lista ----------------------------------------------------------------- */
 

@@ -5,10 +5,9 @@
 // cambio de otra persona se refleja al instante en lo que no se está editando y nunca pisa lo que se está tipeando.
 // Si otra persona cambió un campo que el usuario también tocó, es un conflicto: se avisa y el usuario elige.
 import {
-  addCalendarDays,
+  type Calendar,
   compareDates,
   type DateOnly,
-  diffCalendarDays,
   fromDisplayEnd,
   type Task,
   type TaskPatch,
@@ -98,11 +97,14 @@ export function conflictingFields(draft: Draft, live: DraftValues): DraftField[]
   return (Object.keys(draft.edits) as DraftField[]).filter((key) => key in draft.bases && draft.bases[key] !== live[key]);
 }
 
-/** Cambiar el inicio mueve la tarea: el fin se corre lo mismo (conserva la duración, como /core y el Gantt). */
-export function moveStart(shown: DraftValues, start: DateOnly): Partial<DraftValues> {
+/**
+ * Cambiar el inicio mueve la tarea: conserva la duración (como /core y el Gantt), medida con el calendario del
+ * contexto (`useProject.getState().calendar`), así un calendario de días hábiles (v2) no cambia esta pantalla.
+ */
+export function moveStart(shown: DraftValues, start: DateOnly, calendar: Calendar): Partial<DraftValues> {
   if (shown.type === 'milestone') return { start, endIncl: start };
-  const delta = diffCalendarDays(start, shown.start);
-  return { start, endIncl: addCalendarDays(shown.endIncl, delta) };
+  const duration = calendar.diffDays(fromDisplayEnd(shown.start, shown.endIncl, shown.type), shown.start);
+  return { start, endIncl: toDisplayEnd({ start, end: calendar.endFor(start, duration), type: shown.type }) };
 }
 
 /** Cambiar el tipo: un hito tiene una sola fecha; un hito que pasa a tarea o fase dura 1 día (§6.6.1, /core). */
@@ -112,10 +114,10 @@ export function changeType(shown: DraftValues, type: TaskType): Partial<DraftVal
   return { type };
 }
 
-/** Días que dura (fin inclusivo), o `null` para un hito. */
-export function durationDays(values: Pick<DraftValues, 'type' | 'start' | 'endIncl'>): number | null {
+/** Días que dura en el calendario del contexto (desde el fin inclusivo que se ve), o `null` para un hito. */
+export function durationDays(values: Pick<DraftValues, 'type' | 'start' | 'endIncl'>, calendar: Calendar): number | null {
   if (values.type === 'milestone') return null;
-  return diffCalendarDays(values.endIncl, values.start) + 1;
+  return calendar.diffDays(fromDisplayEnd(values.start, values.endIncl, values.type), values.start);
 }
 
 /**

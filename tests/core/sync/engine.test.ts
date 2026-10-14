@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type DomainContext, type Link, type Task, type TaskData, toTaskData } from '@core/domain';
+import { type Calendar, calendarDays, type DomainContext, type Link, type Task, type TaskData, toTaskData } from '@core/domain';
 import { MESSAGES, SyncEngine } from '@core/sync';
 import { link, makeCtx, PROJECT, summary, task, USER } from '../helpers';
 import { FakeServer, FakeTransport, flush, MemoryStore, Notifications } from './fakes';
@@ -14,6 +14,19 @@ function base(): { tasks: Task[]; links: Link[] } {
     ],
     links: [link('A', 'B')],
   };
+}
+
+/** Días corridos, registrando cada uso (para verificar qué calendario se usó). */
+function countingCalendar(): { calendar: Calendar; calls: string[] } {
+  const calls: string[] = [];
+  const calendar: Calendar = {
+    addDays: (d, n) => (calls.push('addDays'), calendarDays.addDays(d, n)),
+    diffDays: (e, s) => (calls.push('diffDays'), calendarDays.diffDays(e, s)),
+    snapStart: (d) => (calls.push('snapStart'), calendarDays.snapStart(d)),
+    nextStart: (d) => (calls.push('nextStart'), calendarDays.nextStart(d)),
+    endFor: (s, n) => (calls.push('endFor'), calendarDays.endFor(s, n)),
+  };
+  return { calendar, calls };
 }
 
 interface Setup {
@@ -469,6 +482,41 @@ describe('revert', () => {
     expect(reverted.ok).toBe(true);
     expect(s.store.task('C').text).toBe('C');
     expect((await reverted.committed).status).toBe('committed');
+  });
+
+  it('previewRevert trae el dry-run de revert con el calendario del contexto, sin aplicar ni consumir ids', async () => {
+    const s = setup();
+    const spy = countingCalendar();
+    s.ctx.calendar = spy.calendar;
+    await s.engine.start();
+    const moved = s.engine.dispatch({ type: 'move-task', id: 'A', days: 2 });
+    if (!moved.ok) throw new Error('esperaba ok');
+    await moved.committed;
+    const before = s.store.state;
+    const calls = spy.calls.length;
+
+    const preview = await s.engine.previewRevert(moved.changeset.id);
+
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.result.ok).toBe(true);
+    if (!preview.result.ok) return;
+    expect(preview.result.changeset.reverts).toBe(moved.changeset.id);
+    expect(preview.result.updated.tasks.find((t) => t.id === 'A')).toMatchObject({ start: '2026-03-02', end: '2026-03-04' });
+    expect(spy.calls.length).toBeGreaterThan(calls); // la cascada del dry-run usó el calendario inyectado
+    expect(s.store.state).toBe(before); // no aplicó nada
+    expect(s.ctx.newId()).toBe('n2'); // el dry-run no consumió ids del contexto (n1 fue el changeset del move)
+  });
+
+  it('previewRevert de algo que no se puede revertir: result trae el error de /core', async () => {
+    const s = await started();
+    const edited = s.engine.dispatch({ type: 'update-task', id: 'C', fields: { text: 'Uno' } });
+    if (!edited.ok) throw new Error('esperaba ok');
+    await edited.committed;
+    s.engine.dispatch({ type: 'update-task', id: 'C', fields: { text: 'C' } });
+
+    const preview = await s.engine.previewRevert(edited.changeset.id);
+    expect(preview).toMatchObject({ ok: true, result: { ok: false, error: { code: 'no-changes' } } });
   });
 
   it('busca en el transport un changeset que no conoce', async () => {

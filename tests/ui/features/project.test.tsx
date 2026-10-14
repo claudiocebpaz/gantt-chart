@@ -1,4 +1,4 @@
-import type { Link, Task } from '@core/domain';
+import { addCalendarDays, type Calendar, type DateOnly, dayOfWeek, type Link, type Task } from '@core/domain';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -36,10 +36,38 @@ function standard(): HistoryServer {
   );
 }
 
+/** Calendario de prueba de lunes a viernes (como uno de v2): el fin exclusivo es el día civil siguiente al último hábil. */
+const isWorkday = (d: DateOnly) => dayOfWeek(d) !== 0 && dayOfWeek(d) !== 6;
+const snap = (d: DateOnly): DateOnly => (isWorkday(d) ? d : snap(addCalendarDays(d, 1)));
+const weekdays: Calendar = {
+  addDays(date, days) {
+    let d = date;
+    for (let left = Math.abs(days); left > 0; ) {
+      d = addCalendarDays(d, Math.sign(days));
+      if (isWorkday(d)) left -= 1;
+    }
+    return d;
+  },
+  diffDays(end, start) {
+    if (end < start) return -weekdays.diffDays(start, end);
+    let n = 0;
+    for (let d = start; d < end; d = addCalendarDays(d, 1)) if (isWorkday(d)) n += 1;
+    return n;
+  },
+  snapStart: snap,
+  nextStart: snap,
+  endFor(start, duration) {
+    if (duration === 0) return start;
+    let d = snap(start);
+    for (let left = duration - 1; left > 0; left -= 1) d = snap(addCalendarDays(d, 1));
+    return addCalendarDays(d, 1);
+  },
+};
+
 let setup: HistorySetup | null = null;
 
-function start(server: HistoryServer, path = PATH) {
-  setup = setupHistory(server);
+function start(server: HistoryServer, path = PATH, options: Parameters<typeof setupHistory>[1] = {}) {
+  setup = setupHistory(server, options);
   return { ...renderApp(path), server, transport: setup.transport };
 }
 
@@ -291,6 +319,20 @@ describe('TaskDrawer', () => {
     await userEvent.click(within(panel).getByRole('button', { name: /^Guardar/ }));
     // /core cascada: tC no tiene predecesoras, queda donde se pidió (fin exclusivo 8).
     await waitFor(() => expect(storeTask('tC')).toMatchObject({ start: '2026-09-05', end: '2026-09-08' }));
+  });
+
+  it('las fechas del drawer usan el calendario del store (preparado para días hábiles en v2)', async () => {
+    start(standard(), PATH, { calendar: weekdays });
+    const panel = await openDrawer('tC');
+    const startInput = field(panel, 'Inicio');
+    const endInput = field(panel, 'Fin');
+    // tC: martes 8 – miércoles 9 sep: 2 días hábiles.
+    expect(panel.textContent).toContain('Duración: 2 días');
+
+    // Mover el inicio al viernes 4 conserva 2 días hábiles: viernes 4 y lunes 7 (en días corridos sería el 5).
+    await typeDate(startInput, '04/09/2026');
+    await waitFor(() => expect(endInput.value).toBe('07/09/2026'));
+    expect(panel.textContent).toContain('Duración: 2 días');
   });
 
   it('el fin antes del inicio no se guarda', async () => {

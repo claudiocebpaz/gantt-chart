@@ -168,8 +168,8 @@ export function dragModeOf(svar: Partial<ITask>): DragMode | null {
 
 /**
  * Fechas finales de un arrastre: las del dominio desplazadas `diff` días (con `lengthUnit: 'day'`, el `diff` de SVAR
- * es en días). Al redimensionar el inicio se manda también el fin (si no, /core movería la tarea entera). Un hito
- * siempre se mueve.
+ * es en días). Al redimensionar el inicio se manda también el fin (si no, /core movería la tarea entera; en una fase
+ * con hijas, /core lo rechaza igual que redimensionar el fin). Un hito siempre se mueve.
  */
 export function dragPatch(mode: DragMode, diff: number, domain: Task): TaskPatch {
   if (domain.type === 'milestone') return { start: addCalendarDays(domain.start, diff) };

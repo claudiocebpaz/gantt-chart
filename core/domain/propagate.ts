@@ -189,14 +189,16 @@ export function propagate(state: ProjectState, change: TaskUpdate, ctx: DomainCo
   let blockShift = 0;
   if (container) {
     const span = spanOfTask(g, base);
+    const derived = () =>
+      failure('invalid-dates', `Las fechas de ${quote(base.text)} se calculan a partir de sus tareas: mové la fase o sus tareas.`);
     if (f.start !== undefined && f.start !== span.start) {
       if (!isDateOnly(f.start)) return failure('invalid-dates', 'Fecha inválida: usá el formato AAAA-MM-DD.');
+      // Un inicio nuevo con el fin explícito en su lugar es redimensionar el inicio, no mover: se rechaza igual que
+      // cambiar solo el fin (sin el fin, o con otro fin, es mover el bloque y el fin sale de las tareas).
+      if (f.end === span.end) return derived();
       blockShift = calendar.diffDays(f.start, span.start);
     } else if (f.end !== undefined && f.end !== span.end) {
-      return failure(
-        'invalid-dates',
-        `Las fechas de ${quote(base.text)} se calculan a partir de sus tareas: mové la fase o sus tareas.`,
-      );
+      return derived();
     }
   } else {
     const dates = resolveDates(base, next.type, f.start, f.end, calendar);

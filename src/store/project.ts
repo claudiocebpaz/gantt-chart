@@ -54,6 +54,12 @@ export interface ProjectStoreState {
   lastChange: StateChange | null;
   /** Commits en vuelo o en cola (para un indicador "Guardando…"). */
   pending: number;
+  /**
+   * Calendario de trabajo del contexto del dominio (el mismo que usa el sync engine). Las pantallas lo usan para la
+   * aritmética de fechas que muestran (conservar la duración al cambiar el inicio, contar días), así en v2 un
+   * calendario de días hábiles se enchufa acá sin tocarlas. No cambia al abrir o cerrar proyectos.
+   */
+  calendar: Calendar;
 
   /**
    * Abre el proyecto: crea el SyncEngine, se suscribe al realtime y carga. Con el mismo proyecto y
@@ -67,7 +73,10 @@ export interface ProjectStoreState {
    * en el store) y `committed`, la promesa del guardado. Los errores del dominio no se notifican.
    */
   dispatch: (action: Action) => DispatchResult;
-  /** Conflictos de revertir un changeset (vacío: se puede revertir sin preguntar). */
+  /**
+   * Vista previa de revertir un changeset: `{ ok: true, changeset, conflicts, result }`, con `result` el dry-run de
+   * `revert` (con `calendar`). Sin conflictos se puede revertir sin preguntar; con `result.ok === false`, no se puede.
+   */
   previewRevert: (changesetId: string) => Promise<RevertPreview>;
   /** Revierte un changeset (un changeset nuevo, que se commitea como cualquier acción). */
   revert: (changesetId: string) => Promise<DispatchResult>;
@@ -110,9 +119,11 @@ export function createProjectStore(deps: ProjectStoreDeps) {
   let opening: Promise<void> | null = null;
   // Cada apertura lleva un número; lo de una apertura vieja (ya cerrada) no toca el store.
   let generation = 0;
+  const calendar = deps.calendar ?? calendarDays;
 
   return create<ProjectStoreState>()((set, get) => ({
     ...CLOSED,
+    calendar,
 
     open: (projectId, userId) => {
       const current = get();
@@ -142,7 +153,7 @@ export function createProjectStore(deps: ProjectStoreDeps) {
         projectId,
         transport: deps.transport,
         store: adapter,
-        ctx: { calendar: deps.calendar ?? calendarDays, newId: deps.newId, userId },
+        ctx: { calendar, newId: deps.newId, userId },
         notify: deps.notify,
       });
       engine = created;

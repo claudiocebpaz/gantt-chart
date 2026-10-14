@@ -42,6 +42,13 @@ varios campos en un objeto, usar `useShallow` de `zustand/react/shallow`.
 | `state` | `ProjectState` | Todas las tareas y links, **incluidos los borrados**. Inmutable: cada cambio es un objeto nuevo |
 | `lastChange` | `StateChange \| null` | `{ origin, tasks: ids, links: ids }` del último cambio de `state` |
 | `pending` | `number` | Commits en vuelo o en cola |
+| `calendar` | `Calendar` | Calendario del contexto del dominio (`deps.calendar`, por defecto `calendarDays`): el mismo que usa el sync engine. No cambia al abrir o cerrar |
+
+**`calendar`**: toda aritmética de fechas fuera de `/core` que tenga que coincidir con el dominio (conservar la
+duración al cambiar el inicio en el drawer, contar los días de una tarea) usa este calendario, nunca
+`addCalendarDays`/`diffCalendarDays` ni `calendarDays` directo. Así, en v2, un calendario de días hábiles se
+inyecta en `createProjectStore({ calendar })` sin tocar las pantallas. En React: `useProject((s) => s.calendar)`;
+fuera: `useProject.getState().calendar`.
 
 **`errorCode`** (con `status: 'error'`; `null` en cualquier otro estado) sale de los errores del SDK y del
 transport, para que la pantalla elija qué mostrar sin interpretar `error`:
@@ -62,8 +69,12 @@ transport, para que la pantalla elija qué mostrar sin interpretar `error`:
     parámetro para que este slice no dependa de la sesión.
 - `close(): Promise<void>` — cierra (los commits pendientes se terminan de mandar).
 - `dispatch(action: Action): DispatchResult` — ver abajo.
-- `previewRevert(changesetId): Promise<RevertPreview>` — `{ ok: true, changeset, conflicts }` o
-  `{ ok: false, error }`. Con `conflicts.length > 0`, la UI pide confirmación (ConfirmAction).
+- `previewRevert(changesetId): Promise<RevertPreview>` — `{ ok: true, changeset, conflicts, result }` o
+  `{ ok: false, error }`. `result` es el dry-run de `revert` de /core sobre el estado actual, con `calendar`
+  (no aplica nada): con `result.ok === false` no se puede revertir (o no cambiaría nada) y la UI explica
+  por qué; con `result.ok`, `result.updated` es cómo quedaría cada entidad. Con `conflicts.length > 0`, la
+  UI pide confirmación (ConfirmAction). Los conflictos incluyen los colaterales (`collateral: true`: lo que
+  revertir borraría por arrastre, ver `core/README.md`). La pantalla no llama a `revert` de /core por su cuenta.
 - `revert(changesetId): Promise<DispatchResult>` — revierte (un changeset nuevo con
   `reverts = changesetId`); se commitea como cualquier acción.
 - `getSnapshot(): ProjectState`.
@@ -164,8 +175,8 @@ nombre del usuario.
   llamarlo desde las pantallas.
 - `reset()`.
 
-**Revertir** desde el historial: `useProject.getState().previewRevert(id)` →
-si hay conflictos, confirmar → `useProject.getState().revert(id)`. El proyecto tiene que estar
+**Revertir** desde el historial: `useProject.getState().previewRevert(id)` → si `result` no es ok, explicar
+el motivo; si hay conflictos, confirmar → `useProject.getState().revert(id)`. El proyecto tiene que estar
 abierto (`useProject.getState().open(projectId, userId)` en la ruta del proyecto, que es idempotente).
 
 ---

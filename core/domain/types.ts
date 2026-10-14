@@ -187,7 +187,14 @@ export type Action =
 export type TaskField = keyof TaskData;
 export type LinkField = keyof LinkData;
 
-/** Entidad cuyo estado actual difiere del `after` de un changeset. */
+/**
+ * Algo que revertir un changeset pisaría.
+ *
+ * - Directo (sin `collateral`): entidad del changeset cuyo estado actual difiere de su `after`.
+ * - Colateral (`collateral: true`): entidad activa que **no** está en el changeset y que revertir borraría por
+ *   arrastre (una hija o un link agregados después a una tarea cuya creación se revierte). `fields` es
+ *   `['deleted']`, `current` es como está hoy y `expected` es como la dejaría revertir (`deleted: true`).
+ */
 export type Conflict =
   | {
       entity: 'task';
@@ -196,6 +203,7 @@ export type Conflict =
       fields: TaskField[];
       expected: TaskData;
       current: TaskData | null;
+      collateral?: true;
     }
   | {
       entity: 'link';
@@ -203,4 +211,5 @@ export type Conflict =
       fields: LinkField[];
       expected: LinkData;
       current: LinkData | null;
+      collateral?: true;
     };

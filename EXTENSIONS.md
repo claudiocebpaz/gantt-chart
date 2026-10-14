@@ -279,9 +279,11 @@ Gantt y Grid: react-gantt 2.8.1 y react-grid 2.7.6 (E-05 a E-11, Fase 5a; E-12 a
   (`gantt-scale-current`) y no hay línea. Las celdas de la escala no desbordan.
 - **Puntos de SVAR que toca:** `highlightTime(date, unit)` (unidad `day`), `scales[].css`, `scales[].format`, las
   clases `.wx-scale`, `.wx-area`, `.wx-cell`, `.wx-weekend`.
-- **Archivos:** `src/gantt/zoom.ts`, `src/gantt/gantt.css` (`gantt-today`, `gantt-scale-current`),
-  `src/gantt/overrides.css` (E-14).
-- **Tests:** `visual.test.tsx` ("zoom y escalas": formatos, fines de semana, hoy en día y semana).
+- **Archivos:** `src/gantt/zoom.ts` (`TODAY_CLASS`, `CURRENT_PERIOD_CLASS`), `src/gantt/overrides.css` (E-14: celdas
+  de la escala, `.wx-area .gantt-today` (la línea), `.wx-scale .gantt-today` (la etiqueta) y
+  `.wx-scale .gantt-scale-current`). Ninguna regla con clases de SVAR queda en `gantt.css`.
+- **Tests:** `visual.test.tsx` ("zoom y escalas": formatos, fines de semana, hoy en día y semana);
+  `css-boundary.test.tsx` (las clases `.wx-…` solo aparecen en `overrides.css`).
 - **Criterio de retiro:** si `markers` pasa a MIT (o SVAR ofrece una línea de hoy), se reemplaza la línea; si
   `highlightTime` se documenta para semanas y meses, la semana puede volver a una sola celda por semana.
 

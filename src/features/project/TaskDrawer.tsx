@@ -101,6 +101,7 @@ export function TaskDrawer({ taskId, isNew = false, readonly, onClose, onDeleted
   const visible = useProject(selectVisibleTasks);
   const predecessors = useProject((s) => selectPredecessors(s, taskId));
   const dispatch = useProject((s) => s.dispatch);
+  const calendar = useProject((s) => s.calendar);
   const deleteTask = useDeleteTask(useProject);
   const confirm = useConfirm();
   const notify = useNotify();
@@ -234,7 +235,7 @@ export function TaskDrawer({ taskId, isNew = false, readonly, onClose, onDeleted
     disabled: locked || (container && value !== 'summary'),
   }));
 
-  const days = durationDays(shown);
+  const days = durationDays(shown, calendar);
   const today = todayIso();
 
   const footer = locked ? (
@@ -310,7 +311,7 @@ export function TaskDrawer({ taskId, isNew = false, readonly, onClose, onDeleted
 
         {shown.type === 'milestone' ? (
           <FormField label="Fecha" error={dateError}>
-            <DateInput value={shown.start} onChange={(v) => v && edit(moveStart(shown, v))} disabled={locked} />
+            <DateInput value={shown.start} onChange={(v) => v && edit(moveStart(shown, v, calendar))} disabled={locked} />
           </FormField>
         ) : (
           <div className="task-drawer__dates">
@@ -318,7 +319,7 @@ export function TaskDrawer({ taskId, isNew = false, readonly, onClose, onDeleted
               <FormField label="Inicio">
                 <DateInput
                   value={shown.start}
-                  onChange={(v) => v && edit(moveStart(shown, v))}
+                  onChange={(v) => v && edit(moveStart(shown, v, calendar))}
                   disabled={locked || container}
                   invalid={Boolean(dateError)}
                 />

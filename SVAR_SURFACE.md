@@ -252,6 +252,9 @@ todo recálculo).
 - **Fases:** SVAR MIT deriva una fase con hijas como min inicio / max fin (un hito cuenta su inicio), igual que /core.
   Si un `update-task` del usuario cambia el inicio de una fase con hijas, SVAR corre las hijas (`moveSummaryKids`): por
   eso el adapter no le manda fechas a una fase con hijas.
+- Una barra `summary` no tiene bordes de resize en MIT (solo con `schedule.auto` y `manual`, que no usamos):
+  arrastrarla desde el borde la mueve entera (`update-task` con `start` y `end`). Si igual llegara un resize de una
+  fase con hijas, /core lo rechaza con aviso por los dos bordes y la barra vuelve (test de contrato).
 - Los `update-task` internos traen `eventSource`.
 - Un `move-task {inProgress: false}` bloqueado deja la fila marcada (`$reorder`) y el estado del arrastre sin limpiar.
 - Un `update-task` bloqueado después de un arrastre deja la barra donde se soltó.
@@ -272,7 +275,7 @@ traducimos se ve en inglés. `src/gantt/locale-es.ts` (`GANTT_LOCALE_ES`) traduc
 `AppProviders`: calendario y core siguen en español). Las escalas y las fechas de las celdas no dependen del locale:
 son funciones propias.
 
-### Clases CSS (escalón 5; `overrides.css` y `gantt.css`, siempre dentro de `.gantt-host` / `.list-host`)
+### Clases CSS (escalón 5; solo en `overrides.css` (test `css-boundary`), siempre dentro de `.gantt-host` / `.list-host`)
 
 - Barra: `.wx-bar`, `.wx-task`, `.wx-summary`, `.wx-milestone`, `.wx-content`, `.wx-selected`, `.wx-progress-wrapper`,
   `.wx-progress-marker`, `.wx-link`, `.wx-inner`, `.wx-left`, `.wx-right` (E-13).
