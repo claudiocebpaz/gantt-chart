@@ -261,7 +261,7 @@ queda a un toque en el segmentado de la cabecera.
 
 ### 4.5 Atajos de teclado
 
-Se ignoran cuando el foco está en un campo de texto. La ayuda se abre con `?` (fase 6).
+Se ignoran cuando el foco está en un campo de texto. La ayuda se abre con `?` (modal "Atajos de teclado", 6.6).
 
 | Atajo | Dónde | Acción |
 |---|---|---|
@@ -427,66 +427,109 @@ discreto). Título 24 px, subtítulo `text-muted`.
 
 ### 6.6 Proyecto (`/projects/$projectId?view=&zoom=&task=`)
 
-Pantalla de alto completo, sin contenedor de ancho máximo.
+Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `src/features/project/` (Fase 6b).
 
 ```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ Lanzamiento web   [avatares +3]          [Gantt|Lista] [Día|Semana|Mes] [Historial]│  header 56
-├──────────────────────────────────────────────────────────────────────────────┤
-│ [+ Nueva tarea] [Fase] [Hito]  |                                [Hoy]          │  toolbar 48
-├───────────────────────────┬──────────────────────────────────────────────────┤
-│ grilla (Nombre, Inicio,   │ timeline                                          │
-│ Fin, Responsable)         │                                                   │
-└───────────────────────────┴──────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Lanzamiento web  descripción…  [avatares] Guardando…  [Gantt|Lista] [Día|Semana|Mes] [Historial]│  header 56
+├───────────────────────────────────────────────────────────────────────────────────────────────┤
+│ [+ Nueva tarea] [Fase] [Hito]                                          [Hoy] [⤢] [⤡]           │  toolbar 48
+├───────────────────────────┬───────────────────────────────────────────────────────────────────┤
+│ grilla (Nombre, Inicio,   │ timeline                                                          │
+│ Fin, Responsable)         │                                                                   │
+└───────────────────────────┴───────────────────────────────────────────────────────────────────┘
 ```
 
-- **Header del proyecto:** nombre (20 px 600, elipsis; en ≥ 1024 px seguido de la descripción en `text-muted` si
-  entra), `AvatarGroup` de miembros (tooltip con nombres), `SegmentedControl` **Gantt / Lista** (`view`),
-  `SegmentedControl` **Día / Semana / Mes** (`zoom`, solo en Gantt) y botón ghost **Historial** (ícono `clock`).
-  En < 768 px, los segmentados pasan a una segunda fila y Historial queda como `IconButton`.
-- **Toolbar** (`Toolbar`): **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios), separador y,
-  a la derecha, **Hoy** (centra el timeline en hoy, solo en Gantt). Si hay una tarea seleccionada, "Nueva tarea" la
-  crea debajo y dentro de su misma fase.
-- **Crear:** la tarea nueva se agrega con nombre "Nueva tarea" (o "Nueva fase", "Nuevo hito"), inicio hoy (o el día
-  después del fin de la seleccionada), 1 día, y abre el drawer con el nombre seleccionado.
-- **Selección:** `task` en la URL refleja la tarea seleccionada; al entrar con `task` (desde Mis tareas), la fila se
-  selecciona, se hace scroll hasta ella y el Gantt se centra en su inicio.
+- **Al entrar** se abre el proyecto en el store (`useProject.open`) y **al salir** se cierra (`close`). Ir al Historial
+  y volver lo re-abre (el Historial también lo abre: es idempotente).
+- **Header del proyecto:** nombre (h1, 20 px 600, elipsis; tiene prioridad sobre la descripción), `Tag` "Archivado"
+  si corresponde, descripción en `text-muted` (solo ≥ 1024 px, ocupa lo que sobra), `AvatarGroup` de miembros
+  (tooltip con nombres), "Guardando…" con spinner chico mientras hay commits en vuelo (`selectIsSaving`,
+  `role=status`), `SegmentedControl` **Gantt / Lista** (`view`, agrega una entrada al historial del navegador),
+  `SegmentedControl` **Día / Semana / Mes** (`zoom`, solo en Gantt) y link ghost **Historial** (ícono `history`).
+  Mientras carga, el nombre es un bloque gris y los controles ya funcionan. En < 768 px los segmentados pasan a una
+  segunda fila y Historial queda solo con el ícono.
+- **Toolbar** (`Toolbar`): **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios, sin ícono) y, a
+  la derecha y solo en Gantt con tareas, **Hoy**, **Expandir fases** y **Colapsar fases** (`useGanttToolbarItems`). Lo
+  que no entra pasa al menú "…". En un proyecto archivado no hay botones de alta (en la Lista, la toolbar desaparece).
+- **Crear:** "Nueva tarea", "Fase" e "Hito" usan `newTaskAction`: con una tarea seleccionada, debajo de ella y en su
+  misma fase, desde el día después de su fin; sin selección, al final, desde hoy. Nombre "Nueva tarea" (o "Nueva
+  fase", "Nuevo hito"), 1 día. La tarea nueva queda seleccionada en la URL y se abre el drawer con el nombre
+  seleccionado (tipear lo reemplaza).
+- **Selección:** `task` en la URL refleja la tarea seleccionada (`replace`); al entrar con `task` (desde Mis tareas), la
+  fila se selecciona y se muestra. Eliminar la tarea seleccionada limpia `task`.
 - **Archivado:** banner `Alert` info "Este proyecto está archivado. Podés verlo, pero no editarlo." y todo en solo
-  lectura.
-- **Estados:** cargando (spinner a pantalla completa del área), no encontrado / sin acceso (EmptyState "No encontramos
-  este proyecto" / "Puede que no exista o que no seas miembro." + "Ir a proyectos"), vacío (EmptyState dentro del área:
+  lectura (Gantt, Lista y drawer). El detalle se abre con Enter o "Abrir detalle" del menú: la grilla de solo lectura
+  de SVAR no avisa el doble clic en la fila.
+- **Estados:** cargando (spinner "Cargando proyecto…" en el área, a los 300 ms); `not-found` / `forbidden` (EmptyState
+  h1 "No encontramos este proyecto" / "Puede que no exista o que no seas miembro." + "Ir a proyectos"); `network`
+  ("Sin conexión" / "No pudimos conectarnos con el servidor. Revisá tu conexión." + **Reintentar**); `unknown` ("No
+  pudimos abrir este proyecto" + el error + **Reintentar** e "Ir a proyectos"); vacío (EmptyState dentro del área:
   "Este proyecto no tiene tareas todavía" / "Empezá con una fase para agrupar el trabajo, o con una tarea suelta." +
-  **Nueva tarea** y **Nueva fase**).
+  **Nueva tarea** y **Nueva fase**; si está archivado, sin acciones).
+- **Atajos** (4.5): `n` nueva tarea, `Enter` (en el Gantt) abre el detalle de la seleccionada, `g` `l` / `g` `g`
+  cambian de vista y `?` abre la ayuda (modal "Atajos de teclado"). Se ignoran en campos de texto, dentro de un
+  diálogo o menú, con un modal abierto y con Ctrl/⌘/Alt. Supr y Shift+F10 los resuelven el Gantt y la Lista.
+- **Celular** (< 768 px): se abre igual en Gantt (el default de la URL). Con la ventana ≤ 650 px SVAR muestra la
+  grilla o el timeline con un botón para pasar de uno al otro, y la grilla se reduce a Nombre; la Lista queda a un
+  toque. No se fuerza la Lista: un link compartido tiene que abrir lo mismo en cualquier dispositivo. El drawer ocupa
+  todo el ancho.
 - **Errores de guardado:** si el servidor rechaza por versión, se revierte lo optimista y toast warning "Otra persona
-  cambió esta tarea recién. Actualizamos la vista con su versión."; si es un ciclo: toast error "Esa dependencia crearía
-  un ciclo: «B» ya depende de «A»." (texto que viene de `/core`).
-- **Realtime:** cambios de otros se aplican sin aviso, con un resaltado breve (fondo `primary-soft` 1.2 s) en la fila.
+  cambió esta tarea recién. Actualizamos la vista con su versión." (sync engine); los rechazos de /core en el Gantt y
+  la Lista, como toast con su texto.
+- **Realtime:** los cambios de otros se aplican sin aviso. Pendiente: el resaltado breve de la fila (1.2 s) y el `Tag`
+  "Sin conexión" (el store no expone el estado del realtime; ver 11).
 
 #### 6.6.1 Drawer de tarea (`TaskDrawer`)
 
-Se abre con doble clic en la barra o la fila, Enter sobre la seleccionada, o "Abrir detalle" del menú. `Drawer`
-derecho de 440 px; el Gantt sigue visible e interactivo a la izquierda (sin overlay oscuro).
+Se abre con doble clic en la barra o la fila, Enter sobre la seleccionada, "Abrir detalle" del menú o al crear una
+tarea. `Drawer` derecho de 440 px (100% en < 600 px); el Gantt sigue visible e interactivo a la izquierda (sin overlay
+oscuro). Clic afuera, Esc (con el foco adentro) o × cierran.
 
-- **Header:** tipo como `Tag` (Tarea / Fase / Hito) + título "Detalle de la tarea", botón cerrar.
-- **Campos**, en este orden:
-  1. **Nombre** (TextInput, requerido, foco inicial con el texto seleccionado si es nueva).
-  2. **Tipo** (`SegmentedControl`: Tarea / Fase / Hito). Pasar a Hito fija fin = inicio. Pasar de Fase a otro tipo con
-     hijas está deshabilitado con ayuda "Primero sacá las tareas de esta fase."
+- **Header:** tipo como `Tag` (Tarea / Fase / Hito) + título según el tipo ("Detalle de la tarea", "Detalle de la
+  fase", "Detalle del hito"), botón cerrar.
+- **Campos**, en este orden (foco inicial en Nombre; si es nueva, con el texto seleccionado):
+  1. **Nombre** (TextInput, requerido).
+  2. **Tipo** (`SegmentedControl`: Tarea / Fase / Hito). Pasar a Hito fija fin = inicio; de Hito a Tarea o Fase, 1
+     día. En una fase con tareas, Tarea e Hito están deshabilitados con la ayuda "Primero sacá las tareas de esta
+     fase."
   3. **Fechas**: dos `DateInput` lado a lado, **Inicio** y **Fin** (fin **inclusivo**: una tarea de un día muestra el
-     mismo día en los dos). Debajo, en `text-subtle`: "Duración: 5 días". En Hito, un solo campo **Fecha**. En Fase,
-     solo lectura con ayuda "Las fechas de una fase salen de sus tareas." Fin anterior a inicio → error "El fin no
-     puede ser anterior al inicio."
-  4. **Responsable** (`UserPicker` simple con los miembros del proyecto, opción "Sin asignar").
-  5. **Avance** (`NumberInput` 0–100, paso 5, sufijo "%") con una barra de progreso al lado. No aplica a hitos ni fases
-     (en fases se muestra calculado, solo lectura).
-  6. **Fase** (`Select` con las fases del proyecto, "Sin fase").
-  7. **Predecesoras**: lista de chips (nombre + quitar) y un `Select` "Agregar predecesora…" con las tareas que no
-     generan ciclo. Ayuda: "La tarea empieza después de que terminan todas sus predecesoras."
-- **Footer:** **Eliminar** (ghost danger, izquierda), **Cancelar** y **Guardar** (primario). Guardar produce un solo
-  changeset y cierra; si la cascada movió otras tareas: toast info "Se movieron 3 tareas que dependían de esta."
-- Cerrar con cambios sin guardar → `ConfirmAction` "¿Descartar los cambios?" / **Descartar**.
-- Eliminar: sin hijas, directo (queda en el historial); con hijas, `ConfirmAction` "¿Eliminar «Diseño» y sus 4 tareas?"
-  / "Podés recuperarlas desde el historial." → **Eliminar**.
+     mismo día en los dos). Cambiar el inicio mueve la tarea (el fin se corre igual y conserva la duración, como /core
+     y el Gantt); cambiar el fin la alarga o la acorta. Debajo, en `text-subtle`: "Duración: 5 días (12–16 oct)". En
+     Hito, un solo campo **Fecha**. En una fase con tareas, deshabilitadas con "Las fechas de una fase salen de sus
+     tareas." Fin anterior al inicio → "El fin no puede ser anterior al inicio." al guardar (después, en vivo).
+  4. **Responsable** (`UserPicker` simple con los miembros del proyecto, "Sin asignar").
+  5. **Avance** (`NumberInput` 0–100, paso 5, sufijo "%") con una barra de progreso al lado. No aparece en hitos. En
+     fases es de solo lectura con el valor guardado ("El avance de una fase no se edita desde el detalle."): /core
+     todavía no lo calcula (11).
+  6. **Fase** (`Select` con las fases del proyecto, con sangría por nivel, sin la propia ni sus descendientes; "Sin
+     fase").
+  7. **Predecesoras**: lista (nombre + rango de fechas + quitar) y un `Select` "Agregar predecesora…" con las demás
+     tareas. **Se aplican al momento** (cada una es su propio cambio en el historial): /core valida al agregar y, si
+     rechaza (ciclo, su propia fase), el motivo aparece debajo del select con el texto de /core. Ayuda: "Se agrega al
+     momento. La tarea empieza después de que terminan todas sus predecesoras." Sin predecesoras: "No depende de
+     ninguna tarea."
+- **Footer:** **Eliminar** (ghost danger, izquierda), **Cancelar** y **Guardar** (primario, deshabilitado sin cambios;
+  también `Ctrl/⌘ + Enter`). Guardar manda **un solo** `update-task` con los campos 1 a 6 que cambiaron (un changeset)
+  y cierra; si la cascada movió otras tareas: toast info "Se movieron 3 tareas que dependían de esta." (cuenta tareas
+  e hitos, no las fases recalculadas). Si /core rechaza, el error va al campo (nombre, tipo, fechas, avance, fase) o a
+  un `Alert` arriba, y el drawer queda abierto.
+- Cerrar con cambios sin guardar → `ConfirmAction` "¿Descartar los cambios?" / "Los cambios que no guardaste en esta
+  tarea se pierden." / **Descartar**.
+- Eliminar: sin hijas, directo (queda en el historial); con hijas, `ConfirmAction` "¿Eliminar «Diseño» y sus 4
+  tareas?" / "Podés recuperarlas desde el historial." → **Eliminar**. Después se cierra y se limpia la selección.
+- **Por qué Guardar y no guardar por campo:** la spec pide Cancelar y Descartar, y cambiar fechas y responsable es una
+  sola intención que tiene que quedar como un solo cambio revertible (AGENTS §10). Las predecesoras son la excepción:
+  no hay una acción del dominio que combine `update-task` con links, y avisar un ciclo recién al guardar sería tarde.
+- **Realtime con el drawer abierto:** cada campo muestra lo que tipeó el usuario si lo tocó, o el valor vivo del store
+  si no. Un cambio de otra persona se ve al instante en lo que no se está editando y nunca pisa lo que se tipea. Si
+  otra persona cambió un campo que el usuario también editó, aparece un `Alert` warning "Otra persona cambió esta
+  tarea" / "Lo que no tocaste ya está actualizado. Si guardás, tus cambios en nombre reemplazan los suyos." con
+  **Usar sus valores** (descarta lo propio en esos campos). Al guardar se mandan solo los campos que difieren de la
+  versión viva. Si otra persona borra la tarea: `Alert` "Esta tarea se eliminó" / "Otra persona la eliminó mientras la
+  veías. Podés recuperarla desde el historial.", campos deshabilitados y solo **Cerrar**.
+- **Proyecto archivado:** `Alert` info, campos deshabilitados, sin agregar ni quitar predecesoras, footer con
+  **Cerrar**.
 
 ### 6.7 Lista (`view=list`)
 
@@ -814,13 +857,15 @@ Contrato y uso desde la pantalla: `src/gantt/README.md`.
 
 ## 11. Abierto para las fases siguientes
 
-- **Fase 4/6:** indicador de conexión realtime en el header del proyecto (diseño en 4.4).
 - **Fase 5 (resuelto en la 5b):** la fase es un corchete dibujado por el template, sin parches (7.2).
 - **Avance de las fases:** 6.6.1 dice que se muestra calculado; `/core` hoy no lo calcula. El Gantt y la Lista muestran
   el guardado y no dejan editarlo. Falta la regla en `/core` (por ejemplo, promedio ponderado por duración).
 - **Tooltip de la barra:** hoy es el nativo del navegador (7.2). Si se quiere uno propio (400 ms, con avatar), va como
   componente de `/src/ui`.
-- **Fase 6:** ayuda de atajos (`?`). (La paginación del historial quedó en 6.8 y la vista de usuarios en celular,
-  en 6.10.)
+- **Fase 6 (resuelto en la 6b):** ayuda de atajos (`?`, 6.6). (La paginación del historial quedó en 6.8 y la vista de
+  usuarios en celular, en 6.10.)
+- **Realtime en el proyecto (6.6):** el `Tag` "Sin conexión" y el resaltado de la fila cambiada por otra persona
+  necesitan que el store exponga el estado de la suscripción (`SyncEngine` / `useProject` no lo tienen); los ids
+  remotos ya llegan en `lastChange`.
 - **Tema y borradores:** si en el uso real molesta perder un borrador al cambiar de tema, evaluar mantener siempre
   `Willow` y resolver el oscuro solo con variables (ver `docs/ui-ux.md` §2.5 y el reporte de la Fase 3).
