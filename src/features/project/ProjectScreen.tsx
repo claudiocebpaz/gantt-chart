@@ -111,8 +111,8 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
   if (!readonly) {
     toolbarItems.push(
       { id: 'new-task', label: 'Nueva tarea', icon: 'plus', variant: 'primary', onClick: () => create('task') },
-      { id: 'new-phase', label: 'Fase', icon: 'folder', onClick: () => create('summary') },
-      { id: 'new-milestone', label: 'Hito', icon: 'flag', onClick: () => create('milestone') },
+      { id: 'new-phase', label: 'Fase', onClick: () => create('summary') },
+      { id: 'new-milestone', label: 'Hito', onClick: () => create('milestone') },
     );
   }
   if (search.view === 'gantt' && tasks.length > 0) toolbarItems.push({ type: 'spacer' }, ...viewItems);
