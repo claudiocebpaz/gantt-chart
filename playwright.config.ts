@@ -6,6 +6,7 @@ const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8090';
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  globalSetup: './tests/e2e/global-setup.ts',
   outputDir: 'test-results/e2e',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
