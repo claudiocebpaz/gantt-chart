@@ -2,7 +2,7 @@
 // - fechas: PB guarda `"YYYY-MM-DD 00:00:00.000Z"`; el dominio usa `"YYYY-MM-DD"`. La conversión
 //   es por string (slice / concatenación), sin `Date`, así no hay corrimientos por zona horaria;
 // - relaciones vacías: PB usa `''`; el dominio usa `null`.
-import type { ChangesetDraft, DateOnly, Link, LinkData, Task, TaskData, TaskType } from '@core/domain';
+import type { Change, ChangesetDraft, DateOnly, Link, LinkData, Task, TaskData, TaskType } from '@core/domain';
 import type { ChangesetEntry, ProjectInfo, UserSummary } from '@core/sync';
 import type PocketBase from 'pocketbase';
 import type { RecordModel } from 'pocketbase';
@@ -153,11 +153,39 @@ export function toChangesetEntry(pb: PocketBase, r: ChangesetRecord): ChangesetE
     project: r.project,
     user: r.user,
     summary: r.summary,
-    changes: Array.isArray(r.changes) ? r.changes : [],
+    changes: Array.isArray(r.changes) ? r.changes.map(toChange) : [],
     reverts: fromRelation(r.reverts),
     created: r.created,
     author: author ? toUserSummary(pb, author) : null,
   };
+}
+
+/**
+ * Un snapshot guardado en un changeset, llevado al contrato del dominio (`TaskData` / `LinkData`):
+ * sin `version`, relaciones vacías como `null` y fechas date-only. Los changesets de la app ya
+ * vienen así; esto cubre los viejos o escritos por fuera (un seed, un script), que si no
+ * `detectConflicts` marcaría como conflictos falsos. Solo toca las claves presentes.
+ */
+function toSnapshot<T extends TaskData | LinkData>(entity: Change['entity'], value: T | null): T | null {
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = { ...value };
+  delete out.version;
+  if (entity === 'task') {
+    for (const key of ['parent', 'assignee'] as const) {
+      if (key in out) out[key] = fromRelation(out[key] as string | null | undefined);
+    }
+    for (const key of ['start', 'end'] as const) {
+      if (typeof out[key] === 'string') out[key] = fromPbDate(out[key]);
+    }
+  }
+  return out as T;
+}
+
+function toChange(change: Change): Change {
+  if (change === null || typeof change !== 'object') return change;
+  return change.entity === 'task'
+    ? { ...change, before: toSnapshot('task', change.before), after: toSnapshot('task', change.after) }
+    : { ...change, before: toSnapshot('link', change.before), after: toSnapshot('link', change.after) };
 }
 
 // ---------------------------------------------------------------------------
