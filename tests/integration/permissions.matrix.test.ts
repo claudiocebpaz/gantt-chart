@@ -241,7 +241,7 @@ const collections: CollectionSpec[] = [
         // create: admin o miembro, version 0 y source/target del mismo proyecto.
         name: 'create',
         run: async (c) => {
-          const [s, t] = await freshTasks(c.fx, 2);
+          const [s, t] = (await freshTasks(c.fx, 2)) as [TaskRecord, TaskRecord];
           return c.client
             .collection('links')
             .create({ project: c.fx.project.id, source: s.id, target: t.id, type: 'e2s', version: 0 });
@@ -251,7 +251,7 @@ const collections: CollectionSpec[] = [
       {
         name: 'update',
         run: async (c) => {
-          const [s, t] = await freshTasks(c.fx, 2);
+          const [s, t] = (await freshTasks(c.fx, 2)) as [TaskRecord, TaskRecord];
           const link = await c.fx.superuser
             .collection('links')
             .create<LinkRecord>({ project: c.fx.project.id, source: s.id, target: t.id, type: 'e2s', version: 0 });

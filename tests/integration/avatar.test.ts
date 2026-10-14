@@ -24,7 +24,7 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 /** PNG RGB de `size`×`size` píxeles, con un degradé, armado a mano (sin dependencias). */
-function makePng(size: number): Uint8Array {
+function makePng(size: number): Uint8Array<ArrayBuffer> {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
@@ -36,12 +36,12 @@ function makePng(size: number): Uint8Array {
     for (let x = 0; x < size; x += 1) row.set([(x * 255) / size, (y * 255) / size, 0xd2], 1 + x * 3);
     rows.push(row);
   }
-  return Buffer.concat([
+  return new Uint8Array(Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr),
     chunk('IDAT', deflateSync(Buffer.concat(rows))),
     chunk('IEND', new Uint8Array(0)),
-  ]);
+  ]));
 }
 
 describe('avatar de usuario', () => {
