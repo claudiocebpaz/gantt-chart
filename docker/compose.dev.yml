@@ -9,6 +9,8 @@ services:
       target: runtime
     env_file: ../.env
     environment:
+      # Desarrollo: el entrypoint acepta los placeholders de .env.example (ver docs/operacion.md).
+      APP_ENV: development
       APP_URL: http://localhost:${DEV_WEB_PORT:-5173}
       SMTP_ENABLED: "true"
       SMTP_HOST: mailpit

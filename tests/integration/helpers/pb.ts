@@ -18,7 +18,7 @@ export const TEST_ENCRYPTION_KEY = 'test-only-encryption-key-32chars';
  *
  * Los rate limits son holgados a propósito: todos los clientes de un test salen de 127.0.0.1 y
  * comparten contadores. Para testear el rate limiting, pasá los valores en `env` (o `null` para
- * que la variable no exista y apliquen los DEFAULTS de la migración: 300/10 s, 10/60 s, 3/300 s).
+ * que la variable no exista y apliquen los DEFAULTS de la migración: 300/10 s, 10/60 s, 10/300 s).
  * SMTP_HOST y SMTP_PORT se toman del proceso si están (en compose.test apuntan a Mailpit).
  */
 export const TEST_ENV_DEFAULTS: Readonly<Record<string, string>> = {

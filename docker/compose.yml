@@ -5,6 +5,9 @@ services:
   app:
     image: gantt-pm:latest
     env_file: ../.env
+    environment:
+      # Fuerza el chequeo estricto del entrypoint (sin placeholders de .env.example), aunque .env diga otra cosa.
+      APP_ENV: production
     volumes:
       - pb_data:/pb/pb_data
     ports:
