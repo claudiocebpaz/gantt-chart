@@ -5,7 +5,7 @@ vendoreados (excepción aprobada de AGENTS §8.1). **Sin entrada, no se mergea.*
 reemplaza, puntos de SVAR que toca, archivos, tests y criterio de retiro.
 
 Versiones: react-core 2.6.1, react-menu 2.6.1, react-toolbar 2.6.1, core-locales 2.6.1 (las que declara react-gantt 2.8.1).
-La Fase 5 agrega acá las extensiones del Gantt y la grilla (templates, editor propio, `overrides.css`).
+Gantt: react-gantt 2.8.1 (E-05 a E-11, Fase 5a). La Fase 5b agrega templates, celdas, locale y `overrides.css`.
 
 ---
 
@@ -125,3 +125,98 @@ La Fase 5 agrega acá las extensiones del Gantt y la grilla (templates, editor p
 - **Tests:** `tests/ui/overlays.test.tsx` (`useNotify`), `selection.test.tsx` (UserPicker con plantilla),
   `menus.test.tsx` (ítem deshabilitado), `portal-context.test.tsx` (locale `es`).
 - **Criterio de retiro:** cuando los `.d.ts` de SVAR los declaren; borrar el cast correspondiente.
+
+---
+
+## E-05 · Las acciones del Gantt las decide /core (interceptar → /core → re-emitir)
+
+- **Escalón:** 4 (lógica propia en `/core`), sobre la API pública (escalón 2).
+- **Qué reemplaza:** lo que SVAR haría solo al arrastrar, redimensionar, cambiar el avance, crear, mover, borrar o
+  vincular tareas. SVAR solo muestra lo que decide /core (cascada, ciclos, fases, borrado lógico, changeset).
+- **Cómo:** cada acción se intercepta, se traduce a una `Action` del dominio (`src/gantt/mapping.ts`), se despacha al
+  store (que la aplica y la persiste en un batch) y el intercept devuelve `false`. Lo que cambió (`result.updated`) se
+  re-emite con `api.exec(..., { __fromCore: true })`; los intercepts dejan pasar esa marca y los `update-task` internos
+  de SVAR (`eventSource`) sin persistir. Ids siempre del dominio (nunca los temporales de SVAR).
+- **Puntos de SVAR:** `update-task`, `add-task`, `move-task`, `delete-task`, `add-link`, `delete-link` (payloads en
+  `SVAR_SURFACE.md`).
+- **Archivos:** `src/gantt/handlers/*` (un archivo por acción, `registerHandlers`), `src/gantt/mapping.ts`,
+  `src/gantt/handlers/placement.ts`.
+- **Tests:** `tests/svar-contract/actions.test.tsx`, `mapping.test.tsx`, `summaries.test.tsx`.
+- **Criterio de retiro:** no se retira mientras el negocio viva en `/core` (AGENTS §2). En cada upgrade, si un payload
+  cambia, fallan los tests de contrato. Si SVAR MIT sumara algo equivalente a una regla nuestra (por ejemplo, validar
+  ciclos al crear un link), se evalúa dejarle solo la parte visual.
+
+## E-06 · Editor propio en vez del de SVAR (`show-editor`)
+
+- **Escalón:** 3 (reemplazo por punto previsto).
+- **Qué reemplaza:** el `Editor` de react-gantt. Doble clic en una barra o una fila → `onOpenTask(id)`; la pantalla abre
+  el TaskDrawer (Fase 6b, hecho con `/src/ui`). `show-editor` se bloquea, así `activeTask` nunca se setea (si se
+  seteara, cada `select-task` volvería a disparar `show-editor`).
+- **Archivos:** `src/gantt/handlers/showEditor.ts`.
+- **Tests:** `actions.test.tsx` ("doble clic en una barra avisa onOpenTask…").
+- **Criterio de retiro:** si algún día se usa el `Editor` de SVAR envuelto en `/src/ui` (hoy contradice AGENTS §9).
+
+## E-07 · Store → SVAR: reconciliación por id y re-inicialización en cada carga
+
+- **Escalón:** 2 (API pública), con conocimiento del comportamiento de las fases (ver abajo).
+- **Qué reemplaza:** pasarle a SVAR cada cambio por la prop `tasks` (re-inicializa su store: pierde selección y es
+  caro). Los cambios que no vienen del adapter (toolbar y TaskDrawer, otros usuarios, rollback, recarga) se aplican por
+  id con `add-task` / `move-task` / `update-task` / `delete-task` / `add-link` / `delete-link` + `__fromCore`. Una
+  carga (`origin: 'load'`) sí re-inicializa SVAR con un snapshot nuevo (props `tasks`/`links`), conservando scroll y
+  apertura de fases.
+- **Dependencia de comportamiento:** a una fase con hijas no se le mandan fechas, ni al cargar ni al reconciliar: SVAR
+  las deriva (min/max, igual que /core). Si se las mandáramos, un `update-task` que cambia el inicio de la fase haría que
+  SVAR corra todas sus hijas (`moveSummaryKids`), también las que /core no movió (por ejemplo, si el evento realtime de
+  la fase llega antes que los de sus hijas).
+- **Archivos:** `src/gantt/bridge.ts`, `src/gantt/GanttView.tsx`.
+- **Tests:** `tests/svar-contract/reflect.test.tsx` (remote, eventos desordenados, rollback, reload, local, load),
+  `summaries.test.tsx`.
+- **Criterio de retiro:** si SVAR ofrece un modo controlado (actualizar `tasks` por diff sin re-inicializar) o una
+  fuente documentada para aplicar cambios ya calculados sin recálculo, se reemplaza la reconciliación por eso.
+
+## E-08 · Volver la barra a su lugar si /core rechaza un arrastre
+
+- **Escalón:** 2-3 (acción pública `drag-task` y campos `$x`/`$w` tipados en `IGanttTask`).
+- **Qué agrega:** SVAR mueve la barra en pantalla durante el arrastre y, si el `update-task` final se bloquea, la deja
+  donde se soltó. El adapter guarda `$x`/`$w` al empezar (intercept de `drag-task`) y, si /core rechaza (por ejemplo,
+  `no-changes` al soltar antes de que termine la predecesora), restaura con `drag-task {left, width, inProgress: false}`,
+  lo mismo que hace SVAR cuando se suelta sin mover (también reacomoda las hijas de una fase).
+- **Archivos:** `src/gantt/handlers/dragTask.ts`, `updateTask.ts`.
+- **Tests:** `actions.test.tsx` ("soltar antes de que termine la predecesora…").
+- **Criterio de retiro:** si SVAR recalcula la geometría cuando se bloquea un `update-task`, o documenta una forma de
+  cancelar un arrastre.
+
+## E-09 · Fin del arrastre de filas en `api.on` en vez de `intercept`
+
+- **Escalón:** 2.
+- **Qué cambia del patrón:** el cierre del arrastre (`move-task {inProgress: false}`) no se bloquea: en su handler SVAR
+  limpia `$reorder` y las fases que tocó. Después (`api.on`) se lee dónde quedó la fila, /core decide `{parent, sort}`
+  y, si rechaza o no hubo cambio, la fila vuelve a su lugar del dominio con `move-task` + `__fromCore`. Los
+  movimientos directos (sin `inProgress`) sí siguen el patrón de intercept.
+- **Archivos:** `src/gantt/handlers/moveTask.ts`.
+- **Tests:** `actions.test.tsx` ("arrastrar una fila…", "si /core rechaza dónde quedó la fila, vuelve a su lugar").
+- **Criterio de retiro:** si SVAR permite bloquear el cierre sin dejar estado colgado, o emite un evento de "soltar"
+  aparte.
+
+## E-10 · Acciones de SVAR bloqueadas
+
+- **Escalón:** 2.
+- **Qué bloquea:** `copy-task` (copia en su árbol sin pasar por `add-task`), `update-link` (tipo y lag: v2) y los
+  atajos Ctrl+C / Ctrl+X / Ctrl+V de la grilla (`hotkey`). Backspace y Ctrl+D (borrar la seleccionada) siguen: van a
+  `delete-task`, que decide /core o la pantalla (`onDeleteTask`).
+- **Archivos:** `src/gantt/handlers/guards.ts`.
+- **Tests:** `actions.test.tsx` ("copy-task, update-link y Ctrl+C / Ctrl+X / Ctrl+V no hacen nada").
+- **Criterio de retiro:** por acción, cuando la función exista en el dominio (copiar tareas, tipos de dependencia en v2).
+
+## E-11 · Puntos previstos de SVAR envueltos en tipos del dominio
+
+- **Escalón:** 3 (template de barra, celdas y columnas, formato de escalas, `highlightTime`).
+- **Qué agrega:** la Fase 5b escribe el template de barra, las celdas, los formatos y el fondo de los días en términos
+  del dominio (`GanttBarProps`, `GanttCellProps`, `GanttScale`, `highlightDay(date: "YYYY-MM-DD")`). `src/gantt/config.ts`
+  los envuelve en los componentes y funciones que espera SVAR (estables por componente). El menú contextual no usa el
+  `ContextMenu` de SVAR: `GanttView` resuelve la tarea con `locateTask` y llama a `onContextMenu`; la pantalla abre el
+  `ContextMenu` de `/src/ui`.
+- **Archivos:** `src/gantt/config.ts`, `src/gantt/types.ts`, `src/gantt/GanttView.tsx`.
+- **Tests:** `api.test.tsx` ("puntos de extensión").
+- **Criterio de retiro:** por punto, si se vuelve a lo que SVAR muestra por defecto. La Fase 5b registra acá sus
+  templates y `overrides.css`.

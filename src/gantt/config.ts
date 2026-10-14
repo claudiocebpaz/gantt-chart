@@ -27,7 +27,6 @@ export type MitGanttProps = Pick<
   | 'readonly'
   | 'taskTemplate'
   | 'highlightTime'
-  | 'cellBorders'
   | 'init'
 >;
 
