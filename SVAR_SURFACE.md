@@ -7,7 +7,7 @@ en el mismo cambio que agrega un uso (AGENTS §8.4). En un upgrade (§8.5) se co
 - Fuente de verdad: los `.d.ts` instalados; cuando la skill documenta algo que los tipos no declaran, se marca con
   **(doc)** y está registrado en `EXTENSIONS.md` E-04.
 - Dónde se importa: `@svar-ui/react-core`, `react-menu`, `react-toolbar` y `core-locales` solo en `src/ui`;
-  `react-gantt` y `react-grid` solo en `src/gantt` (Fase 5).
+  `react-gantt` y `react-grid` solo en `src/gantt`.
 
 ## Versiones
 
@@ -17,8 +17,8 @@ en el mismo cambio que agrega un uso (AGENTS §8.4). En un upgrade (§8.5) se co
 | `@svar-ui/react-menu` | 2.6.1 | `src/ui/Menu.tsx` |
 | `@svar-ui/react-toolbar` | 2.6.1 | `src/ui/Toolbar.tsx` |
 | `@svar-ui/core-locales` | 2.6.1 | `src/ui/locale.ts` |
-| `@svar-ui/react-gantt` | 2.8.1 | `src/gantt` (Fase 5) |
-| `@svar-ui/react-grid` | 2.7.6 | `src/gantt` (Fase 5) |
+| `@svar-ui/react-gantt` | 2.8.1 | `src/gantt` |
+| `@svar-ui/react-grid` | 2.7.6 | `src/gantt` (hoy solo su CSS, que usa la grilla del Gantt) |
 
 ---
 
@@ -143,12 +143,116 @@ contexto los maneja nuestro wrapper para poder dar teclado y foco.
 
 ---
 
-## Gantt (`@svar-ui/react-gantt`) — Fase 5
+## Gantt (`@svar-ui/react-gantt`)
 
-_Pendiente. La Fase 5 lista acá props, acciones interceptadas (con payload), métodos de `api`, templates, tema del
-Gantt (`Willow`/`WillowDark` de react-gantt con `fonts={false}`) y variables `--wx-gantt-*` que mapea desde
-`--app-gantt-*` (el mapeo base ya está en `src/ui/theme.css`)._
+Adapter en `src/gantt` (Fase 5a; contrato en `src/gantt/README.md`). La parte visual (template de barra, celdas, locale,
+escalas finas, `overrides.css`) la completa la Fase 5b. Todo lo de esta sección tiene test de contrato en
+`tests/svar-contract/` (`actions`, `api`, `summaries`, `reflect`, `mapping`), en Chromium con TZ `America/Santiago`.
 
-## Grid (`@svar-ui/react-grid`) — Fase 5
+### Componentes, tipos y estilos
 
-_Pendiente._
+| API | Uso | Dónde |
+|---|---|---|
+| `Gantt` | el componente, con las props de abajo | `GanttView.tsx` |
+| `Willow`, `WillowDark` | `fonts={false}` siempre (E-01); según `useThemePreference().resolved`. Anidan los de core y grid. Cambiar de tema re-monta el Gantt | `GanttView.tsx` |
+| `locateTask(ev, api)` | tarea bajo el puntero para el menú contextual (barra, fila o fila del timeline). Exportado y tipado en los `.d.ts` 2.8.1 | `GanttView.tsx` |
+| Tipos | `IApi`, `ITask`, `ILink`, `TID`, `IColumnConfig`, `IScaleConfig` (no salen de `src/gantt`) | todo `src/gantt` |
+| CSS | `@svar-ui/react-gantt/style.css` y `@svar-ui/react-grid/style.css`. **Nunca `all.css`**: trae `@font-face` de Roboto y Open Sans apuntando a `cdn.svar.dev` | `GanttView.tsx` |
+
+### Props (todas MIT; lista blanca `MitGanttProps` en `src/gantt/config.ts`)
+
+| Prop | Valor |
+|---|---|
+| `tasks` | snapshot del dominio (ver campos abajo); se pasa una vez por carga |
+| `links` | links activos con las dos tareas visibles |
+| `scales` | por zoom (`DEFAULT_ZOOM_LEVELS`); `format` string de SVAR o función, `css` opcional |
+| `columns` | `IColumnConfig[]` con `id`, `header`, `width`/`flexgrow`, `align`, `template(value, row)` o `cell` (`{ row }`) |
+| `cellWidth` | por zoom (40 día, 120 semana y mes) |
+| `cellHeight` | 36 · `scaleHeight` 28 |
+| `lengthUnit` | `'day'` fijo: el `diff` de un arrastre es en días en todos los zooms |
+| `durationUnit` | `'day'` |
+| `readonly` | proyecto archivado |
+| `taskTemplate` | componente `{ data }` (envuelto: el nuestro recibe `GanttBarProps`) |
+| `highlightTime(date, unit)` | clase CSS por día (envuelta: la nuestra recibe `"YYYY-MM-DD"`) |
+| `init(api)` | estable (`useCallback`): si cambia, SVAR re-inicializa su store |
+
+**Cualquier cambio de identidad de una prop de configuración re-inicializa el store de SVAR** (`dataStore.init`): todo
+se memoiza. La re-inicialización conserva el scroll (`preserveLayout`) pero borra la selección (el adapter la re-aplica).
+`init` corre una sola vez, en un `useEffect` después del primer render.
+
+No usamos (PRO o innecesario): `schedule`, `criticalPath`, `baselines`, `undo`, `calendar(s)`, `splitTasks`, `summary`,
+`markers` (en MIT `isCommunity()` los anula: la línea de "Hoy" no puede ser un marker), `resources`, `assignments`,
+`groupBy`, `wbs`, `placeholderRow`, `unscheduledTasks`, `inactiveTasks`, `slack`, `deadlines`, `progressLine`,
+`sCurve`, `rollups`, `projectStart/End`, `zoom` (Ctrl+rueda), `selected`/`activeTask` (la selección va por acción),
+`start`/`end` (escala automática), `inclusiveEnd`, `cellBorders`, `displayMode`, `gridWidth`. Tampoco `Toolbar`,
+`ContextMenu`, `Editor`, `Tooltip` ni `HeaderMenu` de react-gantt: lo que no es barra ni grilla se arma con `/src/ui`.
+
+### Datos
+
+- **Tarea:** `id` (el del dominio, string), `text`, `type` (`task` | `summary` | `milestone`), `start: Date`,
+  `end: Date` (exclusivo; un hito va sin `end`: SVAR lo normaliza a `duration: 0`), `progress`, `parent` (`0` = raíz),
+  `open` (fases), `assignee` (campo propio; `ITask` acepta claves extra). **Nunca `duration`**: si viene, SVAR recalcula
+  `end` con ella. A una fase con hijas no se le pasan `start`/`end`: SVAR las deriva (`parseTreeDates`).
+- **Link:** `id`, `source`, `target`, `type: 'e2s'` (finish-to-start).
+- Fechas: `Date` locales; conversión solo en `src/gantt/mapping.ts`.
+
+### Acciones interceptadas (payload real de 2.8.1)
+
+Patrón AGENTS §8.3: el intercept decide con /core y devuelve `false`; lo que decidió /core se re-emite con la marca
+propia `__fromCore: true`, que todos los intercepts dejan pasar. Nunca se reutiliza `eventSource` (`'remote'` saltea
+todo recálculo).
+
+| Acción | Payload que emite SVAR | Qué hace el adapter |
+|---|---|---|
+| `update-task` (soltar una barra) | `{ id, diff, task: { start, end } }` con las fechas **previas**; al redimensionar, solo `start` o solo `end`. Durante el arrastre solo hay `drag-task` | `update-task` de /core con las fechas del dominio desplazadas `diff` días |
+| `update-task` (avance) | `{ id, task: { progress }, inProgress: true }` varias veces y uno final `inProgress: false` | pasa en curso; persiste el final |
+| `update-task` (grilla, editor) | `{ id, task: <la tarea entera> }` | a /core van solo los campos que cambiaron |
+| `update-task` (interno) | trae `eventSource` (`update-task`, `add-task`, `move-task`, `delete-task`…): derivar una fase, mover sus hijas, normalizar | pasa sin persistir |
+| `drag-task` | `{ id, left, width, inProgress: true, start? }`; filas: `{ id, top, inProgress }`; al soltar sin mover, `{ id, left, width, inProgress: false }` | guarda la geometría inicial; si /core rechaza el arrastre, la restaura con `exec('drag-task', { id, left, width, inProgress: false })` (E-08) |
+| `add-task` | `{ target?, mode?: 'child' \| 'before' \| 'after', index?, task, show?, select? }` (columna "+": `mode: 'child'`) | `create-task` con el id del dominio; después `select-task` |
+| `move-task` (arrastrar fila) | `{ id, mode: 'before' \| 'after', target, inProgress: true }` repetido, y cierra con `{ …, inProgress: false }` | pasa en curso; el cierre pasa y se decide en `api.on` (E-09) |
+| `move-task` (directo) | `{ id, mode: 'before' \| 'after' \| 'child' \| 'up' \| 'down', target }` (también de `indent-task`) | `update-task {parent, sort}` |
+| `delete-task` | `{ id }` (Backspace o Ctrl+D con la tarea seleccionada: `hotkey` → `handleAction`) | borrado lógico, o `onDeleteTask` de la pantalla |
+| `add-link` | `{ link: { source, target, type } }` (`e2s` = final → inicio; los otros tipos salen de unir otros extremos) | `create-link`; tipos que no son `e2s`: aviso (v2) |
+| `delete-link` | `{ id }` (flecha seleccionada → botón borrar) | borrado lógico |
+| `show-editor` | `{ id }` (doble clic en barra o fila) | `onOpenTask`; se bloquea (`activeTask` queda vacío) |
+| `select-task` | `{ id, toggle, range }` (barra) o con `show: 'xy', focus: 'grid'` (fila) | se fuerza selección simple; `api.on` avisa `onSelectTask` |
+| `copy-task`, `update-link` | — | bloqueadas (E-10) |
+| `hotkey` | `{ key, event, eventSource? }`; Ctrl+C/X/V, Ctrl+D, Backspace, flechas | bloquea `ctrl+c`, `ctrl+x`, `ctrl+v` (E-10) |
+
+### Acciones que ejecuta el adapter (`exec`, con `__fromCore`)
+
+`update-task {id, task}` (campos que cambiaron), `add-task {task: {id, …}, target, mode, select: false}`,
+`delete-task {id}`, `move-task {id, target, mode: 'before' | 'after' | 'child'}`, `add-link {id, link}`,
+`delete-link {id}`, `drag-task` (restaurar), `select-task {id, show: 'xy'}` y `{id, toggle: true, show: false}`
+(deseleccionar), `scroll-chart {date}`.
+
+### Métodos de `api`
+
+| Método | Uso |
+|---|---|
+| `intercept(action, cb, { tag })` | handlers. El último registrado corre primero; `false` o una Promise que resuelve a `false` corta la cadena (ni store ni `on`) |
+| `on(action, cb, { tag })` | después de que SVAR aplicó la acción (cierre del arrastre de filas, aviso de selección) |
+| `detach(tag)` | quitar los handlers al desmontar o re-montar |
+| `exec(action, payload)` | devuelve una `Promise`, pero los handlers corren sincrónicos: el árbol cambia en el momento. El estado derivado (`_tasks`, geometría) se recalcula después (`setStateAsync`, `setTimeout`) |
+| `getState()` | `tasks` (árbol: `byId(id)`, `byId(0)` = raíz, `.data` = hijas), `links` (`byId`, `forEach`), `selected`, `scrollLeft` (tests) |
+| `getTask(id)` | la tarea del árbol (`undefined` si no está); `$x`/`$w` para restaurar un arrastre |
+
+### Comportamiento de SVAR del que dependemos (cubierto por tests)
+
+- **Fases:** SVAR MIT deriva una fase con hijas como min inicio / max fin (un hito cuenta su inicio), igual que /core.
+  Si un `update-task` del usuario cambia el inicio de una fase con hijas, SVAR corre las hijas (`moveSummaryKids`): por
+  eso el adapter no le manda fechas a una fase con hijas.
+- Los `update-task` internos traen `eventSource`.
+- Un `move-task {inProgress: false}` bloqueado deja la fila marcada (`$reorder`) y el estado del arrastre sin limpiar.
+- Un `update-task` bloqueado después de un arrastre deja la barra donde se soltó.
+- `add-task` usa `task.id` si viene; `add-link`, `link.id`.
+
+### Variables CSS
+
+`--wx-gantt-*` mapeadas desde `--app-gantt-*` en `src/ui/theme.css` (sección 2). `src/gantt/gantt.css` solo da alto
+al contenedor `.gantt-host`.
+
+## Grid (`@svar-ui/react-grid`) — Fase 5b
+
+_Pendiente (vista de lista). Hoy solo se importa `@svar-ui/react-grid/style.css`, que necesita la grilla del Gantt._
