@@ -80,7 +80,17 @@ Todos los controles toman `id`, `aria-describedby`, `aria-invalid` y requerido d
 | `Card` | `{ children, padding?: 'none' \| 'md' (def.) \| 'lg', as?: 'section' \| 'div' \| 'article', ariaLabel? }` |
 | `Page` | `{ children, width?: 'default' (1120 px) \| 'narrow' (720 px) \| 'full' }` — contenedor de cada pantalla. |
 | `PageHeader` | `{ title, description?, actions?, eyebrow? }` — el único `h1` de la pantalla. |
-| `HistoryTimeline` | `{ entries: HistoryEntry[], onRevert?(id), revertingId?, now?: Date, hasMore?, loadingMore?, onLoadMore?() }` — `HistoryEntry = { id, user: AvatarUser, summary: ReactNode, at: ISO, details?, tags?: { label, tone? }[], canRevert? }`. `formatDayHeading(date, now)`. |
+| `HistoryTimeline` | `{ entries: HistoryEntry[], onRevert?(id), revertingId?, now?: Date, hasMore?, loadingMore?, onLoadMore?() }` — `HistoryEntry = { id, user: AvatarUser, summary: ReactNode, at: ISO, details?, tags?: { label, tone? }[], canRevert?, anchorId?, highlighted? }`. `anchorId` es el `id` del `<li>` (enfocable con `tabIndex=-1`) para enlazar una entrada desde otra; `highlighted` la resalta. La hora lleva la fecha completa como tooltip. `formatDayHeading(date, now)`. |
+
+## Fechas para mostrar
+
+Strings date-only `"YYYY-MM-DD"`, sin `Date` (seguras con DST). Formatos de `docs/ui-ux.md` §7.5 y §9.1.
+
+| Exportación | API |
+|---|---|
+| `formatShortDate(iso, today?)` | `"12 oct"`; con año si no es el de `today`: `"12 oct 2027"`. |
+| `formatDateRange(start, endInclusive, today?)` | Rango **inclusivo**: `"12 oct"`, `"12–16 oct"`, `"28 oct – 3 nov"`, `"30 dic 2026 – 2 ene 2027"`. El fin exclusivo del dominio se pasa por `toDisplayEnd` de `@core/domain` antes. |
+| `todayIso(now?)` | El día calendario local (`"YYYY-MM-DD"`). |
 
 ## Clases utilitarias
 
@@ -109,6 +119,7 @@ usan estas clases propias (definidas en `components.css`): `app-link-button`, `a
 | Menu, ContextMenu | `Menu` de `@svar-ui/react-menu` + `Portal` |
 | Toolbar | `Toolbar` de `@svar-ui/react-toolbar` |
 | AvatarUpload, Tag, Alert, EmptyState, Spinner, ProgressBar, Card, Page, PageHeader, HistoryTimeline, FormField, AppLogo | HTML/CSS propio |
+| formatShortDate, formatDateRange, todayIso | TS propio (no depende de la librería) |
 
 Lo que la API de SVAR no expone (aria-*, `autocomplete`, `name`, `type` de los botones, roles de menú y pestañas) se
 agrega sobre su markup con `internal/dom.ts → useDomPatch`. Es una extensión registrada en `EXTENSIONS.md`.
