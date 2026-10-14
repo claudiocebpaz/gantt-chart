@@ -1,0 +1,93 @@
+/*
+ * Clases de SVAR Gantt 2.8.1 / Grid 2.7.6 que el template de barra y la Lista necesitan tocar (AGENTS §8.2, escalón 5).
+ * Todas son clases que la skill de SVAR documenta como hooks de estilo; cada regla está registrada en EXTENSIONS.md
+ * (E-13 a E-15) con su criterio de retiro. Siempre dentro de `.gantt-host` / `.list-host`.
+ */
+
+/* E-13 · La caja de la barra de SVAR queda transparente: el dibujo lo hace el template (24 px, corchete, rombo). */
+.gantt-host .wx-bar.wx-task,
+.gantt-host .wx-bar.wx-summary,
+.gantt-host .wx-bar.wx-task.wx-selected,
+.gantt-host .wx-bar.wx-summary.wx-selected,
+.gantt-host .wx-bar.wx-task:hover,
+.gantt-host .wx-bar.wx-summary:hover {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.gantt-host .wx-bar .wx-progress-wrapper,
+.gantt-host .wx-bar.wx-milestone > .wx-content {
+  display: none;
+}
+
+/* El avance de una fase no se arrastra (docs/ui-ux.md §6.6.1: en fases no aplica). */
+.gantt-host .wx-bar.wx-summary .wx-progress-marker {
+  display: none;
+}
+
+.gantt-host .wx-bar:focus,
+.gantt-host .wx-bar:focus-visible {
+  outline: none;
+}
+
+/* Hover: la barra se aclara; selección y foco: anillo primario con 2 px de separación (§7.2). */
+.gantt-host .wx-bar:hover :is(.gantt-bar__body, .gantt-bar__bracket)::after {
+  opacity: 0.1;
+}
+
+.gantt-host :is(.gantt-bar--selected, .wx-bar:focus-visible .gantt-bar) :is(.gantt-bar__body, .gantt-bar__diamond) {
+  box-shadow:
+    0 0 0 2px var(--app-color-surface),
+    0 0 0 4px var(--app-color-primary);
+}
+
+.gantt-host .gantt-bar--summary:is(.gantt-bar--selected, .wx-bar:focus-visible .gantt-bar) {
+  filter: drop-shadow(0 0 1px var(--app-color-primary)) drop-shadow(0 0 1px var(--app-color-primary));
+}
+
+.gantt-host :is(.gantt-bar--selected, .wx-bar:focus-visible .gantt-bar) .gantt-bar__outside {
+  color: var(--app-color-primary-text);
+}
+
+/* Manijas de dependencia: círculos chicos, solo en hover o selección (SVAR maneja la opacidad). */
+.gantt-host .wx-bar .wx-link {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+.gantt-host .wx-bar .wx-link .wx-inner {
+  width: 4px;
+  height: 4px;
+  border-width: 2px;
+}
+
+.gantt-host .wx-bar .wx-link.wx-left {
+  left: -15px;
+}
+
+.gantt-host .wx-bar .wx-link.wx-right {
+  right: -15px;
+}
+
+/* E-14 · Escala: celdas que no desbordan y separadores suaves. */
+.gantt-host .wx-scale .wx-cell {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Grilla del Gantt: el nombre accesible del ícono del encabezado centrado. */
+.gantt-host .wx-table-container .wx-header .wx-cell {
+  align-items: center;
+}
+
+/* E-15 · Lista: celdas centradas verticalmente (avatar, barra de avance) y fases en 600 (§6.7). */
+.list-host .wx-body .wx-cell {
+  display: flex;
+  align-items: center;
+}
+
+.list-host .wx-row.list-row--summary .list-col--text {
+  font-weight: var(--app-font-weight-semibold);
+}

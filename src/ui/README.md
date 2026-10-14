@@ -19,6 +19,7 @@ props, mismo comportamiento. El aspecto está en [`docs/ui-ux.md`](../../docs/ui
 | `AppProviders` | `{ children, forceTheme?: 'light' \| 'dark' }` | Locale `es` de SVAR + `ThemeProvider` + `Globals` (toasts) + `ConfirmProvider`. Una vez en la raíz y en cada test. |
 | `ThemeProvider` | `{ children, forceTheme? }` | `Willow`/`WillowDark` con `fonts={false}` y `html[data-theme]`. Cambiar de tema re-monta el subárbol. |
 | `useThemePreference()` | `→ { preference: 'system' \| 'light' \| 'dark', resolved: 'light' \| 'dark', setPreference(p) }` | Persistida en `localStorage` (`gantt-pm:theme`), sigue a `prefers-color-scheme` en `system`. |
+| `LocaleTexts` | `{ texts: LocaleTextGroups, children }` — `LocaleTextGroups = { [grupo]: { [texto original]: traducción } }` | Suma textos traducidos para un subárbol sobre el locale `es` de `AppProviders` (lo que no recibe sigue igual). Lo usa `/src/gantt` para los textos del Gantt y la grilla (`GANTT_LOCALE_ES`). Pasar una constante. |
 | `APP_NAME`, `AppLogo` | `AppLogo { withName?: boolean = true, size?: 'md' \| 'lg' }` | Isotipo + nombre. |
 | `useDocumentTitle(title)` | `title: string \| null` | Pone `"<title> · Gantt PM"`. |
 | `Icon`, `ICON_NAMES`, `IconName` | `{ name: IconName, size?: 16 \| 20 \| 24, label?: string }` | Decorativo salvo que lleve `label`. |
@@ -103,6 +104,7 @@ usan estas clases propias (definidas en `components.css`): `app-link-button`, `a
 
 | Componente | Base hoy |
 |---|---|
+| LocaleTexts | `Locale` de SVAR Core, anidado (extiende el de `AppProviders`). En una migración a antd se conserva tal cual: lo necesitan el Gantt y la grilla de SVAR |
 | Button, IconButton | `Button` de SVAR Core |
 | TextInput, NumberInput | `Text` (`type=number` para NumberInput) |
 | TextArea | `TextArea` |

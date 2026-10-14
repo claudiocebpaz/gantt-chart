@@ -90,6 +90,7 @@ export async function mountGantt(store: ProjectStore, props: Partial<GanttViewPr
   const utils = render(view(current));
   await waitFor(() => expect(apis.at(-1)).toBeTruthy());
   await settle();
+  await layoutSettled();
   return {
     get api() {
       const api = apis.at(-1);
@@ -110,6 +111,19 @@ export async function mountGantt(store: ProjectStore, props: Partial<GanttViewPr
 export async function settle(ms = 30): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+}
+
+/**
+ * Espera dos cuadros: el layout quedó medido y los `ResizeObserver` de SVAR ya avisaron (y React aplicó lo que
+ * cambiaron). Hace falta antes de arrastrar: SVAR descarta un arrastre que deja la barra más allá del ancho del
+ * timeline que midió con un `ResizeObserver`, y al montar ese ancho arranca chico (el de las tareas) y recién en el
+ * cuadro siguiente pasa al del contenedor. Con la máquina cargada, `settle()` (un `setTimeout`) puede terminar antes
+ * de ese cuadro y el arrastre se ignoraba sin error (el test "fases anidadas" fallaba de vez en cuando).
+ */
+export async function layoutSettled(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 }
 
@@ -167,6 +181,7 @@ export function bar(id: string): HTMLElement {
  * inicio o de fin para redimensionar), mousemove y mouseup en la ventana.
  */
 export async function dragBar(id: string, dx: number, grip: 'move' | 'start' | 'end' = 'move'): Promise<void> {
+  await layoutSettled();
   const el = bar(id);
   const rect = el.getBoundingClientRect();
   const x = grip === 'start' ? rect.left + 2 : grip === 'end' ? rect.right - 2 : rect.left + rect.width / 2;
@@ -188,6 +203,7 @@ export async function dragBar(id: string, dx: number, grip: 'move' | 'start' | '
 
 /** Arrastra el marcador de avance de una barra `dx` píxeles. */
 export async function dragProgress(id: string, dx: number, steps = 3): Promise<void> {
+  await layoutSettled();
   const el = bar(id);
   const marker = el.querySelector<HTMLElement>('.wx-progress-marker');
   if (!marker) throw new Error(`La barra ${id} no tiene marcador de avance`);
@@ -217,6 +233,7 @@ export function row(id: string): HTMLElement {
 
 /** Arrastra una fila de la grilla hasta quedar debajo de otra (el reorder de SVAR usa elementFromPoint). */
 export async function dragRowBelow(id: string, targetId: string): Promise<void> {
+  await layoutSettled();
   const source = row(id);
   const sourceRect = source.getBoundingClientRect();
   const targetRect = row(targetId).getBoundingClientRect();

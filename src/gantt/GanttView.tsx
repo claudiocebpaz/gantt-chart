@@ -11,14 +11,13 @@
 import '@svar-ui/react-gantt/style.css';
 import '@svar-ui/react-grid/style.css';
 import './gantt.css';
-import { Gantt, type IApi, locateTask, Willow, WillowDark } from '@svar-ui/react-gantt';
+import './overrides.css';
+import { Gantt, type IApi, type ITask, locateTask, Willow, WillowDark } from '@svar-ui/react-gantt';
 import {
   type ComponentType,
-  createContext,
   type MouseEvent,
   type Ref,
   useCallback,
-  useContext,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -26,11 +25,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { DateOnly } from '@core/domain';
+import { addCalendarDays, type DateOnly } from '@core/domain';
 import { pushNotification } from '@/store/notifications';
 import { useProject } from '@/store/project';
-import { useThemePreference } from '@/ui';
+import { LocaleTexts, useThemePreference } from '@/ui';
 import { buildSnapshot, GanttBridge } from './bridge';
+import { GANTT_COLUMNS_COMPACT, GANTT_GRID_WIDTH, GANTT_GRID_WIDTH_COMPACT } from './columns';
 import {
   DEFAULT_COLUMNS,
   DEFAULT_ZOOM_LEVELS,
@@ -43,7 +43,12 @@ import {
   toSvarTemplate,
 } from './config';
 import { registerHandlers } from './handlers';
-import { fromSvarId } from './mapping';
+import { GANTT_LOCALE_ES } from './locale-es';
+import { fromSvarId, todayDateOnly } from './mapping';
+import { GanttSelectionContext, GanttStoreContext, type ProjectStore } from './storeContext';
+import { useTaskMenu } from './taskMenu';
+import { useCompact } from './useCompact';
+import { TaskBar } from './templates/TaskBar';
 import type {
   GanttBarProps,
   GanttColumn,
@@ -52,16 +57,10 @@ import type {
   GanttZoom,
   GanttZoomLevel,
 } from './types';
+import { highlightDay as defaultHighlightDay, pixelsPerDay } from './zoom';
 
-/** El store del proyecto (el singleton `useProject` o uno creado con `createProjectStore`). */
-export type ProjectStore = typeof useProject;
-
-const GanttStoreContext = createContext<ProjectStore>(useProject);
-
-/** El store que usa el Gantt (para templates y celdas que necesiten, por ejemplo, los miembros). */
-export function useGanttStore(): ProjectStore {
-  return useContext(GanttStoreContext);
-}
+export type { ProjectStore } from './storeContext';
+export { useGanttStore } from './storeContext';
 
 export interface GanttViewProps {
   zoom: GanttZoom;
@@ -81,15 +80,18 @@ export interface GanttViewProps {
 
   // Puntos de extensión para la parte visual (Fase 5b). Pasá valores estables (constantes o memoizados): un valor
   // nuevo en cada render re-inicializa SVAR.
-  /** Contenido de la barra (nombre, avatar, avance). Por defecto, el de SVAR (el nombre). */
+  /** Contenido de la barra. Por defecto `TaskBar` (nombre, avatar, avance; docs/ui-ux.md §7.2). */
   taskTemplate?: ComponentType<GanttBarProps>;
-  /** Columnas de la grilla. Por defecto `DEFAULT_COLUMNS` (Nombre, Inicio, Fin). */
+  /** Columnas de la grilla. Por defecto `DEFAULT_COLUMNS` (Nombre, Responsable, Inicio, Fin); en < 768 px, solo Nombre. */
   columns?: readonly GanttColumn[];
   /** Escalas y ancho de celda por zoom. Por defecto `DEFAULT_ZOOM_LEVELS`. */
   zoomLevels?: Readonly<Partial<Record<GanttZoom, GanttZoomLevel>>>;
-  /** Clase CSS para el fondo de un día del timeline (fines de semana, hoy). Solo en escalas por día. */
+  /** Clase CSS para el fondo de un día del timeline. Por defecto fines de semana y hoy (`highlightDay` de zoom.ts). */
   highlightDay?: (date: DateOnly) => string;
-  /** Clic derecho o tecla Menú sobre el Gantt: la pantalla abre su `ContextMenu` de `/src/ui`. */
+  /**
+   * Clic derecho o tecla Menú sobre el Gantt. Si no se pasa, el Gantt abre su menú de tareas (§7.4, `useTaskMenu`):
+   * abrir, nueva tarea debajo o dentro, meter en / quitar de la fase, convertir y eliminar.
+   */
   onContextMenu?: (target: GanttContextTarget) => void;
 
   ref?: Ref<GanttViewHandle>;
@@ -107,7 +109,9 @@ export function GanttView(props: GanttViewProps) {
     <GanttStoreContext value={store}>
       <div className="gantt-host">
         <Theme fonts={false}>
-          <GanttSurface key={resolved} {...props} store={store} />
+          <LocaleTexts texts={GANTT_LOCALE_ES}>
+            <GanttSurface key={resolved} {...props} store={store} />
+          </LocaleTexts>
         </Theme>
       </div>
     </GanttStoreContext>
@@ -123,10 +127,10 @@ function GanttSurface({
   zoom,
   selectedTaskId = null,
   readonly = false,
-  taskTemplate,
-  columns = DEFAULT_COLUMNS,
+  taskTemplate = TaskBar,
+  columns: columnsProp,
   zoomLevels,
-  highlightDay,
+  highlightDay = defaultHighlightDay,
   onSelectTask,
   onOpenTask,
   onDeleteTask,
@@ -137,11 +141,19 @@ function GanttSurface({
   const [bridge] = useState(() => new GanttBridge(() => store.getState().state));
   const [snapshot, setSnapshot] = useState(() => buildSnapshot(store.getState().state));
   const [api, setApi] = useState<IApi | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const compact = useCompact(surfaceRef);
+  const columns = columnsProp ?? (compact ? GANTT_COLUMNS_COMPACT : DEFAULT_COLUMNS);
+  const gridWidth = compact ? GANTT_GRID_WIDTH_COMPACT : GANTT_GRID_WIDTH;
+
+  // Menú de tareas propio (si la pantalla no pasó `onContextMenu`).
+  const taskMenu = useTaskMenu({ store, readonly, onOpenTask, onSelectTask, onDeleteTask });
+  const openMenu = onContextMenu ?? taskMenu.open;
 
   // Lo último de las props para los handlers, que se registran una sola vez por api.
-  const live = useRef({ readonly, onSelectTask, onOpenTask, onDeleteTask, onContextMenu, onApi });
+  const live = useRef({ readonly, onSelectTask, onOpenTask, onDeleteTask, onContextMenu: openMenu, onApi });
   useLayoutEffect(() => {
-    live.current = { readonly, onSelectTask, onOpenTask, onDeleteTask, onContextMenu, onApi };
+    live.current = { readonly, onSelectTask, onOpenTask, onDeleteTask, onContextMenu: openMenu, onApi };
   });
 
   // `init` estable: si cambiara, SVAR re-inicializaría su store.
@@ -168,6 +180,16 @@ function GanttSurface({
       }),
     [store, bridge],
   );
+
+  // La selección de SVAR (para que el template dibuje la barra seleccionada: SVAR no le pone clase a la barra).
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    const reactive = api?.getReactiveState().selected;
+    if (!reactive) return;
+    return reactive.subscribe((ids) => {
+      setSelected(ids?.length === 1 && ids[0] !== undefined ? fromSvarId(ids[0]) : null);
+    });
+  }, [api]);
 
   // Handlers sobre la api de SVAR.
   useEffect(() => {
@@ -204,7 +226,21 @@ function GanttSurface({
     bridge.select(selectedTaskId);
   }, [bridge, api, snapshot, selectedTaskId, scales, svarColumns, readonly, highlightTime]);
 
-  useImperativeHandle(ref, () => ({ scrollToDate: (date: DateOnly) => bridge.scrollToDate(date) }), [bridge]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToDate: (date: DateOnly) => bridge.scrollToDate(date),
+      scrollToToday: () => {
+        // Hoy al centro: se lleva al borde izquierdo el día que está medio ancho visible antes.
+        const width = surfaceRef.current?.querySelector<HTMLElement>('.wx-chart')?.clientWidth ?? 0;
+        const before = Math.floor(width / 2 / pixelsPerDay(level));
+        bridge.scrollToDate(addCalendarDays(todayDateOnly(), -before));
+      },
+      expandAll: () => setPhasesOpen(bridge.svar, true),
+      collapseAll: () => setPhasesOpen(bridge.svar, false),
+    }),
+    [bridge, level],
+  );
 
   const handleContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
@@ -236,12 +272,30 @@ function GanttSurface({
     readonly,
     taskTemplate: template,
     highlightTime,
+    gridWidth,
     init,
   };
 
   return (
-    <div className="gantt-surface" onContextMenu={onContextMenu ? handleContextMenu : undefined}>
-      <Gantt {...config} />
+    <div ref={surfaceRef} className="gantt-surface" onContextMenu={handleContextMenu}>
+      <GanttSelectionContext value={selected}>
+        <Gantt {...config} />
+      </GanttSelectionContext>
+      {onContextMenu ? null : taskMenu.menu}
     </div>
   );
+}
+
+/** Abre o cierra todas las fases con hijas (acción `open-task` de SVAR: es estado de la vista, no se guarda). */
+function setPhasesOpen(api: IApi | null, open: boolean): void {
+  if (!api) return;
+  const visit = (node: ITask | undefined) => {
+    for (const child of node?.data ?? []) {
+      if (child.data?.length) {
+        if (Boolean(child.open) !== open && child.id !== undefined) void api.exec('open-task', { id: child.id, mode: open });
+        visit(child);
+      }
+    }
+  };
+  visit(api.getState().tasks.byId(0));
 }

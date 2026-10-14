@@ -189,11 +189,14 @@ describe('puntos de extensión (Fase 5b)', () => {
     expect(document.querySelector('.test-owner')?.textContent).toBe('sin responsable');
   });
 
+  // Las escalas por defecto son las de la 5b (zoom.test.tsx las cubre en detalle): acá, que una escala con formato
+  // función recibe el inicio de la celda y el de la siguiente (la semana va de lunes a domingo).
   it('escalas por zoom: la semana muestra el rango de días (lunes a domingo)', async () => {
     await standard({ zoom: 'week' });
     const cells = [...document.querySelectorAll('.wx-scale .wx-cell')].map((c) => c.textContent?.trim());
-    expect(cells).toContain('31–6');
-    expect(cells).toContain('7–13');
+    // Con el año si el proyecto no es del año en curso.
+    expect(cells.some((c) => /^31 ago – 6 sep( 2026)?$/.test(c ?? ''))).toBe(true);
+    expect(cells.some((c) => /^7–13 sep( 2026)?$/.test(c ?? ''))).toBe(true);
   });
 
   it('highlightDay pone una clase en los días que pide', async () => {
