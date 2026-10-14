@@ -16,7 +16,7 @@ orquestador con subagentes.
 | Íconos SVAR (wxi) | Se vendorea **solo el asset** (css + woff/woff2, MIT) del repo `svar-widgets/wxi-font`, fijado por commit, en `src/ui/assets/wxi/`, con `fonts={false}`. Queda en EXTENSIONS.md con criterio de retiro: cuando SVAR lo publique en npm | AGENTS §8.1, §12 |
 | Dependencias extra | Aprobadas: `@fontsource-variable/inter`, tooling de test, tooling de lint/tipos, router-plugin + zod, menu/toolbar/core-locales | AGENTS §4 |
 | Fecha fin | Dominio, PB y SVAR guardan `end` **exclusivo**. La UI lo muestra **inclusivo** (tarea de 1 día: "2–2 mar") | `core/README.md` |
-| Modelos | Opus 5.5 para la lógica crítica (dominio, sync, rules/concurrencia, handlers SVAR, QA) y para **todo el diseño gráfico y de UI/UX completo**, diseño e implementación (fases 3, 5b y 6). **Lo manual no visual, con Sonnet 5.5** (0, 2b, 7). Sin Haiku | AGENTS §16 |
+| Modelos | Opus 5.5 para la lógica crítica (dominio, sync, rules/concurrencia, handlers SVAR, QA) y para **todo el diseño gráfico y de UI/UX completo**, diseño e implementación (fases 3, 5b y 6). **Lo manual no visual, con Sonnet 5.5** (0, 2b, 7). **Haiku solo para lo mecánico de solo lectura**: triage de salidas de tests, chequeo de registros antes de cada commit de fase y la parte mecánica de la QA | AGENTS §16 |
 | Git | Solo git local, commit por fase. "CI verde" = `make lint typecheck test` local, idéntico al workflow | docs/decisiones.md |
 
 Decisiones mías, que también van a `docs/decisiones.md`:
@@ -221,10 +221,13 @@ Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus 
 - **Terminado:** tests verdes. La verificación de login, logout, reset vía Mailpit y avatar se hace en el punto de integración, porque necesita la Fase 2.
 
 **Punto de integración.**
-1. Mergeo los 3 worktrees y corro `make lint typecheck test`.
+1. Mergeo los 3 worktrees. Un Haiku corre `make lint typecheck test` y me devuelve solo lo que falló, con archivo:línea.
 2. Verifico a mano con `make dev` + el navegador: login, logout, reset vía Mailpit y avatar.
 3. Opus hace la revisión visual de la UI base y lo que marca se corrige.
-4. Commit y reporte por fase.
+4. Un Haiku chequea los registros: SVAR_SURFACE, `src/ui/README`, `.env.example` y los targets del Makefile contra el README.
+5. Commit y reporte por fase.
+
+El mismo patrón (paso 1: triage con Haiku; paso 4: chequeo de registros con Haiku) se repite en cada cierre de fase.
 
 ### Secuenciales
 **Fase 4 — Sync + store · Opus.**
@@ -284,7 +287,11 @@ Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus 
 - **Restore de backup:** test de integración del procedimiento manual (backup → PB nuevo con el zip extraído → los datos están).
 - **README:** correr, deployar, restaurar backup, todas las variables.
 
-**QA final · Opus nuevo**, que no participó en el código. Revisa el repo contra la definición de terminado de AGENTS §15 y contra el prompt, y reporta desvíos. Los corrijo y hago `make lint typecheck test` + `make build` antes de cerrar.
+**QA final.** Dos agentes, ninguno participó en el código.
+- **Haiku:** corre el checklist mecánico de AGENTS §16.3 (greps de fronteras, `--wx-`, `new Date(` en el dominio, componentes sin test, extensiones sin criterio de retiro, hooks fuera de lo aprobado).
+- **Opus:** revisa el repo con criterio contra la definición de terminado de AGENTS §15 y contra el prompt, con el reporte de Haiku como insumo.
+
+Los dos reportan desvíos. Los corrijo y hago `make lint typecheck test` + `make build` antes de cerrar.
 
 ---
 
@@ -301,9 +308,9 @@ Es trabajo manual, así que va con Sonnet. La corrida actual se lanzó con Opus 
 - **Paralelismo:** las fases 1, 2 y 3 juntas, las 3 pantallas de la 6 juntas y los 2 subagentes de la 7 juntos, con `isolation: worktree`. El resto es secuencial.
 - **Modelos (AGENTS §16):**
 
-  | Opus | Sonnet |
-  |---|---|
-  | 1 dominio · 2a rules/concurrencia/hook · **3 UI base completa** · 4 sync · 5a handlers · **5b Gantt/lista visual** · **6 pantallas (×3)** · revisiones visuales · QA | 0 fundaciones · 2b seed/matriz/tests de infraestructura · 7 e2e y docs |
+  | Opus | Sonnet | Haiku |
+  |---|---|---|
+  | 1 dominio · 2a rules/concurrencia/hook · **3 UI base completa** · 4 sync · 5a handlers · **5b Gantt/lista visual** · **6 pantallas (×3)** · revisiones visuales · QA | 0 fundaciones · 2b seed/matriz/tests de infraestructura · 7 e2e y docs | triage de `make test` en cada punto de integración · chequeo de registros antes de cada commit de fase · checklist mecánico de la QA |
 
   Los prompts llevan los hallazgos ya verificados (PocketBase 0.40.5, SVAR 2.8.1, tooling), para no re-investigar.
 - **Paradas obligatorias:** rule inexpresable, otro hook, parche a SVAR, algo PRO, dependencia nueva, o contradicción con AGENTS.

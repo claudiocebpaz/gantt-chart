@@ -33,6 +33,12 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
     - Opus hace `docs/ui-ux.md`, `/src/ui`, `/src/layout`, las pantallas, las vistas y templates del Gantt y las revisiones visuales.
     - Las fases 3, 5b y 6 son de Opus.
     - Sonnet queda para lo manual no visual (fases 0, 2b y 7) y no escribe código visual.
+  - **Haiku vuelve, acotado** (también a pedido del humano) a lo mecánico de solo lectura (AGENTS §16.3):
+    - triage de salidas de tests;
+    - chequeo de registros antes de cada commit de fase;
+    - checklist mecánico de la QA;
+    - ubicar cosas, verificar versiones y refrescar context packs.
+  - Haiku no escribe código, tests ni docs del repo.
 - **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow.
 
 ### Tomadas durante la planificación
