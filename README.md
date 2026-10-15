@@ -106,24 +106,24 @@
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser · React 19 SPA"]
-    UI["Screens<br/><code>src/features</code>"] --> DS["Design system<br/><code>src/ui</code>"]
-    UI --> GA["Gantt adapter<br/><code>src/gantt</code>"]
-    UI --> ST["Zustand store<br/><code>src/store</code>"]
-    GA -- "intercept · dispatch · re-emit" --> ST
-    ST --> SYNC["Sync engine<br/><code>core/sync</code>"]
-    SYNC -- "applyAction / revert" --> CORE["Domain<br/><code>core/domain</code><br/>cascade · cycles · phases<br/>changesets · revert · conflicts"]
-    SYNC --> TR["Transport<br/><code>src/pb</code>"]
+  subgraph client["Browser: React 19 SPA"]
+    UI["Screens<br/>src/features"] --> DS["Design system<br/>src/ui"]
+    UI --> GA["Gantt adapter<br/>src/gantt"]
+    UI --> ST["Zustand store<br/>src/store"]
+    GA -->|"intercept, dispatch, re-emit"| ST
+    ST --> SYNC["Sync engine<br/>core/sync"]
+    SYNC -->|"applyAction / revert"| CORE["Domain<br/>core/domain<br/>cascade, cycles, phases<br/>changesets, revert, conflicts"]
+    SYNC --> TR["Transport<br/>src/pb"]
   end
 
-  subgraph Image["Single Docker image"]
-    PB["PocketBase 0.40.5<br/>auth · API rules · realtime<br/>batch · files · mail · backups"]
-    MIG[("pb_migrations<br/>schema · rules · settings")] --> PB
+  subgraph server["Single Docker image"]
+    PB["PocketBase 0.40.5<br/>auth, API rules, realtime<br/>batch, files, mail, backups"]
+    MIG[("pb_migrations<br/>schema, rules, settings")] --> PB
     PUB["pb_public<br/>compiled frontend"] --> PB
   end
 
-  TR -- "atomic batch + changeset" --> PB
-  PB -- "realtime events" --> TR
+  TR -->|"atomic batch + changeset"| PB
+  PB -->|"realtime events"| TR
 ```
 
 The design follows a few strict principles (the full set lives in [`AGENTS.md`](AGENTS.md)):
