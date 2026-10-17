@@ -271,6 +271,8 @@ Se ignoran cuando el foco está en un campo de texto. La ayuda se abre con `?` (
 | `Enter` | Proyecto, con una tarea seleccionada | Abrir el drawer de la tarea. |
 | `Supr` / `Backspace` | Proyecto, con una tarea seleccionada | Eliminar (con confirmación si tiene hijas). |
 | `g` `l` / `g` `g` | Proyecto | Cambiar a Lista / Gantt. |
+| `Ctrl/⌘ + Z` | Proyecto | Deshacer tu último cambio. |
+| `Ctrl/⌘ + Shift + Z` o `Ctrl + Y` | Proyecto | Rehacer lo que deshiciste. |
 | `Shift + F10` o tecla Menú | Gantt y lista | Menú contextual de la tarea seleccionada. |
 
 ---
@@ -449,9 +451,18 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
   `SegmentedControl` **Día / Semana / Mes** (`zoom`, solo en Gantt) y link ghost **Historial** (ícono `history`).
   Mientras carga, el nombre es un bloque gris y los controles ya funcionan. En < 768 px los segmentados pasan a una
   segunda fila y Historial queda solo con el ícono.
-- **Toolbar** (`Toolbar`): **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios, sin ícono) y, a
+- **Toolbar** (`Toolbar`): **Deshacer** y **Rehacer** (solo ícono, `undo` / `redo`, seguidos de un separador),
+  **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios, sin ícono) y, a
   la derecha y solo en Gantt con tareas, **Hoy**, **Expandir fases** y **Colapsar fases** (`useGanttToolbarItems`). Lo
   que no entra pasa al menú "…". En un proyecto archivado no hay botones de alta (en la Lista, la toolbar desaparece).
+- **Deshacer / rehacer:** vuelven atrás (o repiten) tus últimos cambios de esta sesión en el proyecto, con su cascada,
+  sin ir al Historial. El tooltip y el nombre accesible dicen qué se va a deshacer ("Deshacer: Movió «Diseño» +3
+  días"); sin nada en la pila, el botón queda deshabilitado con "Deshacer" / "Rehacer" a secas. Es directo, sin modal
+  ni toast: el cambio se ve en el Gantt y un `role=status` oculto anuncia "Se deshizo: …" / "Se rehízo: …". Solo si
+  pisaría algo que otra persona cambió después se confirma: "¿Deshacer este cambio?", la lista de lo que se pisa y
+  **Deshacer igual** (danger). Si ya no se puede (las tareas ya están así, la fase se borró), toast de error con el
+  motivo. Una acción nueva vacía Rehacer. Cada uno queda en el Historial como una reversión ("revirtió un cambio
+  de …" / "deshizo una reversión de …"). No se muestran en un proyecto archivado.
 - **Crear:** "Nueva tarea", "Fase" e "Hito" usan `newTaskAction`: con una tarea seleccionada, debajo de ella y en su
   misma fase, desde el día después de su fin; sin selección, al final, desde hoy. Nombre "Nueva tarea" (o "Nueva
   fase", "Nuevo hito"), 1 día. La tarea nueva queda seleccionada en la URL y se abre el drawer con el nombre
@@ -468,8 +479,9 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
   "Este proyecto no tiene tareas todavía" / "Empezá con una fase para agrupar el trabajo, o con una tarea suelta." +
   **Nueva tarea** y **Nueva fase**; si está archivado, sin acciones).
 - **Atajos** (4.5): `n` nueva tarea, `Enter` (en el Gantt) abre el detalle de la seleccionada, `g` `l` / `g` `g`
-  cambian de vista y `?` abre la ayuda (modal "Atajos de teclado"). Se ignoran en campos de texto, dentro de un
-  diálogo o menú, con un modal abierto y con Ctrl/⌘/Alt. Supr y Shift+F10 los resuelven el Gantt y la Lista.
+  cambian de vista, Ctrl/⌘+Z deshace, Ctrl/⌘+Shift+Z o Ctrl+Y rehacen y `?` abre la ayuda (modal "Atajos de
+  teclado"). Se ignoran en campos de texto, dentro de un diálogo o menú, con un modal abierto y, salvo deshacer y
+  rehacer, con Ctrl/⌘/Alt. Supr y Shift+F10 los resuelven el Gantt y la Lista.
 - **Celular** (< 768 px): se abre igual en Gantt (el default de la URL). Con la ventana ≤ 650 px SVAR muestra la
   grilla o el timeline con un botón para pasar de uno al otro, y la grilla se reduce a Nombre; la Lista queda a un
   toque. No se fuerza la Lista: un link compartido tiene que abrir lo mismo en cualquier dispositivo. El drawer ocupa
@@ -816,7 +828,8 @@ Contrato y uso desde la pantalla: `src/gantt/README.md`.
 | Responsable | Asignado, owner |
 | Avance | Progreso, % completado |
 | Predecesoras / depende de | Links, dependencias FS |
-| Historial, cambio, revertir | Changeset, log, deshacer |
+| Historial, cambio, revertir | Changeset, log |
+| Deshacer / rehacer (solo para tus últimos cambios de la sesión, desde la toolbar) | Deshacer para el Historial (ahí es "revertir") |
 | Miembro, administrador (Admin en tags) | Member, admin user |
 | Ingresar, cerrar sesión | Login, logout, salir |
 | Desactivar / reactivar usuario | Borrar, bloquear |

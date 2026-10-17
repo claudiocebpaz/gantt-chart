@@ -279,3 +279,28 @@
     padding: 0 var(--app-space-2);
   }
 }
+
+/* --- Deshacer / rehacer ----------------------------------------------------------------------------------------- */
+/* Anuncio para lectores de pantalla de lo que se deshizo o rehízo (visualmente oculto). */
+.project-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.project-undo-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+}
+
+.project-undo-conflicts ul {
+  margin: 0;
+  padding-left: var(--app-space-5);
+}

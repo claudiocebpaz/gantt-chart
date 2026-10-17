@@ -77,6 +77,11 @@ transport, para que la pantalla elija qué mostrar sin interpretar `error`:
   revertir borraría por arrastre, ver `core/README.md`). La pantalla no llama a `revert` de /core por su cuenta.
 - `revert(changesetId): Promise<DispatchResult>` — revierte (un changeset nuevo con
   `reverts = changesetId`); se commitea como cualquier acción.
+- **Deshacer / rehacer** (`undoStack`, pila pura de `core/sync/undo.ts`): `dispatch` y `revert` suman cada acción
+  propia que sale bien; se vacía al abrir y cerrar. `previewStep(direction)` devuelve `{ entry, preview }` del tope
+  (o `null`) y descarta la entrada si /core ya no puede revertirla. `step(direction, expectedId)` la revierte y la
+  pasa a la otra pila; si el guardado de esa reversión se pierde, la entrada vuelve. Un cambio cuyo guardado se
+  rechaza sale de la pila. Selectores: `selectNextUndo`, `selectNextRedo`, `selectCanUndo`, `selectCanRedo`.
 - `getSnapshot(): ProjectState`.
 
 ### `dispatch` y `DispatchResult`

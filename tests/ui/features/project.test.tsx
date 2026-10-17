@@ -515,3 +515,115 @@ describe('proyecto archivado', () => {
     expect([...useProject.getState().state.tasks.values()]).toHaveLength(4);
   });
 });
+
+describe('deshacer y rehacer', () => {
+  function toolbarButton(name: RegExp): HTMLButtonElement {
+    return screen.getByRole<HTMLButtonElement>('button', { name });
+  }
+
+  async function moveWireframes(): Promise<void> {
+    const panel = await openDrawer('tA');
+    await typeDate(field(panel, 'Inicio'), '03/09/2026');
+    await userEvent.click(within(panel).getByRole('button', { name: /^Guardar/ }));
+    // tA 3–5 sep (fin exclusivo 6) empuja a tB, que depende de ella: 6–9 sep (fin exclusivo 10).
+    await waitFor(() => expect(storeTask('tB')).toMatchObject({ start: '2026-09-06', end: '2026-09-10' }));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.app-drawer')).toBeNull());
+  }
+
+  it('sin cambios propios los botones están deshabilitados', async () => {
+    start(standard());
+    await shown('Wireframes');
+    expect(toolbarButton(/^Deshacer$/).disabled).toBe(true);
+    expect(toolbarButton(/^Rehacer$/).disabled).toBe(true);
+  });
+
+  it('deshacer vuelve atrás el cambio con su cascada y rehacer lo repite', async () => {
+    const { server } = start(standard());
+    await moveWireframes();
+    const undo = toolbarButton(/^Deshacer: /);
+    expect(undo.disabled).toBe(false);
+    expect(undo.getAttribute('title')).toContain('Wireframes');
+
+    await userEvent.click(undo);
+    await waitFor(() => expect(storeTask('tA')).toMatchObject({ start: '2026-09-01', end: '2026-09-04' }));
+    expect(storeTask('tB')).toMatchObject({ start: '2026-09-04', end: '2026-09-08' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(server.changesets[0]?.reverts).toBe(server.changesets[1]?.id));
+    expect(toolbarButton(/^Deshacer$/).disabled).toBe(true);
+    expect(document.querySelector('.project-sr-status')?.textContent).toMatch(/^Se deshizo: .*Wireframes/);
+
+    await userEvent.click(toolbarButton(/^Rehacer: /));
+    await waitFor(() => expect(storeTask('tB')).toMatchObject({ start: '2026-09-06', end: '2026-09-10' }));
+    expect(storeTask('tA')).toMatchObject({ start: '2026-09-03', end: '2026-09-06' });
+    // Rehacer revierte la reversión: en el Historial, "deshizo una reversión".
+    await waitFor(() => expect(server.changesets[0]?.reverts).toBe(server.changesets[1]?.id));
+    expect(server.changesets).toHaveLength(3);
+    expect(toolbarButton(/^Rehacer$/).disabled).toBe(true);
+    expect(toolbarButton(/^Deshacer: /).disabled).toBe(false);
+  });
+
+  it('Ctrl+Z deshace y Ctrl+Shift+Z rehace; dentro de un campo de texto no', async () => {
+    start(standard());
+    await moveWireframes();
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(storeTask('tB').start).toBe('2026-09-04'));
+    await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    await waitFor(() => expect(storeTask('tB').start).toBe('2026-09-06'));
+
+    // En el drawer (un campo de texto), Ctrl+Z es del campo: no deshace la tarea.
+    const panel = await openDrawer('tC');
+    field(panel, 'Nombre').focus();
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(storeTask('tB').start).toBe('2026-09-06');
+  });
+
+  it('una acción nueva vacía rehacer', async () => {
+    start(standard());
+    await moveWireframes();
+    await userEvent.click(toolbarButton(/^Deshacer: /));
+    await waitFor(() => expect(toolbarButton(/^Rehacer: /).disabled).toBe(false));
+    await userEvent.click(screen.getByRole('button', { name: 'Hito' }));
+    await drawer();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(toolbarButton(/^Rehacer$/).disabled).toBe(true));
+    expect(toolbarButton(/^Deshacer: /).getAttribute('title')).toContain('hito');
+  });
+
+  it('si pisaría un cambio de otra persona pide confirmación ("Deshacer igual")', async () => {
+    const { server, transport } = start(standard());
+    const panel = await openDrawer('tC');
+    await userEvent.fill(field(panel, 'Nombre'), 'Pruebas mías');
+    await userEvent.click(within(panel).getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(server.changesets).toHaveLength(1));
+    await userEvent.keyboard('{Escape}');
+
+    // Juan cambia el nombre de tC después.
+    const theirs = { ...server.tasks.get('tC')!, text: 'Pruebas de Juan', version: server.tasks.get('tC')!.version + 1 };
+    server.write(theirs);
+    transport.emitTask('update', theirs);
+    await waitFor(() => expect(storeTask('tC').text).toBe('Pruebas de Juan'));
+
+    await userEvent.click(toolbarButton(/^Deshacer: /));
+    const dialog = await screen.findByRole('dialog', { name: '¿Deshacer este cambio?' });
+    expect(dialog.textContent).toContain('Pruebas de Juan');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(storeTask('tC').text).toBe('Pruebas de Juan');
+
+    await userEvent.click(toolbarButton(/^Deshacer: /));
+    const again = await screen.findByRole('dialog', { name: '¿Deshacer este cambio?' });
+    await userEvent.click(within(again).getByRole('button', { name: 'Deshacer igual' }));
+    await waitFor(() => expect(storeTask('tC').text).toBe('Pruebas'));
+  });
+
+  it('en un proyecto archivado no hay deshacer ni rehacer', async () => {
+    const server = standard();
+    server.project = { ...server.project, archived: true };
+    start(server);
+    await shown('Wireframes');
+    expect(screen.queryByRole('button', { name: /^Deshacer/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Rehacer/ })).toBeNull();
+  });
+});

@@ -245,6 +245,24 @@ describe('revert', () => {
     expect(datesOf(next(s2, redo), 'A')).toEqual(['2026-03-05', '2026-03-08']);
   });
 
+  it('deshacer y rehacer un movimiento con cascada vuelve todo a su lugar y lo repite', () => {
+    const s1 = state(
+      [task('A', '2026-03-02', '2026-03-04'), task('B', '2026-03-04', '2026-03-06'), task('C', '2026-03-06', '2026-03-08')],
+      [link('A', 'B'), link('B', 'C')],
+    );
+    const h = run(s1, [{ type: 'move-task', id: 'A', days: 5 }]);
+    const moved = h.changesets[0]!;
+    expect(moved.changes.map((c) => c.id)).toEqual(['A', 'B', 'C']);
+    const pushed = ['A', 'B', 'C'].map((id) => datesOf(h.state, id));
+
+    const undone = expectOk(revert(moved, h.state, h.ctx));
+    const s2 = next(h.state, undone);
+    expect(['A', 'B', 'C'].map((id) => datesOf(s2, id))).toEqual(['A', 'B', 'C'].map((id) => datesOf(s1, id)));
+
+    const redone = expectOk(revert(undone.changeset, s2, h.ctx));
+    expect(['A', 'B', 'C'].map((id) => datesOf(next(s2, redone), id))).toEqual(pushed);
+  });
+
   it('una creación que ya fue borrada no genera cambios', () => {
     const s1 = state([]);
     const h = run(s1, [
