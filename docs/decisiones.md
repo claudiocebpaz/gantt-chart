@@ -405,3 +405,13 @@ Tomadas en la implementación:
 - **`--app-font-family` ya no lista `Roboto`.** El CSS de SVAR declara `@font-face` de Roboto y Open Sans contra
   `cdn.svar.dev`. Mientras Inter carga, Chromium usa el fallback y, si es uno de esos nombres, lo baja del CDN: rompe la
   autocontención (AGENTS §12). `tests/ui/no-cdn.test.tsx` lo detectaba de forma intermitente en CI desde el 2026-10-17.
+
+## 2026-10-17 — Paso 0 de la sincronización: ¿hace falta correr?
+
+- **La corrida nocturna primero verifica si hace falta** (pedido del humano). Un subagente Haiku (`docs-sync-precheck`)
+  corre `scripts/docs-sync-needed.sh` y, si desde `docs/.sync-state.json` no cambió ningún archivo fuera del allowlist,
+  la corrida termina sin worktree, sin escritores y sin PR.
+- **La decisión es del script, no de Haiku.** Haiku solo lo corre y devuelve su línea (AGENTS §16.3: mecánico y de solo
+  lectura). El script lee todo de `origin/main`, así no depende de cómo esté el checkout.
+- **Sin `--full` automático los domingos.** Si no cambió nada, la documentación no puede haberse desfasado; `--full`
+  queda para correrlo a mano.

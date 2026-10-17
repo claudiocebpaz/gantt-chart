@@ -12,14 +12,15 @@ subagentes, escribís vos `docs/estado.md`, y un verificador que no escribió na
 
 Argumentos recibidos: `$ARGUMENTS`
 
-- `--nightly`: corrida desatendida. Sin preguntas; ante cualquier duda, `needs-human` y seguir. Los domingos equivale
-  además a `--full`.
-- `--full`: audita todos los documentos completos, no solo lo que tocó el delta.
+- `--nightly`: corrida desatendida. Sin preguntas; ante cualquier duda, `needs-human` y seguir.
+- `--full`: corre aunque el paso 0 diga que no hace falta, y audita todos los documentos completos, no solo lo que tocó
+  el delta.
 - `--dry-run`: hace todo menos commit, push y PR. Muestra el diff y el informe.
 - Sin flags: corrida manual. Igual que `--nightly`, pero podés preguntar al humano si algo lo amerita.
 
-Antes de empezar leé `AGENTS.md`, [`references/doc-map.md`](references/doc-map.md) y
-[`allowlist.txt`](allowlist.txt). Las reglas de AGENTS mandan sobre esta skill.
+Lo primero es el paso 0: si no hace falta correr, la corrida termina ahí, sin leer nada más. Si hace falta, antes del
+paso 1 leé `AGENTS.md`, [`references/doc-map.md`](references/doc-map.md) y [`allowlist.txt`](allowlist.txt). Las
+reglas de AGENTS mandan sobre esta skill.
 
 ## Reglas que no se negocian
 
@@ -29,6 +30,21 @@ Antes de empezar leé `AGENTS.md`, [`references/doc-map.md`](references/doc-map.
 - `AGENTS.md`, `docs/decisiones.md` y `docs/plan-v1.md` no se tocan. Si están desfasados, es un hallazgo `needs-human`.
 - Nunca se commitea en `main`. Todo pasa por la rama `docs-sync` y su PR.
 - Nunca se debilita ni se saltea el gate.
+
+## 0. ¿Hace falta correr?
+
+Antes de cualquier otra cosa, lanzá el subagente `docs-sync-precheck` (Haiku, solo lectura) con `MAIN_REPO` (la raíz
+del repo: `$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)`, o la ruta absoluta que te
+hayan pasado) y tu scratchpad. Corre `scripts/docs-sync-needed.sh` leído de `origin/main` y devuelve una línea:
+
+- `SKIP …`: desde la última sincronización (`docs/.sync-state.json`) no cambió ningún archivo fuera del allowlist. Si
+  no es `--full`, terminá acá con `docs-sync: sin cambios desde <sha>` (el sha corto que nombra la línea). Sin
+  worktree, sin subagentes, sin PR.
+- `NEEDED …`: seguí con el paso 1. Usá el motivo en el informe.
+- `ERROR …`: con `--nightly`, terminá con `docs-sync: no se pudo verificar si hacía falta — <error>`; a mano, avisá y
+  preguntá.
+
+La decisión la toma el script, no el modelo: no la reinterpretes.
 
 ## 1. Preparar el checkout
 
@@ -47,12 +63,21 @@ TODAY="$(date +%F)"
 Desde acá, **todas** las rutas son absolutas bajo `$ROOT`, también las que les pasás a los subagentes. Guardá los
 archivos intermedios (`delta.md`, `docs-check.json`, `findings.json`) en tu scratchpad, no en el repo.
 
+Dos situaciones conocidas:
+
+- **Los subagentes no aparecen** (la sesión arrancó fuera del repo, o antes de que existieran): lanzá `general-purpose`
+  con el `model:` que declara cada definición en `$ROOT/.claude/agents/<nombre>.md`, y pedile que la lea y la siga al
+  pie de la letra, además del brief.
+- **La herramienta de edición se niega a escribir en `$ROOT`** (pasa si la sesión corre en otro worktree): escribí con
+  Bash dentro de `$ROOT`. Nunca fuera de `$ROOT` ni del scratchpad.
+
 ## 2. Delta
 
 1. Leé `$ROOT/docs/.sync-state.json`. Si no existe, la corrida es `--full` y no hay sha anterior.
 2. `git -C "$ROOT" log --format='%h %ad %s' --date=short <lastSyncedCommit>..origin/main`.
    Ignorá los commits cuyo diff toca solo rutas del allowlist (son sincronizaciones anteriores o retoques de docs).
-3. Si no queda ningún commit y no es `--full`: terminá acá con "Sin cambios desde <sha>". No hay PR.
+3. Si no queda ningún commit y no es `--full`, el paso 0 no debería haber dado `NEEDED`: terminá con
+   `docs-sync: sin cambios desde <sha>` y sin PR.
 4. Juntá en `delta.md`:
    - commits con `git show --stat`;
    - PRs mergeados en ese rango: `gh pr list --state merged --base main --search "merged:>=<fecha del sha anterior>" --json number,title,body,mergedAt,files`;
