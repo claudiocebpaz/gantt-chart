@@ -191,11 +191,13 @@ y las iniciales del avatar (`Avatar` con `color`), que el Avatar de SVAR solo ac
 ```
 
 - **Header** (`surface`, borde inferior): logo + nombre de la app (link a `/projects`), a la derecha el botón de tema y
-  el menú del usuario (avatar 28 px + nombre en ≥ 1024 px). El menú tiene: nombre y email (no clickeable), **Mi perfil**,
-  **Tema** (Sistema / Claro / Oscuro con check), separador, **Cerrar sesión**.
+  el menú del usuario (avatar 28 px + nombre en ≥ 1024 px). El menú tiene: nombre y email (no clickeable), separador,
+  **Mi perfil**, separador, **Tema del sistema** / **Tema claro** / **Tema oscuro** (con check en el elegido),
+  separador, **Cerrar sesión**.
 - **Sidebar** (`surface`, borde derecho): ítems de 36 px con ícono + texto. Ítem activo con fondo `primary-soft`, texto
-  `primary-text` y `aria-current="page"`. Grupo **Administración** (solo admins) con **Usuarios**. Al pie, el botón
-  **Colapsar** («/»): guarda la preferencia en `localStorage` (`gantt-pm:sidebar`).
+  `primary-text` y `aria-current="page"`. Grupo **Administración** (solo admins) con **Usuarios**. Al pie, un `IconButton`
+  "Colapsar barra lateral" / "Expandir barra lateral" (íconos `sidebar-collapse` / `sidebar-expand`): guarda la
+  preferencia en `localStorage` (`gantt-pm:sidebar`).
 - **Main**: scroll propio. Las páginas de listado usan contenedor de 1120 px; la del proyecto ocupa todo el ancho y alto.
 - **Skip link** "Saltar al contenido" como primer foco, visible solo con foco.
 
@@ -269,8 +271,9 @@ queda a un toque en el segmentado de la cabecera.
 | **Cargando** | `Spinner` centrado con texto ("Cargando proyectos…"), que aparece recién a los 300 ms para no parpadear. En botones, spinner inline. |
 | **Vacío** | `EmptyState`: ícono en círculo `surface-alt`, título corto, una frase de ayuda y, si corresponde, la acción principal. |
 | **Error** | `EmptyState` con tono `danger`: "No pudimos cargar…", la causa si se sabe y **Reintentar**. |
-| **Sin permiso** | `EmptyState` con ícono `alert`: "No tenés acceso a esta sección" y link a Proyectos. |
-| **No encontrado** | `EmptyState`: "No encontramos esta página" / "No encontramos este proyecto" y link a Proyectos. |
+| **Sin permiso** | `EmptyState` con ícono `alert`: "No tenés acceso a esta sección" / "Si creés que deberías tenerlo, hablá con un administrador." y link **Ir a proyectos**. |
+| **No encontrado** | `EmptyState`: "No encontramos esta página" / "Puede que el link esté mal escrito o que la página ya no exista." (o "No encontramos este proyecto", 6.6) y link **Ir a proyectos**. |
+| **Error de pantalla** | Si una ruta falla al cargar: `EmptyState` danger "Algo salió mal" / "No pudimos mostrar esta pantalla. Probá de nuevo en un rato." + **Reintentar** (`src/features/errors/ErrorScreens.tsx`). |
 | **Sin conexión** | Toast de error en la acción que falló; si el realtime se corta, un `Tag` "Sin conexión" en el header del proyecto (fase 4/6). |
 | **Sesión** | Al arrancar se verifica la sesión guardada (authRefresh) con un spinner de página. Si el servidor dice que el token no vale (401/403/404: vencido, usuario desactivado o borrado) se cierra la sesión y se va a `/login`. Si no hay servidor (red, 502–504, 5xx), se sigue con el usuario guardado: un corte no desloguea a nadie. |
 
@@ -283,12 +286,13 @@ Se ignoran cuando el foco está en un campo de texto. La ayuda se abre con `?` (
 | `Esc` | Modal, drawer, menú, sidebar móvil | Cierra (con confirmación si hay cambios sin guardar). |
 | `Ctrl/⌘ + Enter` | Drawer de tarea | Guardar. |
 | `n` | Proyecto | Nueva tarea debajo de la seleccionada. |
-| `Enter` | Proyecto, con una tarea seleccionada | Abrir el drawer de la tarea. |
+| `Enter` | Proyecto, con una tarea seleccionada | Abrir el drawer de la tarea (en la Lista, editar la celda, 6.7). |
 | `Supr` / `Backspace` | Proyecto, con una tarea seleccionada | Eliminar (con confirmación si tiene hijas). |
 | `g` `l` / `g` `g` | Proyecto | Cambiar a Lista / Gantt. |
 | `Ctrl/⌘ + Z` | Proyecto | Deshacer tu último cambio. |
 | `Ctrl/⌘ + Shift + Z` o `Ctrl + Y` | Proyecto | Rehacer lo que deshiciste. |
 | `Shift + F10` o tecla Menú | Gantt y lista | Menú contextual de la tarea seleccionada. |
+| `?` | Proyecto | Abrir la ayuda "Atajos de teclado" (se cierra con **Listo**). |
 
 ---
 
@@ -312,7 +316,7 @@ API completa en `src/ui/README.md`. Acá va el aspecto y el comportamiento.
 | `ConfirmAction` | Modal `sm` con título, mensaje, Cancelar + confirmar (ver 4.3). |
 | `Notify` | Hook `useNotify()` → `success/info/warning/error(texto)`. Toast de 320 px con banda de color a la izquierda. |
 | `Avatar` | Círculo; foto (thumb) o iniciales sobre color estable. Tamaños 20, 24, 28, 32, 40, 64, 96. `color` (hex) opcional para las iniciales, por ejemplo el de la persona en `PERSON_COLORS` (2.1). `AvatarGroup` apila con superposición y `+N`. |
-| `AvatarUpload` | Avatar de 96 + botones "Cambiar foto" / "Quitar". Acepta JPG, PNG, WEBP o GIF de hasta 5 MB; muestra la previsualización antes de guardar. |
+| `AvatarUpload` | Avatar de 96 + botón "Subir foto" (sin foto) o "Cambiar foto", y "Quitar" (con foto) o "Deshacer" (vuelve atrás un cambio pendiente). Acepta JPG, PNG, WEBP o GIF de hasta 5 MB; muestra la previsualización antes de guardar. |
 | `Tag` | Pill de 20 px, 12 px 500, tonos `neutral`, `primary`, `success`, `warning`, `danger`. |
 | `Alert` | Caja con borde izquierdo de 3 px y fondo soft del tono, ícono, título opcional y texto. `danger` usa `role="alert"`. |
 | `EmptyState` | Centrado, ícono 24 px en círculo de 48, título 16 px 600, texto `text-muted`, acciones. |
@@ -383,8 +387,8 @@ discreto). Título 24 px, subtítulo `text-muted`.
 - `Card` con `AvatarUpload` a la izquierda (arriba en móvil) y el formulario: **Nombre** (requerido, máx. 80) y
   **Email** (solo lectura, con ayuda "Para cambiar tu email, hablá con un administrador.") y **Rol** (Tag).
 - Botón **Guardar cambios**, habilitado solo si hay cambios. Éxito: toast "Perfil actualizado.".
-- Foto: elegir archivo muestra la previsualización al instante; se sube al guardar. "Quitar foto" vuelve a las
-  iniciales (y al guardar se borra). Archivo inválido → error en el componente: "Elegí una imagen JPG, PNG, WEBP o GIF
+- Foto: elegir archivo muestra la previsualización al instante; se sube al guardar. "Quitar" vuelve a las
+  iniciales (y al guardar se borra); "Deshacer" descarta el cambio pendiente. Archivo inválido → error en el componente: "Elegí una imagen JPG, PNG, WEBP o GIF
   de hasta 5 MB."
 
 ### 6.5 Proyectos (`/projects?status=`)
@@ -505,7 +509,8 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
   ("Sin conexión" / "No pudimos conectarnos con el servidor. Revisá tu conexión." + **Reintentar**); `unknown` ("No
   pudimos abrir este proyecto" + el error + **Reintentar** e "Ir a proyectos"); vacío (EmptyState dentro del área:
   "Este proyecto no tiene tareas todavía" / "Empezá con una fase para agrupar el trabajo, o con una tarea suelta." +
-  **Nueva tarea** y **Nueva fase**; si está archivado, sin acciones).
+  **Nueva tarea** y **Nueva fase**; si está archivado, "Está archivado: no se le pueden agregar tareas." y sin
+  acciones).
 - **Atajos** (4.5): `n` nueva tarea, `Enter` (en el Gantt) abre el detalle de la seleccionada, `g` `l` / `g` `g`
   cambian de vista, Ctrl/⌘+Z deshace, Ctrl/⌘+Shift+Z o Ctrl+Y rehacen y `?` abre la ayuda (modal "Atajos de
   teclado"). Se ignoran en campos de texto, dentro de un diálogo o menú, con un modal abierto y, salvo deshacer y

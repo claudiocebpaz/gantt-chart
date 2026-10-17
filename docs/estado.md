@@ -1,14 +1,14 @@
 # Estado del proyecto
 
-> Generado por `/gantt-chart-docs-sync` el 2026-10-17 sobre `main` @ `f1017a3`. No editar a mano: se reescribe cada noche.
+> Generado por `/gantt-chart-docs-sync` el 2026-10-17 sobre `main` @ `e2d04a4`. No editar a mano: se reescribe en cada sincronización que encuentra cambios.
 > Lo histórico está en [`plan-v1.md`](plan-v1.md) y [`decisiones.md`](decisiones.md).
 
 ## Resumen
 
-El alcance de v1 está completo: las fases 0 a 7 y la QA final están mergeadas en `main`. Después del plan entraron los
-colores del Gantt por responsable (#1), deshacer y rehacer (#2), la sincronización nocturna de la documentación (#3) y el
-prefijo `gantt-chart-` para las skills del proyecto (#4). Hay pendientes al humano: las capturas del README son anteriores
-a #1 y #2, y quedan dos comportamientos de realtime de la spec sin implementar.
+El alcance de v1 está completo: las fases 0 a 7 y la QA final están mergeadas en `main`. Desde la sincronización
+anterior (`f1017a3`) no cambió código de la app: entraron el paso 0 de la sincronización, que primero verifica si hace
+falta correr (#6), y el registro de las decisiones que faltaban (#7). Siguen pendientes al humano las capturas del
+README, dos comportamientos de realtime de la spec y el procedimiento de upgrade de la skill de SVAR renombrada.
 
 ## Plan v1
 
@@ -32,6 +32,9 @@ a #1 y #2, y quedan dos comportamientos de realtime de la spec sin implementar.
 
 | Fecha | Qué | PR |
 |---|---|---|
+| 2026-10-17 | Criterio del paso 0 ("fuera del allowlist") y decisiones que faltaba registrar | [#7](https://github.com/claudiocebpaz/gantt-chart/pull/7) |
+| 2026-10-17 | Paso 0 de la sincronización: `scripts/docs-sync-needed.sh` y subagente `docs-sync-precheck` (Haiku) | [#6](https://github.com/claudiocebpaz/gantt-chart/pull/6) |
+| 2026-10-17 | Primera sincronización de la documentación | [#5](https://github.com/claudiocebpaz/gantt-chart/pull/5) |
 | 2026-10-17 | Prefijo `gantt-chart-` para las skills del proyecto: `svar-react` pasa a `gantt-chart-svar-react` | [#4](https://github.com/claudiocebpaz/gantt-chart/pull/4) |
 | 2026-10-17 | Sincronización nocturna de la documentación (`/gantt-chart-docs-sync`, `docs-check`, gate) y fallback de tipografía sin Roboto | [#3](https://github.com/claudiocebpaz/gantt-chart/pull/3) |
 | 2026-10-17 | Deshacer y rehacer en la toolbar del proyecto, con atajos | [#2](https://github.com/claudiocebpaz/gantt-chart/pull/2) |
@@ -57,7 +60,7 @@ Estados:
 | Íconos `wxi` vendoreados, temas con `fonts={false}` | vigente | EXTENSIONS E-01, `src/ui/README.md:20` |
 | Fecha de fin exclusiva en el dominio, inclusiva en la UI | vigente | `core/domain/calendar.ts:14` |
 | Modelos de subagentes por tipo de trabajo | vigente | AGENTS §16 |
-| Git local sin remoto; "CI verde" = `make` local | **en duda**: el repo está en GitHub y el CI corre en cada PR, sin una decisión que lo registre | `.github/workflows/ci.yml:6` |
+| Git local sin remoto; "CI verde" = `make` local | reemplazada por "repo en GitHub con CI por PR" (2026-10-17) | `.github/workflows/ci.yml:6`, `docs/decisiones.md` (2026-10-17) |
 | `users.disabled` + `@request.auth.disabled = false` en todas las rules | vigente | `pb_migrations/1760400100_users.js:8` |
 | Guard de rol con `@request.body.role:changed = false` | vigente | `pb_migrations/1760400100_users.js:19` |
 | `manageRule` de users = admin | vigente | `pb_migrations/1760400100_users.js:44` |
@@ -121,15 +124,16 @@ Estados:
 | Prefijo `gantt-chart-` para comandos y skills propios | vigente | AGENTS §13, `.claude/skills/gantt-chart-docs-sync/` |
 | Sincronización nocturna con gate determinístico | vigente | `scripts/docs-sync-gate.sh`, AGENTS §17 |
 | Fallback de tipografía sin Roboto | vigente | `src/ui/theme.css:78` |
+| Paso 0: corta si no cambió ningún archivo fuera del allowlist; decide el script, no Haiku | vigente | `scripts/docs-sync-needed.sh:63`, `.claude/agents/docs-sync-precheck.md:17` |
+| Sin `--full` automático los domingos | vigente | `.claude/skills/gantt-chart-docs-sync/SKILL.md` (`--full` solo como argumento) |
+| Repo en GitHub, cambios por PR con CI | vigente; proteger la rama no es posible en el plan actual, así que es convención | `.github/workflows/ci.yml:6`, `.github/workflows/ci.yml:21` |
+| Skill de SVAR renombrada a `gantt-chart-svar-react` | vigente; el procedimiento de upgrade con el nombre nuevo está **pendiente** | `skills-lock.json:4`, `skills-lock.json:7` |
+| Invocaciones fijas del precheck (pipe desde `origin/main`) y del gate (`sh`) | vigente; las reglas de permisos viven fuera del repo | `.claude/agents/docs-sync-precheck.md:17`, `.claude/skills/gantt-chart-docs-sync/SKILL.md:152` |
 
 ## Decisiones sin registrar
 
-- **Paso a GitHub con CI en cada PR.** La decisión del 2026-10-14 decía "Git local sin remoto" y el "CI verde" era
-  correr `make` en local. Hoy el repo está en GitHub, `.github/workflows/ci.yml` corre en cada PR y los cambios entran por
-  PR (#1 a #4). No hay una entrada que registre el cambio.
-- **Renombre de una skill de terceros** (#4): `svar-react`, que se instala con `npx skills add`, quedó como
-  `gantt-chart-svar-react`. Está en AGENTS §14.1 pero no tiene entrada en `decisiones.md`. Falta definir el procedimiento
-  de upgrade de SVAR (§8.5) con el nombre nuevo. No está verificado qué hace `npx skills add` con una skill renombrada.
+Ninguna. Las dos de la sincronización anterior (paso a GitHub con CI y renombre de la skill de SVAR) se registraron en
+`docs/decisiones.md` (#7).
 
 ## Pendientes y deuda
 
@@ -140,15 +144,22 @@ Estados:
 - **Días corridos fuera de `/core`:** `dragPatch`, `addTask` y la columna de duración de la Lista. Es para v2, con días
   hábiles.
 - **Upstream:** queda reportar el bug de los editores `datepicker` y `richselect` de react-grid 2.7.6 (E-16).
+- **Upgrade de la skill de SVAR:** definir el procedimiento de AGENTS §8.5 con el nombre `gantt-chart-svar-react`. No
+  está verificado qué hace `npx skills add svar-widgets/skills --skill svar-react` con la skill renombrada
+  (`docs/decisiones.md`, 2026-10-17).
 - **`TODO` / `FIXME` en el código:** ninguno.
 
 ## Backlog v2
 
-[`v2-backlog.md`](v2-backlog.md) tiene 9 ítems, los de AGENTS §5. En esta corrida no se agregó ninguno.
+[`v2-backlog.md`](v2-backlog.md) tiene 10 ítems: los 9 de AGENTS §5 y uno agregado en esta corrida:
+- Pasar al calendario inyectado la aritmética con días corridos de `src/gantt` (`dragPatch`, `addTask`) y de la columna
+  de duración de la Lista. Venía de `docs/decisiones.md` (QA final, "Calendario del store") como "a revisar en v2".
 
 ## Avisos
 
-- `skills-lock.json` declara `gantt-chart-svar-react` con el `computedHash` previo al renombre, aunque el `name` de su
-  `SKILL.md` cambió. No pude verificar si el instalador lo va a dar por modificado.
-- Los subagentes de `.claude/agents/` solo se cargan en una sesión que arranca con el repo ya actualizado. Esta primera
-  corrida los emuló con sus mismas definiciones.
+- `SyncEngine.whenIdle` (`core/sync/engine.ts:208`) es API pública y está en `core/sync/README.md`, pero solo la
+  usan los tests (`tests/core/sync/engine.test.ts:273`). Queda confirmar si es API a propósito o código muerto.
+- La ayuda de atajos del proyecto dice "Ctrl + Enter" (`src/features/project/ProjectScreen.tsx:324`), pero el drawer
+  también acepta ⌘ (`src/features/project/TaskDrawer.tsx:216`). Es un detalle de texto en el código.
+- En esta corrida los escritores no pudieron editar el worktree `docs-sync` con la herramienta de edición (la sesión
+  corría en otro worktree). Escribieron por Bash o dejaron un patch que aplicó el orquestador.

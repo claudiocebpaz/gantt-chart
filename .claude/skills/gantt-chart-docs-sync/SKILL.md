@@ -16,7 +16,8 @@ Argumentos recibidos: `$ARGUMENTS`
 - `--full`: corre aunque el paso 0 diga que no hace falta, y audita todos los documentos completos, no solo lo que tocó
   el delta.
 - `--dry-run`: hace todo menos commit, push y PR. Muestra el diff y el informe.
-- Sin flags: corrida manual. Igual que `--nightly`, pero podés preguntar al humano si algo lo amerita.
+- Sin flags: corrida manual. Igual que `--nightly`: sin preguntas; ante cualquier duda, `needs-human` y seguir
+  (AGENTS §13).
 
 Lo primero es el paso 0: si no hace falta correr, la corrida termina ahí, sin leer nada más. Si hace falta, antes del
 paso 1 leé `AGENTS.md`, [`references/doc-map.md`](references/doc-map.md) y [`allowlist.txt`](allowlist.txt). Las
@@ -41,8 +42,7 @@ hayan pasado). Corre `scripts/docs-sync-needed.sh` leído de `origin/main` y dev
   no es `--full`, terminá acá con `docs-sync: sin cambios desde <sha>` (el sha corto que nombra la línea). Sin
   worktree, sin subagentes, sin PR.
 - `NEEDED …`: seguí con el paso 1. Usá el motivo en el informe.
-- `ERROR …`: con `--nightly`, terminá con `docs-sync: no se pudo verificar si hacía falta — <error>`; a mano, avisá y
-  preguntá.
+- `ERROR …`: terminá con `docs-sync: no se pudo verificar si hacía falta — <error>`, con o sin `--nightly`.
 
 La decisión la toma el script, no el modelo: no la reinterpretes.
 

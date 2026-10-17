@@ -29,7 +29,7 @@ props, mismo comportamiento. El aspecto está en [`docs/ui-ux.md`](../../docs/ui
 | Componente | API |
 |---|---|
 | `Button` | `{ children, variant?: 'primary' \| 'secondary' (def.) \| 'ghost' \| 'danger' \| 'ghost-danger', size?: 'md' \| 'lg', icon?: IconName, type?: 'button' (def.) \| 'submit', disabled?, loading?, loadingLabel?, block?, title?, onClick?() }` |
-| `IconButton` | `{ icon: IconName, label: string (obligatorio), variant?: 'ghost' (def.) \| 'secondary' \| 'primary', size?: 'sm' \| 'md', disabled?, pressed?: boolean (aria-pressed), trigger?: { 'aria-expanded'?, 'aria-controls'?, 'aria-haspopup'? }, onClick?() }` |
+| `IconButton` | `{ icon: IconName, label: string (obligatorio), variant?: 'ghost' (def.) \| 'secondary' \| 'primary', size?: 'sm' \| 'md', disabled?, pressed?: boolean (aria-pressed), trigger?: { 'aria-expanded'?, 'aria-controls'?, 'aria-haspopup'? }, buttonRef?: Ref<HTMLButtonElement>, onClick?() }` |
 | `Menu` | `{ items: MenuEntry[], onSelect(id), label: string, trigger?: 'icon' (def.) \| 'button', triggerIcon?: IconName, renderTrigger?(props: MenuTriggerProps), align?: 'start' \| 'end', disabled? }` |
 | `ContextMenu<C>` | `{ items: MenuEntry[] \| (ctx: C) => MenuEntry[], onSelect(id, ctx: C), resolveContext?(target: HTMLElement) => C \| null, label: string, children?, ref?: Ref<ContextMenuHandle<C>> }` — `ContextMenuHandle = { open({x, y}, ctx, anchor?), close() }` |
 | `Toolbar` | `{ items: ToolbarItem[], ariaLabel: string }` — `ToolbarItem = { id, label, icon?, variant?: 'primary' \| 'secondary', iconOnly?, disabled?, onClick() } \| { type: 'element', id, element: ReactNode } \| { type: 'separator' } \| { type: 'spacer' }` |

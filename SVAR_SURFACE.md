@@ -65,8 +65,9 @@ No usamos `showModal` (las confirmaciones son `Modal` propio con botones nuestro
 
 ### Locale (`@svar-ui/core-locales`)
 
-- `es`, extendido en `src/ui/locale.ts`: `lang: 'es-AR'`, `core.ok: 'Aceptar'`, `core['No data']: 'Sin resultados'`,
-  `calendar.clear: 'Borrar'` (el paquete dice "Reinicio"), `formats.dateFormat: '%d/%m/%Y'`. Lunes primer día
+- `es`, extendido en `src/ui/locale.ts`: `lang: 'es-AR'`, `core.ok: 'Aceptar'`, `core.cancel: 'Cancelar'`,
+  `core['No data']: 'Sin resultados'`, `calendar.clear: 'Borrar'` (el paquete dice "Reinicio"), `calendar.today: 'Hoy'`,
+  `calendar.done: 'Listo'`, `formats.dateFormat: '%d/%m/%Y'`. Lunes primer día
   (`weekStart: 1` del paquete).
 
 ### Clases CSS documentadas que usamos

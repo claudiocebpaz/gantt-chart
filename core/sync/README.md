@@ -51,6 +51,8 @@ await engine.start();                       // suscribe, carga y deja el estado 
 const r = engine.dispatch(action);          // DispatchResult: ActionResult del dominio, sincrónico, + committed
 await engine.previewRevert(changesetId);    // { ok, changeset, conflicts, result }: detectConflicts + dry-run de revert (ctx.calendar, sin consumir ids)
 await engine.revert(changesetId);           // DispatchResult (revert del dominio + commit)
+engine.rememberChangesets(entries);         // suma changesets ya conocidos (páginas del historial): revertir no los vuelve a pedir
+await engine.whenIdle();                    // resuelve cuando no queda ningún commit en vuelo ni en cola
 await engine.dispose();
 ```
 
