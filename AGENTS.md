@@ -408,7 +408,9 @@ La documentación se mantiene al día sola. La skill `/gantt-chart-docs-sync` (`
 como tarea programada en la Mac del humano, y también se puede correr a mano.
 
 - **Primero, si hace falta:** el subagente `docs-sync-precheck` (Haiku) corre `scripts/docs-sync-needed.sh`. Si desde la
-  última sincronización no cambió nada fuera de la documentación, la corrida termina ahí, sin costo.
+  última sincronización no cambió ningún archivo fuera del allowlist, la corrida termina ahí: sin worktree, sin
+  escritores y sin PR. Un cambio en un documento que el sincronizador no edita (`AGENTS.md`, `docs/decisiones.md`,
+  `docs/plan-v1.md`) igual la hace correr.
 - **Qué hace:** toma los commits y PRs mergeados desde la última sincronización (`docs/.sync-state.json`), corre
   `scripts/docs-check.mjs`, lanza en paralelo `docs-tech-writer` (Sonnet) y `docs-product-writer` (Opus), regenera
   `docs/estado.md` y pasa todo por `docs-verifier` (Opus, solo lectura, no escribió nada).

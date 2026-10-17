@@ -73,7 +73,7 @@ describe('docs-sync-needed', () => {
     write('README.md', 'v2\n');
     write('src/ui/README.md', 'ui\n');
     commit('docs a mano');
-    expect(needed().out).toMatch(/^SKIP sin cambios fuera de la documentación .* \(2 commits/);
+    expect(needed().out).toMatch(/^SKIP sin cambios fuera del allowlist .* \(2 commits/);
   });
 
   it('hace falta si cambió código', () => {
@@ -81,7 +81,14 @@ describe('docs-sync-needed', () => {
     write('src/app.ts', 'export const x = 1;\n');
     commit('feat');
     const r = needed();
-    expect(r.out).toMatch(/^NEEDED 1 archivos fuera de la documentación .* \(por ejemplo src\/app\.ts\)/);
+    expect(r.out).toMatch(/^NEEDED 1 archivos fuera del allowlist .* \(por ejemplo src\/app\.ts\)/);
+  });
+
+  it('hace falta si cambió un documento que el sincronizador no edita', () => {
+    markSynced(git('rev-parse', 'HEAD'));
+    write('AGENTS.md', 'reglas\n');
+    commit('docs: reglas');
+    expect(needed().out).toMatch(/^NEEDED 1 archivos fuera del allowlist .* \(por ejemplo AGENTS\.md\)/);
   });
 
   it('hace falta si el commit sincronizado no está en el historial', () => {
