@@ -1,5 +1,5 @@
 ---
-name: svar-react
+name: gantt-chart-svar-react
 description: Use when building, configuring, styling, or modifying any SVAR React UI component from the @svar-ui/react-* packages - widgets, layouts, menus, toolbars, calendars, popups, themes, and locales
 ---
 

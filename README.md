@@ -353,7 +353,7 @@ docker/               Dockerfile, dev/test/prod compose files, entrypoint, backu
 scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh
 tests/                core, ui, svar-contract, integration, e2e
 docs/                 Plan, decisions, UI/UX, permissions, operations, v2 backlog, SVAR context packs (ai/svar)
-.claude/skills/       svar-react skill
+.claude/skills/       gantt-chart-svar-react skill
 .mcp.json             Project MCP servers (context7, svar-mcp)
 ```
 
@@ -369,7 +369,7 @@ to chance:
   [`docs/decisiones.md`](docs/decisiones.md) with date and rationale; out-of-scope requests go to
   [`docs/v2-backlog.md`](docs/v2-backlog.md).
 - **No API from memory.** Library usage is verified against the installed version through MCP servers (Context7 and
-  SVAR's docs server, configured in [`.mcp.json`](.mcp.json)), a committed `svar-react` skill and offline context packs.
+  SVAR's docs server, configured in [`.mcp.json`](.mcp.json)), a committed `gantt-chart-svar-react` skill and offline context packs.
 - **Orchestrated sub-agents.** Work is split by type and model: the most capable model for domain logic, permissions,
   concurrency and all UI/UX; a mid-tier model for implementation against an agreed contract; a fast model only for
   read-only, verifiable chores. The final QA is always done by an agent that did not write the code.
