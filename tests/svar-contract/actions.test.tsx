@@ -524,6 +524,24 @@ describe('select-task', () => {
   });
 });
 
+describe('deshacer y rehacer de SVAR (PRO)', () => {
+  it('en MIT Ctrl+Z / Ctrl+Y no llegan a SVAR: deshacer y rehacer los resuelve la pantalla del proyecto', async () => {
+    const { g, transport } = await standard();
+    await click(bar('D'));
+    const hotkeys = spyAction<{ key: string }>(g.api, 'hotkey');
+    const undo = spyAction(g.api, 'undo');
+    const redo = spyAction(g.api, 'redo');
+
+    await pressKey('z', 'KeyZ', { ctrlKey: true });
+    await pressKey('y', 'KeyY', { ctrlKey: true });
+
+    // Si un upgrade los habilita, hay que bloquearlos en guards.ts: saltearían /core.
+    expect(hotkeys.map((h) => h.key)).toEqual([]);
+    expect([undo, redo]).toEqual([[], []]);
+    expect(transport.commits).toHaveLength(0);
+  });
+});
+
 describe('acciones bloqueadas (modificarían datos por fuera de /core)', () => {
   it('copy-task, update-link y Ctrl+C / Ctrl+X / Ctrl+V no hacen nada', async () => {
     const { g, store, transport } = await standard();

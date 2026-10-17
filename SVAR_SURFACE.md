@@ -225,7 +225,7 @@ todo recálculo).
 | `show-editor` | `{ id }` (doble clic en barra o fila) | `onOpenTask`; se bloquea (`activeTask` queda vacío) |
 | `select-task` | `{ id, toggle, range }` (barra) o con `show: 'xy', focus: 'grid'` (fila) | se fuerza selección simple; `api.on` avisa `onSelectTask` |
 | `copy-task`, `update-link` | — | bloqueadas (E-10) |
-| `hotkey` | `{ key, event, eventSource? }`; Ctrl+C/X/V, Ctrl+D, Backspace, flechas | bloquea `ctrl+c`, `ctrl+x`, `ctrl+v` (E-10) |
+| `hotkey` | `{ key, event, eventSource? }`; Ctrl+C/X/V, Ctrl+D, Backspace, flechas (Ctrl+Z/Y solo con `undo`, PRO: en MIT no llegan; test de contrato) | bloquea `ctrl+c`, `ctrl+x`, `ctrl+v` (E-10) |
 
 ### Acciones que ejecuta el adapter (`exec`, con `__fromCore`)
 

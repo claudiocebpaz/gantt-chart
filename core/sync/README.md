@@ -10,6 +10,7 @@ conflictos los calcula el dominio). Se importa desde `@core/sync`.
 | `engine.ts` | `SyncEngine` |
 | `writes.ts` | `prepareCommit` (resultado del dominio → escrituras + entidades optimistas) y `writtenIds` |
 | `messages.ts` | Textos en español de los avisos |
+| `undo.ts` | Pila de deshacer / rehacer (pura): `recordAction`, `settleStep`, `unsettleStep`, `dropEntries`, `peek`. La mantiene el store |
 
 Implementaciones: el `Transport` es `PbTransport` (`src/pb/transport.ts`); el `StoreAdapter` lo arma
 `createProjectStore` (`src/store/project.ts`). Los tests usan dobles en memoria

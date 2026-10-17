@@ -29,6 +29,7 @@ import { ProjectHeader } from './ProjectHeader';
 import type { ProjectColor, ProjectSearch, ProjectView } from './search';
 import { TaskDrawer } from './TaskDrawer';
 import { useProjectShortcuts } from './useProjectShortcuts';
+import { useUndoRedo } from './useUndoRedo';
 import './project.css';
 
 export interface ProjectScreenProps extends ScreenProps<ProjectSearch> {
@@ -107,8 +108,12 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
     if (view !== currentView) onSearchChange({ view }, { replace: false });
   };
 
+  const history = useUndoRedo(ready && !readonly);
+
   useProjectShortcuts({
     onNewTask: ready && !readonly ? () => create('task') : undefined,
+    onUndo: ready && !readonly ? history.undo : undefined,
+    onRedo: ready && !readonly ? history.redo : undefined,
     onView: changeView,
     onOpenSelected: selectedId ? () => openTask(selectedId) : undefined,
     onHelp: () => setHelp(true),
@@ -120,6 +125,23 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
   const toolbarItems: ToolbarItem[] = [];
   if (!readonly) {
     toolbarItems.push(
+      {
+        id: 'undo',
+        label: history.undoLabel,
+        icon: 'undo',
+        iconOnly: true,
+        disabled: !history.canUndo,
+        onClick: history.undo,
+      },
+      {
+        id: 'redo',
+        label: history.redoLabel,
+        icon: 'redo',
+        iconOnly: true,
+        disabled: !history.canRedo,
+        onClick: history.redo,
+      },
+      { type: 'separator' },
       { id: 'new-task', label: 'Nueva tarea', icon: 'plus', variant: 'primary', onClick: () => create('task') },
       { id: 'new-phase', label: 'Fase', onClick: () => create('summary') },
       { id: 'new-milestone', label: 'Hito', onClick: () => create('milestone') },
@@ -158,6 +180,9 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
             <Toolbar ariaLabel="Acciones del proyecto" items={toolbarItems} />
           </div>
         ) : null}
+        <p className="project-sr-status" role="status">
+          {history.announcement}
+        </p>
         {showLegend ? (
           <div className="project-legend">
             <GanttOwnerLegend />
@@ -294,6 +319,8 @@ const SHORTCUTS: [string, string][] = [
   ['Supr / Backspace', 'Eliminar la tarea seleccionada'],
   ['Shift + F10', 'Menú de la tarea seleccionada'],
   ['g l / g g', 'Pasar a la Lista / al Gantt'],
+  ['Ctrl/⌘ + Z', 'Deshacer tu último cambio'],
+  ['Ctrl/⌘ + Shift + Z / Ctrl + Y', 'Rehacer lo que deshiciste'],
   ['Ctrl + Enter', 'Guardar el detalle de la tarea'],
   ['Esc', 'Cerrar el detalle, un menú o un diálogo'],
   ['?', 'Ver esta ayuda'],

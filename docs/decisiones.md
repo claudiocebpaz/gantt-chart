@@ -361,3 +361,14 @@ El detalle de UX está en `docs/ui-ux.md` §7.6.
 - **Fases neutras en modo responsable.** Agrupan trabajo de varios y su violeta competía con los colores de las personas.
 - **La leyenda cuenta tareas e hitos activos, terminados o no**, lo mismo que se ve pintado (lo eligió el humano). Las fases no cuentan. La regla está en `/core` (`countTasksByAssignee`). Un miembro sin tareas sigue en la leyenda con 0.
 - **"Colores por tipo" es el esquema que ya existía** (tarea / fase / hito). Tipos nuevos (bug, reunión, etc.) serían un cambio de schema y de dominio; no se pidieron.
+
+## 2026-10-17 — Deshacer y rehacer en el proyecto
+
+El detalle de UX está en `docs/ui-ux.md` §4.5 y §6.6.
+
+- **Deshacer = revertir mi último changeset; rehacer = revertir esa reversión.** No hay un mecanismo nuevo de datos: cada deshacer o rehacer es un changeset más (append-only), calculado por `revert` de /core con la cascada. En el Historial se ve como cualquier reversión: deshacer, "revirtió un cambio de …"; rehacer, "deshizo una reversión de …" (el Historial arma ese texto desde `reverts`, no desde el resumen).
+- **La pila es por sesión, en memoria y solo de cambios propios** (`core/sync/undo.ts`, pura; el store la mantiene). Entran las acciones del usuario en el proyecto abierto (Gantt, Lista, drawer, revertir desde el Historial), hasta 50. Se vacía al abrir o cerrar el proyecto. Los cambios de otras personas nunca entran: para eso está el Historial.
+- **Una acción nueva vacía rehacer.** Un cambio cuyo guardado se rechaza (o se descarta por la cola) sale de la pila: su cambio optimista ya se deshizo. Si lo que se pierde es la reversión de un deshacer o rehacer, la entrada vuelve a su pila, porque el cambio sigue aplicado. Si /core no puede revertir la entrada (ya no cambiaría nada, fase borrada, ciclo), se avisa y se descarta.
+- **Conflictos: directo salvo que pise.** Se usa el mismo criterio que Revertir (`detectConflicts` + `describeConflicts`): si deshacer o rehacer pisaría un campo que otra persona cambió después, se pide confirmación ("Deshacer igual"). Si no, se aplica sin modal.
+- **Atajos:** Ctrl/⌘+Z deshace; Ctrl/⌘+Shift+Z o Ctrl+Y rehacen. En un campo de texto, un diálogo o con un modal abierto quedan para el navegador.
+- **El undo de SVAR no se usa:** es PRO (en MIT `init` fuerza `undo: false`) y saltearía /core. En MIT, Ctrl+Z / Ctrl+Y ni siquiera llegan al `hotkey` de SVAR (solo se registran con `undo`), así que no hace falta bloquearlos. Un test de contrato lo verifica para enterarnos si un upgrade lo cambia.
