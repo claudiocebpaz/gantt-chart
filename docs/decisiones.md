@@ -39,7 +39,7 @@ Las que cambiaron un criterio de `AGENTS.md` ya se reflejaron allí.
     - checklist mecánico de la QA;
     - ubicar cosas, verificar versiones y refrescar context packs.
   - Haiku no escribe código, tests ni docs del repo.
-- **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow.
+- **Git local sin remoto.** El "CI verde" se valida corriendo `make lint typecheck test` en local, que es exactamente lo que corre el workflow. (Después reemplazada: el repo pasó a GitHub con CI en cada PR; ver 2026-10-17, "Decisiones que faltaba registrar".)
 
 ### Tomadas durante la planificación
 
@@ -415,6 +415,32 @@ Tomadas en la implementación:
   lectura). El script lee todo de `origin/main`, así no depende de cómo esté el checkout.
 - **Sin `--full` automático los domingos.** Si no cambió nada, la documentación no puede haberse desfasado; `--full`
   queda para correrlo a mano.
+
+## 2026-10-17 — Decisiones que faltaba registrar
+
+Las detectó `/gantt-chart-docs-sync` (`docs/estado.md`, "Decisiones sin registrar"). Las confirma el humano en el PR que
+las agrega.
+
+- **El repo está en GitHub y los cambios entran a `main` por PR, con CI.** Reemplaza "Git local sin remoto" de las
+  decisiones iniciales del 2026-10-14.
+  - El repo es `claudiocebpaz/gantt-chart`, privado, creado el 2026-10-14. Desde #1 (2026-10-17), todo cambio entra por PR.
+  - `.github/workflows/ci.yml` corre `make lint typecheck docs-check test` en cada PR y en cada push a `main`. El "CI
+    verde" ahora es el check del PR, y el auto-merge de la sincronización de la documentación depende de él (§17).
+  - Motivo: el repo va a ser público (PR #3).
+  - Contra: con el repo privado y sin plan pago, GitHub no deja proteger la rama (la API de protección responde 403).
+    Que todo entre por PR es una convención, no algo que GitHub fuerce.
+- **La skill de SVAR se llama `gantt-chart-svar-react`** (#4), por el prefijo de los comandos propios (AGENTS §13).
+  - Se renombraron la carpeta, el `name` de su `SKILL.md` y la clave de `skills-lock.json`. El `source` y el `skillPath`
+    siguen apuntando a `svar-react/SKILL.md` de `svar-widgets/skills`, y el `computedHash` no cambió.
+  - Pendiente: el procedimiento de upgrade (AGENTS §8.5) con el nombre nuevo. No está verificado qué hace
+    `npx skills add svar-widgets/skills --skill svar-react` con la skill renombrada (si la vuelve a instalar como
+    `svar-react` o actualiza `gantt-chart-svar-react`).
+- **Invocaciones fijas del paso 0 y del gate de la sincronización** (`f642e32`).
+  - El precheck corre el script leído de `origin/main` por pipe (`.claude/agents/docs-sync-precheck.md`) y el gate se
+    invoca con `sh` (`.claude/skills/gantt-chart-docs-sync/SKILL.md`), siempre con la misma forma.
+  - Motivo: poder pre-autorizarlas con reglas de permisos acotadas.
+  - Las reglas no están en el repo: viven en `~/.claude/settings.json` de la Mac del humano, con rutas absolutas al repo
+    y al worktree `docs-sync`.
 
 ## 2026-10-17 — Sesiones de Claude Code más livianas
 

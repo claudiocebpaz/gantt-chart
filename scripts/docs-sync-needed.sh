@@ -5,7 +5,7 @@
 #   scripts/docs-sync-needed.sh --root <repo> [--ref <ref>]
 # Imprime una sola línea y sale con 0:
 #   NEEDED <motivo>   hay que correr la sincronización
-#   SKIP <motivo>     no cambió nada fuera de la documentación desde la última sincronización
+#   SKIP <motivo>     no cambió ningún archivo fuera de allowlist.txt desde la última sincronización
 # Exit 2: uso incorrecto o ref inexistente.
 # Hace falta si: no hay docs/.sync-state.json, su commit no está en el historial del ref, o algún archivo
 # fuera de allowlist.txt cambió entre ese commit y el ref.
@@ -60,7 +60,7 @@ done
 lastshort=$(git -C "$root" rev-parse --short "$last")
 commits=$(git -C "$root" rev-list --count "$last..$head")
 if [ "$relevant" -gt 0 ]; then
-  echo "NEEDED $relevant archivos fuera de la documentación cambiaron en $commits commits desde $lastshort (por ejemplo $first)"
+  echo "NEEDED $relevant archivos fuera del allowlist cambiaron en $commits commits desde $lastshort (por ejemplo $first)"
 else
-  echo "SKIP sin cambios fuera de la documentación desde $lastshort ($commits commits, $ref @ $short)"
+  echo "SKIP sin cambios fuera del allowlist desde $lastshort ($commits commits, $ref @ $short)"
 fi

@@ -6,7 +6,7 @@ El orquestador regenera `docs/estado.md` entero en cada corrida con esta estruct
 ```markdown
 # Estado del proyecto
 
-> Generado por `/gantt-chart-docs-sync` el AAAA-MM-DD sobre `main` @ `<sha corto>`. No editar a mano: se reescribe cada noche.
+> Generado por `/gantt-chart-docs-sync` el AAAA-MM-DD sobre `main` @ `<sha corto>`. No editar a mano: se reescribe en cada sincronización que encuentra cambios.
 > Lo histórico está en [`plan-v1.md`](plan-v1.md) y [`decisiones.md`](decisiones.md).
 
 ## Resumen

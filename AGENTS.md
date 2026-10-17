@@ -360,6 +360,9 @@ La skill `/gantt-chart-docs-sync` sincroniza la documentación con el código to
 del humano) y también a mano. Cómo funciona, con su gate de auto-merge, está en su
 [`SKILL.md`](.claude/skills/gantt-chart-docs-sync/SKILL.md).
 
+- Antes de correr, `docs-sync-precheck` (Haiku) verifica si desde la última sincronización cambió algún archivo fuera
+  del allowlist. Un cambio en `AGENTS.md`, `docs/decisiones.md` o `docs/plan-v1.md` también cuenta. Si no cambió nada,
+  la corrida termina ahí, sin costo.
 - Toca solo las rutas de su `allowlist.txt`. Nunca `AGENTS.md`, `docs/decisiones.md`, `docs/plan-v1.md`, código,
   migraciones, hooks, `.env.example` ni capturas: si están desfasados, lo reporta como `needs-human`.
 - **`docs/estado.md`** es generado: no se edita a mano.
