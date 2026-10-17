@@ -152,7 +152,7 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
   /e2e                Playwright contra la imagen de producción
 /docs                 decisiones, v2-backlog.md
   /ai/svar            context packs de SVAR (fallback offline)
-/.claude/skills       skill svar-react (commiteada)
+/.claude/skills       skill gantt-chart-svar-react (commiteada)
 .mcp.json             MCP servers del proyecto: context7 y svar-mcp
 EXTENSIONS.md         registro de extensiones sobre SVAR
 SVAR_SURFACE.md       superficie de SVAR que usamos
@@ -221,7 +221,7 @@ api.intercept("update-task", (ev) => {
 
 ### 8.6 Documentación: no adivinar
 
-Cualquier uso de SVAR se verifica según la sección 14 (skill `svar-react` + MCP `svar-mcp` + tipos instalados). Si no está documentado, no existe para nosotros. La doc mezcla MIT y PRO: confirmar siempre la edición.
+Cualquier uso de SVAR se verifica según la sección 14 (skill `gantt-chart-svar-react` + MCP `svar-mcp` + tipos instalados). Si no está documentado, no existe para nosotros. La doc mezcla MIT y PRO: confirmar siempre la edición.
 
 ## 9. Capa /src/ui: preparada para migrar
 
@@ -287,7 +287,7 @@ Versionadas en el repo, para que cualquier sesión las tenga:
 - **`.mcp.json`** (scope de proyecto) con dos MCP servers:
   - `context7` → `https://mcp.context7.com/mcp` (HTTP): documentación versionada de cualquier librería.
   - `svar-mcp` → `https://docs.svar.dev/mcp` (HTTP): documentación oficial y actualizada de SVAR.
-- **Skill `svar-react`**, instalada con `npx skills add svar-widgets/skills --skill svar-react` y commiteada en el repo. Se activa sola cuando la tarea toca SVAR; para forzarla, empezar el pedido con `/svar-react`.
+- **Skill `gantt-chart-svar-react`**, instalada con `npx skills add svar-widgets/skills --skill svar-react` y renombrada en el repo (prefijo `gantt-chart-` para distinguirla de las globales). Se activa sola cuando la tarea toca SVAR; para forzarla, empezar el pedido con `/gantt-chart-svar-react`.
 - **Context packs de SVAR** (fallback offline) en `docs/ai/svar/`: `svar-react-gantt.md`, `svar-react-grid.md` y `svar-react-core.md`, descargados de https://docs.svar.dev/skills/guides/. Se refrescan en cada upgrade de SVAR.
 
 ### 14.2 Qué fuente usar
