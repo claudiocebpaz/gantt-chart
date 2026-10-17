@@ -50,12 +50,19 @@
 - **Phases recalculate automatically**: their dates are the min/max of their children after every change.
 - **List view** and **My tasks** — the same plan as a grid with dates, durations, owners, progress and predecessors, and
   a personal view of everything assigned to you across projects.
+- **Color by owner** — switch the Gantt from *Type* to *Owner* colors to see each person's workload at a glance. Each
+  member gets one of 10 colors by their position in the project (a new member never shifts the others), unassigned
+  tasks show as an empty dashed bar, and a *Tasks per person* legend counts each member's active tasks and milestones,
+  updating live with realtime. The mode lives in the URL (`?color=owner`), so the link is shareable.
 - **Spanish UI** — the interface, emails and microcopy are written in Rioplatense Spanish.
 
 **Collaboration**
 - **Realtime** — changes appear for everyone on the project as they happen.
 - **Full change history with revert** — every user action produces exactly one changeset; reverting creates a new
   changeset (history is never rewritten) and warns about conflicts with later changes.
+- **Undo / redo** — toolbar buttons and `Ctrl/⌘+Z` / `Ctrl/⌘+Shift+Z` (or `Ctrl+Y`) step back through your own
+  changes of the session, cascade included, up to 50 steps. Each step is just another changeset in the history; it
+  applies instantly and only asks for confirmation if it would overwrite a later change made by someone else.
 - **Optimistic concurrency** — every task and link carries a `version`; the server's API rules reject stale writes, and
   all writes of an action travel in a single atomic batch together with their changeset.
 - **Roles and membership** — `admin` and `member` users; every project member sees the whole Gantt and can edit any task.
@@ -231,7 +238,7 @@ Every layer is tested automatically, inside Docker. CI runs `make lint typecheck
 | Components (`/src/ui`) | `tests/ui` | Every design-system component through its public API, in real Chromium (not jsdom). | `make test-unit` |
 | SVAR contract | `tests/svar-contract` | Every intercepted action and every SVAR method we use (browser mode). | `make test-unit` |
 | Integration | `tests/integration` | Against a real ephemeral PocketBase: full permission matrix, `version` concurrency, batch atomicity, append-only log, backups and restore, password reset via Mailpit, settings applied by migration. | `make test-integration` |
-| End-to-end | `tests/e2e` | Playwright against the production Docker image: full flows, realtime with two browsers, revert. | `make test-e2e` |
+| End-to-end | `tests/e2e` | Playwright against the production Docker image: full flows, realtime with two browsers, revert, undo / redo, color by owner. | `make test-e2e` |
 
 **Iterating on the host**, without building images (Docker disk is usually the bottleneck):
 
@@ -352,10 +359,11 @@ src/
 pb_migrations/        Versioned schema, API rules and settings
 pb_hooks/             settings_from_env.pb.js (the only v1 hook) and lib/
 docker/               Dockerfile, dev/test/prod compose files, entrypoint, backup-now.sh, restore.sh
-scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh
-tests/                core, ui, svar-contract, integration, e2e
+scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh, docs-check.mjs, docs-sync-gate.sh
+tests/                core, ui, svar-contract, scripts, integration, e2e
 docs/                 Plan, decisions, UI/UX, permissions, operations, v2 backlog, SVAR context packs (ai/svar)
-.claude/skills/       gantt-chart-svar-react skill
+.claude/skills/       gantt-chart-svar-react and gantt-chart-docs-sync skills
+.claude/agents/       Sub-agents used by the docs sync (product writer, tech writer, verifier)
 .mcp.json             Project MCP servers (context7, svar-mcp)
 ```
 

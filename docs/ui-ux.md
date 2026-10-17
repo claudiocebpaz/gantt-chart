@@ -166,7 +166,8 @@ y las iniciales del avatar (`Avatar` con `color`), que el Avatar de SVAR solo ac
   opciones).
 - Con **Sistema**, la app sigue en vivo a `prefers-color-scheme`.
 - Cambiar de tema re-monta la UI por debajo del tema de SVAR (`Willow` ↔ `WillowDark`): los borradores abiertos en un
-  modal o drawer se pierden. Es un cambio raro y explícito; no se agrega persistencia de borradores por esto.
+  modal o drawer se pierden, y en el proyecto se vacía la pila de deshacer / rehacer (6.6). Es un cambio raro y
+  explícito; no se agrega persistencia de borradores por esto.
 
 ---
 
@@ -255,7 +256,7 @@ queda a un toque en el segmentado de la cabecera.
 ### 4.3 Confirmaciones (`ConfirmAction`)
 
 - Solo para lo irreversible o con impacto en otros: desactivar usuario, archivar proyecto, borrar una tarea con hijas,
-  revertir con conflictos, descartar cambios sin guardar.
+  revertir con conflictos, deshacer o rehacer pisando un cambio de otra persona, descartar cambios sin guardar.
 - Título como pregunta con el objeto ("¿Desactivar a Ana Pérez?"), cuerpo con la consecuencia en una o dos frases,
   botón de confirmación con el verbo ("Desactivar"), tono `danger` si destruye o quita acceso.
 - El foco inicial va a **Cancelar** cuando la acción es destructiva, y al botón de confirmación en el resto.
@@ -304,13 +305,13 @@ API completa en `src/ui/README.md`. Acá va el aspecto y el comportamiento.
 | `Select` | `<select>` nativo estilado (el más accesible y el mejor en móvil). Para listas cortas de opciones fijas. |
 | `UserPicker` | Combo con buscador y avatar + nombre en cada opción. Modo simple (con "Sin asignar") o múltiple (chips). |
 | `Checkbox` | Casilla de 16 px con etiqueta clickeable. |
-| `SegmentedControl` | Grupo de 2–4 opciones excluyentes (Gantt/Lista, Día/Semana/Mes, filtros de estado). Opción activa en `surface-raised` con sombra sm sobre fondo `surface-alt`. |
+| `SegmentedControl` | Grupo de 2–4 opciones excluyentes (Gantt/Lista, Día/Semana/Mes, Tipo/Responsable, filtros de estado). Opción activa en `surface-raised` con sombra sm sobre fondo `surface-alt`. |
 | `Tabs` | Tira de pestañas con subrayado primario de 2 px. Solo la tira: el contenido lo maneja la pantalla. |
 | `Modal` | Centrado, ancho 480 (`size="sm"` 400, `"lg"` 640), radio lg, sombra lg, overlay. Header con título 16 px 600 y botón cerrar; footer con acciones a la derecha. Atrapa el foco y lo devuelve al cerrar. |
 | `Drawer` | Panel derecho de 440 px, alto completo, sombra lg, borde izquierdo. Header fijo con título y cerrar, cuerpo con scroll, footer fijo. Click afuera o Esc → `onClose`. |
 | `ConfirmAction` | Modal `sm` con título, mensaje, Cancelar + confirmar (ver 4.3). |
 | `Notify` | Hook `useNotify()` → `success/info/warning/error(texto)`. Toast de 320 px con banda de color a la izquierda. |
-| `Avatar` | Círculo; foto (thumb) o iniciales sobre color estable. Tamaños 20, 24, 28, 32, 40, 64, 96. `AvatarGroup` apila con superposición y `+N`. |
+| `Avatar` | Círculo; foto (thumb) o iniciales sobre color estable. Tamaños 20, 24, 28, 32, 40, 64, 96. `color` (hex) opcional para las iniciales, por ejemplo el de la persona en `PERSON_COLORS` (2.1). `AvatarGroup` apila con superposición y `+N`. |
 | `AvatarUpload` | Avatar de 96 + botones "Cambiar foto" / "Quitar". Acepta JPG, PNG, WEBP o GIF de hasta 5 MB; muestra la previsualización antes de guardar. |
 | `Tag` | Pill de 20 px, 12 px 500, tonos `neutral`, `primary`, `success`, `warning`, `danger`. |
 | `Alert` | Caja con borde izquierdo de 3 px y fondo soft del tono, ícono, título opcional y texto. `danger` usa `role="alert"`. |
@@ -449,7 +450,7 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
 ┌───────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Lanzamiento web  descripción…  [avatares] Guardando…  [Gantt|Lista] [Día|Semana|Mes] [Historial]│  header 56
 ├───────────────────────────────────────────────────────────────────────────────────────────────┤
-│ [+ Nueva tarea] [Fase] [Hito]                  Colores [Tipo|Responsable] │ [Hoy] [⤢] [⤡]       │  toolbar 48
+│ [↶] [↷] │ [+ Nueva tarea] [Fase] [Hito]        Colores [Tipo|Responsable] │ [Hoy] [⤢] [⤡]       │  toolbar 48
 ├───────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Tareas por persona  ▬ (LG) Laura Gómez 2   ▬ (MR) Mateo Rojas 2   ▭ Sin asignar 9         │  leyenda (solo color=owner)
 ├───────────────────────────┬───────────────────────────────────────────────────────────────────┤
@@ -476,10 +477,18 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
   sin ir al Historial. El tooltip y el nombre accesible dicen qué se va a deshacer ("Deshacer: Movió «Diseño» +3
   días"); sin nada en la pila, el botón queda deshabilitado con "Deshacer" / "Rehacer" a secas. Es directo, sin modal
   ni toast: el cambio se ve en el Gantt y un `role=status` oculto anuncia "Se deshizo: …" / "Se rehízo: …". Solo si
-  pisaría algo que otra persona cambió después se confirma: "¿Deshacer este cambio?", la lista de lo que se pisa y
-  **Deshacer igual** (danger). Si ya no se puede (las tareas ya están así, la fase se borró), toast de error con el
-  motivo. Una acción nueva vacía Rehacer. Cada uno queda en el Historial como una reversión ("revirtió un cambio
-  de …" / "deshizo una reversión de …"). No se muestran en un proyecto archivado.
+  pisaría algo que otra persona cambió después se confirma: "¿Deshacer este cambio?" / "¿Rehacer este cambio?", el
+  cambio citado, "Después, otra persona cambió estas tareas. Si seguís, vas a pisar sus cambios:", la lista de lo que
+  se pisa y **Deshacer igual** / **Rehacer igual** (danger). Si ya no se puede, toast de error con el motivo: "Las
+  tareas ya están como antes de ese cambio, así que no hay nada para deshacer." / "Las tareas ya tienen ese cambio,
+  así que no hay nada para rehacer.", o el de /core (la fase se borró, ciclo), y la entrada se descarta. Si falla la
+  revisión previa: "No pudimos revisar ese cambio. Probá de nuevo."
+  - **La pila** (`core/sync/undo.ts`): solo tus changesets de la sesión, los de otros nunca entran; tope de 50 (las
+    más viejas se descartan). Una acción nueva vacía Rehacer. Se vacía al abrir o cerrar el proyecto (y con cualquier
+    re-montaje de la pantalla, como el cambio de tema, 2.5). Un cambio que el servidor rechaza sale de la pila; si lo
+    que se pierde es el guardado de un deshacer o rehacer, la entrada vuelve a su pila.
+  - Cada uno queda en el Historial como una reversión ("revirtió un cambio de …" / "deshizo una reversión de …").
+    No se muestran en un proyecto archivado (y el atajo se deja pasar al navegador).
 - **Leyenda** (`GanttOwnerLegend`, 7.6): con `color=owner`, en Gantt y con tareas, una franja debajo de la toolbar
   (padding 8 / 16, `surface`, borde inferior).
 - **Crear:** "Nueva tarea", "Fase" e "Hito" usan `newTaskAction`: con una tarea seleccionada, debajo de ella y en su
