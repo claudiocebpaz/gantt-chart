@@ -34,3 +34,5 @@ docker/local/
 .cache/
 # worktrees de subagentes
 .claude/worktrees/
+# settings personales de Claude Code (plugins y MCP propios de cada máquina)
+.claude/settings.local.json

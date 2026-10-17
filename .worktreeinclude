@@ -1,0 +1,4 @@
+# Archivos ignorados por git que Claude Code copia a cada worktree nuevo (sintaxis de .gitignore).
+# docker/local/ no va: fija una subnet y dos worktrees con `make dev` chocarían.
+.env
+.claude/settings.local.json
