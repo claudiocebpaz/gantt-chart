@@ -38,6 +38,7 @@ Antes de escribir código, ubicá el pedido en esta tabla. Si no encaja en ningu
 | Una pantalla | `/src/features`, usando solo `/src/ui`, `/src/gantt`, `/src/store` y `/core` | proyecto, mis tareas, historial |
 | Estructura general de la app | `/src/layout` | header, sidebar |
 | Navegación o estado en la URL | `/src/routes` (TanStack Router, search params con Zod) | `?view=gantt` |
+| Mantener la documentación al día con el código | `/docs-sync` (sección 17); a mano solo lo que el sincronizador no toca | README, docs técnicas, `docs/estado.md` |
 | Algo de la lista de v2 (sección 5) | **No se implementa.** Avisar y dejarlo anotado en `docs/v2-backlog.md` | OAuth, stats por proyecto |
 
 Reglas de desempate:
@@ -143,16 +144,18 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
 /pb_migrations        schema, rules y settings versionados
 /pb_hooks             solo settings_from_env.pb.js (+ su módulo lib/settings_env.js) en v1 (ver 6.3)
 /docker               Dockerfile, compose de dev/test/prod
-/scripts              seed y utilidades
+/scripts              seed y utilidades (incluye docs-check.mjs y docs-sync-gate.sh, ver 17)
 /tests
   /core               unit de dominio y sync
+  /scripts            tests de los scripts de /scripts
   /ui                 tests de componentes
   /svar-contract      contrato contra SVAR (browser mode)
   /integration        contra PocketBase real efímero (rules, concurrencia, backups, mail)
   /e2e                Playwright contra la imagen de producción
-/docs                 decisiones, v2-backlog.md
+/docs                 decisiones, v2-backlog.md, estado.md (generado, ver 17)
   /ai/svar            context packs de SVAR (fallback offline)
-/.claude/skills       skill svar-react (commiteada)
+/.claude/skills       skill svar-react (commiteada) y skill docs-sync (ver 17)
+/.claude/agents       subagentes de docs-sync
 .mcp.json             MCP servers del proyecto: context7 y svar-mcp
 EXTENSIONS.md         registro de extensiones sobre SVAR
 SVAR_SURFACE.md       superficie de SVAR que usamos
@@ -397,3 +400,23 @@ No usar Haiku para:
 - nada de `/core`, permisos ni concurrencia.
 
 Si el resumen de Haiku no alcanza para entender una falla, el orquestador mira la salida él mismo o se la pasa a Opus o Sonnet.
+
+## 17. Documentación viva (`/docs-sync`)
+
+La documentación se mantiene al día sola. La skill `/docs-sync` (`.claude/skills/docs-sync/`) corre todas las noches
+como tarea programada en la Mac del humano, y también se puede correr a mano.
+
+- **Qué hace:** toma los commits y PRs mergeados desde la última sincronización (`docs/.sync-state.json`), corre
+  `scripts/docs-check.mjs`, lanza en paralelo `docs-tech-writer` (Sonnet) y `docs-product-writer` (Opus), regenera
+  `docs/estado.md` y pasa todo por `docs-verifier` (Opus, solo lectura, no escribió nada).
+- **Qué puede tocar:** solo las rutas de `.claude/skills/docs-sync/allowlist.txt`. El mapa de cada documento (fuente de
+  verdad, dueño, idioma, tono) está en `.claude/skills/docs-sync/references/doc-map.md`.
+- **Qué no toca nunca:** `AGENTS.md`, `docs/decisiones.md`, `docs/plan-v1.md`, código, migraciones, hooks,
+  `.env.example`, capturas. Si están desfasados, lo reporta como `needs-human`.
+- **Cómo publica:** rama `docs-sync` y un único PR. `scripts/docs-sync-gate.sh` (determinístico) lo deja auto-mergear
+  solo si el diff está dentro del allowlist, `docs-check` da verde, no hay `needs-human` y el CI pasa. Si no, el PR queda
+  con la etiqueta `docs-sync:needs-human` y la noche siguiente se actualiza ese mismo PR.
+- **`docs/estado.md`** es generado: no se edita a mano. Lo histórico sigue en `docs/plan-v1.md` y `docs/decisiones.md`.
+- **Lo que sigue siendo del cambio que toca el código:** registrar decisiones en `docs/decisiones.md`, actualizar
+  `SVAR_SURFACE.md` y `EXTENSIONS.md` (8.4) y los tests. El sincronizador es una red, no un reemplazo de la definición
+  de terminado (sección 15).

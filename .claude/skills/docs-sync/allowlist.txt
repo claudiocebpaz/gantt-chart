@@ -1,0 +1,15 @@
+# Rutas que /docs-sync puede modificar. Una por línea; patrones de `case` de bash
+# (`*` también cruza `/`). Lo que no está acá bloquea el auto-merge.
+# La leen la skill, los agentes y scripts/docs-sync-gate.sh.
+README.md
+docs/estado.md
+docs/.sync-state.json
+docs/operacion.md
+docs/permisos.md
+docs/ui-ux.md
+docs/v2-backlog.md
+SVAR_SURFACE.md
+EXTENSIONS.md
+core/README.md
+core/sync/README.md
+src/*/README.md

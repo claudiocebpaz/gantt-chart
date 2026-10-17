@@ -28,7 +28,7 @@ RUNNER_DEPS := $(TEST) run --rm runner
 TEST_CLEAN  := $(TEST) down -v --remove-orphans
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck
+.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck docs-sync
 
 help: ## Lista los targets disponibles
 	@echo "Uso: make <target>"
@@ -82,7 +82,7 @@ typecheck: ## Chequeo de tipos de todo el repo (tsc -b)
 	@$(TEST_CLEAN) >/dev/null 2>&1; $(TEST) build runner
 	@s=0; $(RUNNER) pnpm typecheck || s=$$?; $(TEST_CLEAN) >/dev/null 2>&1; exit $$s
 
-test-unit: ## Vitest: core (con cobertura) + ui + svar-contract (browser mode)
+test-unit: ## Vitest: core (con cobertura) + scripts + ui + svar-contract (browser mode)
 	@$(TEST_CLEAN) >/dev/null 2>&1; $(TEST) build runner
 	@s=0; $(RUNNER) pnpm test:unit || s=$$?; $(TEST_CLEAN) >/dev/null 2>&1; exit $$s
 
@@ -98,6 +98,12 @@ test-e2e: ## Playwright contra la imagen de producción (servicio gantt-pm de co
 	  $(TEST_CLEAN) >/dev/null 2>&1; exit $$s
 
 test: test-unit test-integration test-e2e ## Todo: unit + integración + e2e (lo mismo que corre CI)
+
+# --- Documentación ---------------------------------------------------------------
+
+docs-sync: ## Sincroniza la documentación con el código y abre el PR (corre en el host con Claude Code; ARGS="--dry-run" o "--full")
+	@command -v claude >/dev/null || { echo "Falta la CLI de Claude Code (claude) en el host." >&2; exit 1; }
+	claude "/docs-sync $(ARGS)"
 
 # --- Producción -----------------------------------------------------------------
 

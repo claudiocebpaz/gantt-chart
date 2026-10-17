@@ -1,5 +1,7 @@
 # Plan — Gantt PM v1
 
+> Plan histórico del 2026-10-14. El estado vivo de cada fase está en [`estado.md`](estado.md), que regenera `/docs-sync`.
+
 ## Contexto
 El repo está vacío: solo tiene `AGENTS.md` y todavía no es git. Hay que construir desde cero la app interna estilo
 TeamGantt del prompt inicial. `AGENTS.md` manda; donde el prompt choca con él o con la realidad de las librerías, la

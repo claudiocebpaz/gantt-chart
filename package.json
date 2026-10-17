@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings=0 && sh scripts/check-css-vars.sh",
-    "test:unit": "TZ=America/Santiago vitest run --project core --coverage && TZ=America/Santiago vitest run --project ui --project svar-contract",
+    "test:unit": "TZ=America/Santiago vitest run --project core --coverage && TZ=America/Santiago vitest run --project scripts && TZ=America/Santiago vitest run --project ui --project svar-contract",
     "test:integration": "TZ=America/Santiago vitest run --project integration",
     "test:e2e": "playwright test"
   },
