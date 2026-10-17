@@ -415,3 +415,27 @@ Tomadas en la implementación:
   lectura). El script lee todo de `origin/main`, así no depende de cómo esté el checkout.
 - **Sin `--full` automático los domingos.** Si no cambió nada, la documentación no puede haberse desfasado; `--full`
   queda para correrlo a mano.
+
+## 2026-10-17 — Sesiones de Claude Code más livianas
+
+Pedido del humano: que las sesiones del proyecto carguen solo lo que el proyecto usa.
+
+- **AGENTS §16 pasa a la skill `gantt-chart-orquestacion`.** Sus tablas de modelos, delegación y Haiku solo hacen falta
+  al delegar, pero se cargaban en cada sesión y en cada subagente. AGENTS conserva un resumen de lo que vale siempre y
+  los números 16.1–16.3 siguen existiendo en la skill, así las referencias viejas no se rompen.
+- **AGENTS §17 queda como puntero.** El detalle ya estaba en la `SKILL.md` de `/gantt-chart-docs-sync`. Entre los dos
+  cambios, AGENTS.md baja de 33 KB a 28 KB.
+- **AGENTS §18 nuevo** con lo que no se deduce del código: la app de escritorio lee la configuración de `.claude/` del
+  checkout principal y no del worktree.
+- **`.claude/settings.json` commiteado:** permite sin preguntar los `make` de uso diario y los MCP del proyecto
+  (context7 y svar-mcp), pregunta antes de `make restore` y `make backup-now`, y niega leer `.env`.
+- **Lo personal, en `.claude/settings.local.json`** (ignorado por git): el plugin `aira` y el MCP `pencil` del humano no
+  tienen nada que ver con este repo y se apagan ahí.
+- **Los conectores de claude.ai no se pueden apagar por proyecto en la app de escritorio.** `disableClaudeAiConnectors`
+  solo actúa en la terminal y los IDEs. En escritorio se manejan desde el menú de conectores de cada sesión.
+- **`.worktreeinclude`** copia `.env` y `.claude/settings.local.json` a cada worktree nuevo. `docker/local/` queda
+  afuera: fija una subnet y dos worktrees con `make dev` chocarían.
+- **`.claude/launch.json`** apunta el navegador integrado a `http://localhost:5173` para la revisión visual de §16.
+- **Descartado: `worktree.symlinkDirectories` para `node_modules`.** Docker monta `..:/app` y tapa `node_modules` con un
+  volumen; un symlink a una ruta del host dentro del bind mount es frágil. Además, la doc no confirma que la app de
+  escritorio lo aplique.

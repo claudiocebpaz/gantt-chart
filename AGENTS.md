@@ -154,9 +154,11 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
   /e2e                Playwright contra la imagen de producción
 /docs                 decisiones, v2-backlog.md, estado.md (generado, ver 17)
   /ai/svar            context packs de SVAR (fallback offline)
-/.claude/skills       skill gantt-chart-svar-react (commiteada) y skill gantt-chart-docs-sync (ver 17)
+/.claude/skills       skills gantt-chart-svar-react (commiteada), gantt-chart-orquestacion (ver 16) y gantt-chart-docs-sync (ver 17)
 /.claude/agents       subagentes de gantt-chart-docs-sync
+/.claude/settings.json permisos y MCP del proyecto; launch.json para el preview (ver 18)
 .mcp.json             MCP servers del proyecto: context7 y svar-mcp
+.worktreeinclude      archivos ignorados que se copian a cada worktree (ver 18)
 EXTENSIONS.md         registro de extensiones sobre SVAR
 SVAR_SURFACE.md       superficie de SVAR que usamos
 Makefile              punto de entrada único
@@ -337,89 +339,39 @@ Si el MCP de Context7 o el de SVAR no responden en una sesión, avisar al humano
 
 ## 16. Orquestación con subagentes
 
-Cuando un agente trabaja como orquestador y delega en subagentes, sigue estas reglas.
+El detalle (16.1 modelo según el tipo de trabajo, 16.2 cómo se delega, 16.3 cuándo usar Haiku) está en la skill
+[`gantt-chart-orquestacion`](.claude/skills/gantt-chart-orquestacion/SKILL.md). **Cargala, o leé ese archivo, antes de
+delegar en subagentes, workflows o sesiones paralelas.** Lo que sigue vale siempre:
 
-### 16.1 Modelo según el tipo de trabajo
-
-| Tipo de trabajo | Modelo | Ejemplos |
-|---|---|---|
-| Diseño y lógica crítica: definir contratos, resolver ambigüedad, código donde un error es caro y difícil de detectar | El más capaz (hoy **Opus**) | dominio de `/core`, sync engine, API rules y concurrencia, handlers del adapter SVAR, QA final |
-| **Todo diseño gráfico y de UI/UX, completo: diseño e implementación** | El más capaz (hoy **Opus**) | `docs/ui-ux.md`, `src/ui/theme.css` y todo `/src/ui`, `/src/layout`, todas las pantallas de `/src/features`, vistas del Gantt y la lista, template de barra, toolbar, menú contextual, TaskDrawer, íconos, microcopy, locale en español, revisión visual con capturas |
-| Trabajo manual **no visual**: implementar sobre un contrato ya definido, configurar, escribir tests a partir de una especificación, documentar | Intermedio (hoy **Sonnet**) | scaffolding, Docker, Makefile, CI, seed, tests de integración a partir de la spec, e2e, README |
-| Investigar con criterio: comparar versiones, leer documentación y código fuente para responder una duda de API | Agente de exploración con **Sonnet** | qué hace una API en la versión fijada, gotchas de una librería |
-| Mecánico, de solo lectura y verificable: ubicar, listar, correr comandos y resumir su salida, chequear consistencia con reglas fijas | El más rápido (hoy **Haiku**) | ver la tabla de 16.3 |
-
-- **Haiku no escribe código, tests ni documentación del repo**, y no toma decisiones. Reporta hechos (qué falla, qué falta, dónde está) con archivo:línea, y otro agente actúa sobre eso.
-  - Única escritura permitida: refrescar archivos que se copian tal cual desde una fuente fija, como los context packs de `docs/ai/svar/` en un upgrade.
-- Para código y documentación del repo, el modelo mínimo es Sonnet.
-- **Ante la duda entre Sonnet y Opus para lo no visual, Sonnet.** Si un subagente Sonnet encuentra una decisión de diseño no cubierta por el contrato, no la resuelve: se detiene y se la devuelve al orquestador.
-- **Una fase que mezcla los dos tipos se parte.** Opus hace el contrato y la parte crítica; Sonnet implementa el resto sobre ese contrato.
-  - Cuando un test verifica algo crítico (por ejemplo la matriz de permisos), conviene que lo escriba un subagente distinto del que escribió el código, y a partir de la especificación, no del código.
-- **Diseño gráfico y UI/UX: Opus de punta a punta.** Es donde más rinde el modelo más capaz.
-  - **Diseña:** escribe y mantiene `docs/ui-ux.md` con lo siguiente:
-    - tokens de color, tipografía y espaciado, en claro y oscuro;
-    - layout y navegación;
-    - por cada pantalla: estructura, jerarquía, acciones, estados (vacío, carga, error, sin permiso) y feedback;
-    - comportamiento responsive;
-    - accesibilidad;
-    - microcopy en español.
-  - **Implementa:** todo código visual o de interacción (`/src/ui`, `/src/layout`, `/src/features`, las vistas, templates y estilos de `/src/gantt`) con sus tests de componente.
-  - **Sonnet no escribe código visual.** Si una tarea manual de Sonnet toca algo visible para el usuario, esa parte pasa a Opus.
-  - Toda fase que entrega UI cierra con una **revisión visual** con capturas en el navegador (claro y oscuro, escritorio y ancho angosto). Lo que la revisión marca se corrige antes de cerrar la fase.
-
-### 16.2 Cómo se delega
-
-- **Prompt autocontenido**, con:
-  - qué leer: AGENTS.md y la sección del plan;
-  - qué directorios le pertenecen;
-  - el criterio de terminado;
-  - el formato de salida: hecho / decisiones / desvíos / verificación / riesgos.
-- **Pasar lo ya verificado** (versiones, APIs, gotchas), así el subagente no re-investiga. Igual confirma con Context7, la skill de SVAR o los tipos instalados cada API que use.
-- **Directorios disjuntos.** Los archivos compartidos los edita solo el orquestador: `AGENTS.md`, `docs/decisiones.md`, `package.json` y el lockfile. Las dependencias se instalan antes de paralelizar.
-- **Trabajo en paralelo en git worktrees aislados.** El orquestador mergea, verifica con `make` y commitea. Un subagente no commitea en `main`.
-- **Las paradas de §13 aplican igual a los subagentes:** hook, parche, algo PRO, dependencia nueva, contradicción. Devuelven el control en vez de improvisar.
-- **La QA final la hace siempre un subagente que no escribió el código.**
-
-### 16.3 Cuándo usar Haiku
-
-Haiku rinde donde la tarea es mecánica, de solo lectura y tiene una respuesta verificable: ahorra contexto y costo al orquestador sin riesgo sobre el código.
-
-| Tarea | Por qué Haiku | Qué devuelve |
-|---|---|---|
-| **Triage de tests:** correr `make test` (o una capa) y resumir | Las salidas son largas y el orquestador solo necesita lo que falló | Solo los tests rojos, con archivo:línea, el error y las primeras líneas del stack. Nada de lo que pasó |
-| **Chequeo de registros antes de cada commit de fase** | Es comparar listas con grep | Discrepancias entre: imports de `@svar-ui/*` y `SVAR_SURFACE.md`; componentes exportados de `/src/ui`, `src/ui/README.md` y `tests/ui`; variables de entorno usadas y `.env.example`; targets del `Makefile` y el README |
-| **Parte mecánica de la QA final** (checklist §15) | Son greps con reglas fijas | `@svar-ui` fuera de `src/gantt` y `src/ui`; `--wx-` en `features`/`layout`; `new Date(` en `core/domain`; componentes sin test; extensiones sin criterio de retiro; `pb_hooks` fuera de lo aprobado |
-| **Ubicar cosas en el repo** (Explore con Haiku) | Búsqueda simple | Rutas y líneas |
-| **Refrescar context packs** de `docs/ai/svar/` en un upgrade de SVAR | Copia tal cual desde una URL fija | Los archivos descargados y su tamaño |
-| **Verificar versiones** publicadas (`npm view`, releases de GitHub) | Lectura directa | Versión, fecha, checksum |
-
-No usar Haiku para:
-- interpretar por qué falla algo complejo;
-- decidir entre alternativas;
-- escribir o corregir código o tests;
-- revisar UI/UX;
-- nada de `/core`, permisos ni concurrencia.
-
-Si el resumen de Haiku no alcanza para entender una falla, el orquestador mira la salida él mismo o se la pasa a Opus o Sonnet.
+- **Opus** (el más capaz): lógica crítica (`/core`, sync engine, API rules y concurrencia, handlers del adapter SVAR, QA
+  final) y **todo** el diseño gráfico y de UI/UX, diseño e implementación.
+- **Sonnet** (intermedio): trabajo manual no visual sobre un contrato ya definido. Es el mínimo para código y
+  documentación del repo. No escribe código visual y no resuelve decisiones de diseño: las devuelve al orquestador.
+- **Haiku** (el más rápido): solo lo mecánico, de solo lectura y verificable. No escribe código, tests ni documentación,
+  y no decide.
+- Las paradas de §13 aplican igual a los subagentes. Un subagente no commitea en `main`. Los archivos compartidos
+  (`AGENTS.md`, `docs/decisiones.md`, `package.json`, lockfile) los edita solo el orquestador.
+- Toda fase que entrega UI cierra con una revisión visual con capturas (claro y oscuro, escritorio y ancho angosto). La
+  QA final la hace siempre un subagente que no escribió el código.
 
 ## 17. Documentación viva (`/gantt-chart-docs-sync`)
 
-La documentación se mantiene al día sola. La skill `/gantt-chart-docs-sync` (`.claude/skills/gantt-chart-docs-sync/`) corre todas las noches
-como tarea programada en la Mac del humano, y también se puede correr a mano.
+La skill `/gantt-chart-docs-sync` sincroniza la documentación con el código todas las noches (tarea programada en la Mac
+del humano) y también a mano. Cómo funciona, con su gate de auto-merge, está en su
+[`SKILL.md`](.claude/skills/gantt-chart-docs-sync/SKILL.md).
 
-- **Primero, si hace falta:** el subagente `docs-sync-precheck` (Haiku) corre `scripts/docs-sync-needed.sh`. Si desde la
-  última sincronización no cambió nada fuera de la documentación, la corrida termina ahí, sin costo.
-- **Qué hace:** toma los commits y PRs mergeados desde la última sincronización (`docs/.sync-state.json`), corre
-  `scripts/docs-check.mjs`, lanza en paralelo `docs-tech-writer` (Sonnet) y `docs-product-writer` (Opus), regenera
-  `docs/estado.md` y pasa todo por `docs-verifier` (Opus, solo lectura, no escribió nada).
-- **Qué puede tocar:** solo las rutas de `.claude/skills/gantt-chart-docs-sync/allowlist.txt`. El mapa de cada documento (fuente de
-  verdad, dueño, idioma, tono) está en `.claude/skills/gantt-chart-docs-sync/references/doc-map.md`.
-- **Qué no toca nunca:** `AGENTS.md`, `docs/decisiones.md`, `docs/plan-v1.md`, código, migraciones, hooks,
-  `.env.example`, capturas. Si están desfasados, lo reporta como `needs-human`.
-- **Cómo publica:** rama `docs-sync` y un único PR. `scripts/docs-sync-gate.sh` (determinístico) lo deja auto-mergear
-  solo si el diff está dentro del allowlist, `docs-check` da verde, no hay `needs-human` y el CI pasa. Si no, el PR queda
-  con la etiqueta `docs-sync:needs-human` y la noche siguiente se actualiza ese mismo PR.
-- **`docs/estado.md`** es generado: no se edita a mano. Lo histórico sigue en `docs/plan-v1.md` y `docs/decisiones.md`.
-- **Lo que sigue siendo del cambio que toca el código:** registrar decisiones en `docs/decisiones.md`, actualizar
-  `SVAR_SURFACE.md` y `EXTENSIONS.md` (8.4) y los tests. El sincronizador es una red, no un reemplazo de la definición
-  de terminado (sección 15).
+- Toca solo las rutas de su `allowlist.txt`. Nunca `AGENTS.md`, `docs/decisiones.md`, `docs/plan-v1.md`, código,
+  migraciones, hooks, `.env.example` ni capturas: si están desfasados, lo reporta como `needs-human`.
+- **`docs/estado.md`** es generado: no se edita a mano.
+- Es una red, no un reemplazo de la definición de terminado (sección 15): el cambio que toca el código sigue
+  registrando decisiones en `docs/decisiones.md` y actualizando `SVAR_SURFACE.md`, `EXTENSIONS.md` (8.4) y los tests.
+
+## 18. Configuración de Claude Code
+
+- **`.claude/settings.json`** (commiteado): permisos de los comandos del proyecto y aprobación de los MCP de `.mcp.json`.
+  Lo personal (plugins, MCP o conectores ajenos al proyecto) va en `.claude/settings.local.json`, que no se commitea.
+- **En una sesión con worktree, la app de escritorio lee settings, skills, agentes y `.mcp.json` del checkout
+  principal**, no del worktree. Un cambio en `.claude/` rige recién mergeado y con el checkout principal en `main`
+  actualizado. Por eso no se trabaja directo en el checkout principal: cada sesión usa su worktree.
+- `.worktreeinclude` lista los archivos ignorados que se copian a cada worktree nuevo. `.claude/launch.json` define el
+  preview del navegador integrado contra `make dev`.
