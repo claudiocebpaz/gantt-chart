@@ -87,7 +87,10 @@ ENTRYPOINT ["/pb/entrypoint.sh"]
 FROM deps AS test-runner
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PB_BIN=/usr/local/bin/pocketbase
+# git: los tests de tests/scripts arman repos temporales y docs-check lee el historial.
 RUN pnpm exec playwright install --with-deps --only-shell chromium \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends git \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=pb /out/pocketbase /usr/local/bin/pocketbase
 # En compose.test, /app/node_modules es un volumen que Docker inicializa con el contenido

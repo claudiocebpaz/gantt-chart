@@ -73,7 +73,9 @@
   --app-focus-ring: 0 0 0 3px rgba(52, 81, 209, 0.28);
 
   /* Tipografía */
-  --app-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Sin Roboto ni Open Sans en el fallback: el CSS de SVAR declara @font-face con esos nombres apuntando a
+     cdn.svar.dev, y si Inter todavía no cargó, Chromium baja el fallback del CDN (AGENTS §12). */
+  --app-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --app-font-size-xs: 12px;
   --app-line-height-xs: 16px;
   --app-font-size-sm: 13px;

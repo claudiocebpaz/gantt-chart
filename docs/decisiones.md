@@ -372,3 +372,36 @@ El detalle de UX está en `docs/ui-ux.md` §4.5 y §6.6.
 - **Conflictos: directo salvo que pise.** Se usa el mismo criterio que Revertir (`detectConflicts` + `describeConflicts`): si deshacer o rehacer pisaría un campo que otra persona cambió después, se pide confirmación ("Deshacer igual"). Si no, se aplica sin modal.
 - **Atajos:** Ctrl/⌘+Z deshace; Ctrl/⌘+Shift+Z o Ctrl+Y rehacen. En un campo de texto, un diálogo o con un modal abierto quedan para el navegador.
 - **El undo de SVAR no se usa:** es PRO (en MIT `init` fuerza `undo: false`) y saltearía /core. En MIT, Ctrl+Z / Ctrl+Y ni siquiera llegan al `hotkey` de SVAR (solo se registran con `undo`), así que no hace falta bloquearlos. Un test de contrato lo verifica para enterarnos si un upgrade lo cambia.
+
+## 2026-10-17 — Sincronización nocturna de la documentación
+
+Confirmadas por el humano:
+
+- **Prefijo `gantt-chart-` para los comandos propios** (pedido del humano): todo comando o skill que se cree es de proyecto y lleva ese prefijo (AGENTS §13). Por eso la skill es `/gantt-chart-docs-sync`.
+- **Skill de proyecto `/gantt-chart-docs-sync` + subagentes, no un plugin.** La skill es el comando y va versionada con el repo. Un
+  plugin solo aporta si se reusa en otros repos o se suma una pieza de interfaz; queda como fase opcional.
+- **Corre como tarea programada en la Mac del humano**, no en la nube ni en GitHub Actions. Contra: solo corre si la Mac
+  está despierta a esa hora.
+- **Auto-merge con gate determinístico.** El PR se mergea solo si el diff está dentro de un allowlist, `docs-check` da
+  verde, el verificador no deja `needs-human` y el CI pasa. El gate es un script, no una decisión del modelo.
+- **Las capturas del README no se regeneran solas:** solo se avisa en `docs/estado.md` cuando quedaron viejas.
+- **`docs/estado.md` nuevo y generado:** fases, features posteriores al plan, estado de cada decisión, decisiones sin
+  registrar, deuda. `plan-v1.md` y `decisiones.md` quedan como históricos y el sincronizador no los edita.
+
+Tomadas en la implementación:
+
+- **Modelos:** `docs-tech-writer` con Sonnet (documentación técnica sobre código existente, AGENTS §16.1);
+  `docs-product-writer` con Opus (README de vidriera y `ui-ux.md`, que es UI/UX); `docs-verifier` con Opus (es la
+  última barrera antes de un auto-merge en un repo público).
+- **Lo mecánico es un script (`docs-check.mjs`) y no Haiku.** Las mismas comparaciones de §16.3, pero repetibles, gratis
+  y usables en CI.
+- **Una sola rama `docs-sync` con force-push.** Cada corrida regenera el PR entero desde `origin/main`; así un PR
+  trabado no se multiplica.
+- **El sincronizador nunca edita `AGENTS.md`**, ni siquiera lo factual (versiones de §8.5): lo reporta. Cambiar el
+  reglamento es del humano (§13).
+
+## 2026-10-17 — Fallback de la tipografía sin Roboto
+
+- **`--app-font-family` ya no lista `Roboto`.** El CSS de SVAR declara `@font-face` de Roboto y Open Sans contra
+  `cdn.svar.dev`. Mientras Inter carga, Chromium usa el fallback y, si es uno de esos nombres, lo baja del CDN: rompe la
+  autocontención (AGENTS §12). `tests/ui/no-cdn.test.tsx` lo detectaba de forma intermitente en CI desde el 2026-10-17.
