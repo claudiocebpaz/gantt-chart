@@ -243,12 +243,16 @@ Gantt y Grid: react-gantt 2.8.1 y react-grid 2.7.6 (E-05 a E-11, Fase 5a; E-12 a
   dibuja la tarea (24 px, avance más oscuro, nombre y avatar; afuera si el nombre no entra), la fase (corchete de
   12 px con puntas, docs/ui-ux.md §7.2, sin parches) y el hito (rombo con nombre). SVAR no le pone ninguna clase a la
   barra seleccionada (su `.wx-selected` de barra es la del origen de una dependencia en curso), así que `GanttView` se
-  suscribe a `getReactiveState().selected` y el template marca `gantt-bar--selected`.
+  suscribe a `getReactiveState().selected` y el template marca `gantt-bar--selected`. El template también colorea
+  por responsable (docs/ui-ux.md §7.6): el modo llega por `GanttColorContext` (no cambia el template, así que no
+  re-inicializa SVAR) y el color de la persona va en la variable `--gantt-owner` y en las iniciales del avatar. No
+  toca puntos nuevos de SVAR.
 - **Puntos de SVAR que toca:** `taskTemplate` (recibe `data`; se usan `$w` y `$h`), `getReactiveState().selected`.
-- **Archivos:** `src/gantt/templates/TaskBar.tsx`, `src/gantt/storeContext.ts` (`GanttSelectionContext`),
-  `src/gantt/GanttView.tsx`, `src/gantt/gantt.css` (clases `gantt-bar*`).
-- **Tests:** `tests/svar-contract/visual.test.tsx` ("template de barra"); todo `actions.test.tsx` y `summaries.test.tsx`
-  arrastran barras con el template montado (por defecto).
+- **Archivos:** `src/gantt/templates/TaskBar.tsx`, `src/gantt/storeContext.ts` (`GanttSelectionContext`,
+  `GanttColorContext`), `src/gantt/colors.ts`, `src/gantt/GanttView.tsx`, `src/gantt/gantt.css` (clases `gantt-bar*`).
+- **Tests:** `tests/svar-contract/visual.test.tsx` ("template de barra"), `tests/svar-contract/colors.test.tsx`
+  (colores por responsable, sin re-inicializar SVAR); todo `actions.test.tsx` y `summaries.test.tsx` arrastran barras
+  con el template montado (por defecto).
 - **Criterio de retiro:** si SVAR MIT ofrece barras configurables equivalentes (alto, forma de fase, contenido) por
   props o variables, o si marca la barra seleccionada con una clase propia (se deja de leer la selección).
 
@@ -327,8 +331,8 @@ Gantt y Grid: react-gantt 2.8.1 y react-grid 2.7.6 (E-05 a E-11, Fase 5a; E-12 a
   `open-task` para expandir y colapsar fases.
 - **Qué reemplaza:** el `ContextMenu` y la `Toolbar` de react-gantt (no se montan). El menú (§7.4) se abre desde
   `onContextMenu` (clic derecho, Shift+F10, tecla Menú) en el Gantt y en la Lista; cada ítem se traduce a una `Action`
-  (`commands.ts`) y se despacha al store. La toolbar (`GanttToolbar`) tiene zoom, Hoy (centra hoy con `scroll-chart`)
-  y expandir / colapsar fases (`open-task {id, mode}` por fase: estado de la vista, no se guarda).
+  (`commands.ts`) y se despacha al store. La toolbar (`GanttToolbar`) tiene zoom, colores (Tipo / Responsable, sin tocar SVAR), Hoy (centra hoy con
+  `scroll-chart`) y expandir / colapsar fases (`open-task {id, mode}` por fase: estado de la vista, no se guarda).
 - **Puntos de SVAR que toca:** `locateTask`, acciones `select-task`, `scroll-chart {date}`, `open-task`,
   `getState().tasks` (fases con hijas), clase `.wx-chart` (ancho visible, para centrar hoy).
 - **Archivos:** `src/gantt/taskMenu.tsx`, `src/gantt/commands.ts`, `src/gantt/GanttToolbar.tsx`,

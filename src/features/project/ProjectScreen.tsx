@@ -1,7 +1,15 @@
 import type { TaskType } from '@core/domain';
 import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GanttView, type GanttViewHandle, ListView, newTaskAction, useDeleteTask, useGanttToolbarItems } from '@/gantt';
+import {
+  GanttOwnerLegend,
+  GanttView,
+  type GanttViewHandle,
+  ListView,
+  newTaskAction,
+  useDeleteTask,
+  useGanttToolbarItems,
+} from '@/gantt';
 import { selectIsSaving, selectMembers, selectVisibleTasks, useProject } from '@/store/project';
 import { useSession } from '@/store/session';
 import {
@@ -18,7 +26,7 @@ import {
 } from '@/ui';
 import type { ScreenProps } from '../screen';
 import { ProjectHeader } from './ProjectHeader';
-import type { ProjectSearch, ProjectView } from './search';
+import type { ProjectColor, ProjectSearch, ProjectView } from './search';
 import { TaskDrawer } from './TaskDrawer';
 import { useProjectShortcuts } from './useProjectShortcuts';
 import './project.css';
@@ -33,8 +41,8 @@ interface DrawerState {
 }
 
 /**
- * Proyecto (/projects/$projectId?view&zoom&task), docs/ui-ux.md §6.6. Abre el proyecto en el store al entrar y lo
- * cierra al salir. La vista (Gantt o Lista), el zoom y la tarea seleccionada viven en la URL; el detalle de la tarea
+ * Proyecto (/projects/$projectId?view&zoom&color&task), docs/ui-ux.md §6.6. Abre el proyecto en el store al entrar y
+ * lo cierra al salir. La vista (Gantt o Lista), el zoom, los colores y la tarea seleccionada viven en la URL; el detalle de la tarea
  * (TaskDrawer, §6.6.1) se abre con doble clic, Enter, "Abrir detalle" o al crear una tarea.
  */
 export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScreenProps) {
@@ -106,7 +114,9 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
     onHelp: () => setHelp(true),
   });
 
-  const viewItems = useGanttToolbarItems({ gantt });
+  const changeColor = (color: ProjectColor) => onSearchChange({ color });
+  const viewItems = useGanttToolbarItems({ gantt, colorBy: search.color, onColorByChange: changeColor });
+  const showLegend = ready && search.view === 'gantt' && search.color === 'owner' && tasks.length > 0;
   const toolbarItems: ToolbarItem[] = [];
   if (!readonly) {
     toolbarItems.push(
@@ -148,6 +158,11 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
             <Toolbar ariaLabel="Acciones del proyecto" items={toolbarItems} />
           </div>
         ) : null}
+        {showLegend ? (
+          <div className="project-legend">
+            <GanttOwnerLegend />
+          </div>
+        ) : null}
         <div className="project-body" data-project-view={search.view}>
           {!ready ? (
             <Spinner size="lg" label="Cargando proyecto…" showLabel delay={300} centered />
@@ -177,6 +192,7 @@ export function ProjectScreen({ projectId, search, onSearchChange }: ProjectScre
             <GanttView
               ref={gantt}
               zoom={search.zoom}
+              colorBy={search.color}
               selectedTaskId={search.task ?? null}
               onSelectTask={selectTask}
               onOpenTask={openTask}

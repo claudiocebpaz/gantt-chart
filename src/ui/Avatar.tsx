@@ -5,6 +5,24 @@ import { cx } from './internal/dom';
 /** Tonos medios con texto blanco ≥ 4.5:1 (docs/ui-ux.md §2.1). */
 const AVATAR_COLORS = ['#4263eb', '#7048e8', '#ae3ec9', '#d6336c', '#c2410c', '#237032', '#0b7285', '#364fc7'];
 
+/**
+ * Paleta categórica para distinguir personas entre sí (el Gantt coloreado por responsable, docs/ui-ux.md §2.1).
+ * Blanco encima ≥ 4.9:1 y ≥ 3:1 contra la superficie oscura, así que sirve igual en claro y en oscuro. Ordenada para
+ * que los primeros colores sean los más distintos entre sí.
+ */
+export const PERSON_COLORS: readonly string[] = [
+  '#2563d9',
+  '#c2410c',
+  '#237a3b',
+  '#c2255c',
+  '#0e7c86',
+  '#7048e8',
+  '#8a6500',
+  '#ab37a8',
+  '#56649e',
+  '#9a4f6a',
+];
+
 /** Color estable para las iniciales de un usuario. */
 export function avatarColor(seed: string): string {
   let hash = 0;
@@ -28,19 +46,24 @@ export interface AvatarProps {
   decorative?: boolean;
   /** Atenuado (usuario desactivado). */
   muted?: boolean;
+  /**
+   * Fondo de las iniciales (sin foto), en hex: por ejemplo el color de la persona en `PERSON_COLORS`. Por defecto,
+   * uno estable derivado del id (`avatarColor`).
+   */
+  color?: string;
 }
 
-function toSvarUser(user: AvatarUser) {
+function toSvarUser(user: AvatarUser, color?: string) {
   return {
     id: user.id,
     name: user.name,
     avatar: user.avatarUrl ?? undefined,
-    color: avatarColor(user.id || user.name),
+    color: color ?? avatarColor(user.id || user.name),
   };
 }
 
-export function Avatar({ user, size = 32, decorative = false, muted = false }: AvatarProps) {
-  const value = useMemo(() => toSvarUser(user), [user]);
+export function Avatar({ user, size = 32, decorative = false, muted = false, color }: AvatarProps) {
+  const value = useMemo(() => toSvarUser(user, color), [user, color]);
   return (
     <span
       className={cx('app-avatar', muted && 'app-avatar--muted')}
@@ -61,7 +84,7 @@ export interface AvatarGroupProps {
 
 /** Avatares apilados con superposición. Anuncia y muestra en tooltip la lista de nombres. */
 export function AvatarGroup({ users, max = 5, size = 28 }: AvatarGroupProps) {
-  const value = useMemo(() => users.map(toSvarUser), [users]);
+  const value = useMemo(() => users.map((u) => toSvarUser(u)), [users]);
   const label = useMemo(() => describeUsers(users.map((u) => u.name)), [users]);
   if (users.length === 0) return null;
   const visible = Math.min(users.length, max);

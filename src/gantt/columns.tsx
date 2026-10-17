@@ -3,7 +3,7 @@
 // no van, para que el timeline sea el protagonista (están en la Lista, §6.7).
 import { type DateOnly, diffCalendarDays, toDisplayEnd } from '@core/domain';
 import { Avatar } from '@/ui';
-import { useMember } from './storeContext';
+import { useMember, useOwnerColor } from './storeContext';
 import type { GanttCellProps, GanttColumn, GanttTaskView } from './types';
 
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -36,13 +36,14 @@ export function formatDuration(task: Pick<GanttTaskView, 'start' | 'end' | 'type
   return formatDurationDays(task.type, durationDays(task));
 }
 
-/** Avatar del responsable (sin responsable, vacío). */
+/** Avatar del responsable (sin responsable, vacío). Coloreando por responsable, las iniciales van en su color. */
 export function AssigneeAvatarCell({ task }: GanttCellProps) {
   const member = useMember(task.assignee);
+  const color = useOwnerColor(task.assignee);
   if (!member) return null;
   return (
     <span className="gantt-cell-avatar">
-      <Avatar user={member} size={20} />
+      <Avatar user={member} size={20} color={color} />
     </span>
   );
 }
