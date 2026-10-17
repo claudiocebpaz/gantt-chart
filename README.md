@@ -208,7 +208,8 @@ Everything runs inside Docker. `make help` lists the same.
 | `make test-unit` | Vitest: `core` (with coverage, 90% threshold on `core/domain`), `scripts`, `ui` and `svar-contract` (browser mode, Chromium). |
 | `make test-integration` | Vitest against one ephemeral PocketBase per suite (plus Mailpit). |
 | `make test-e2e` | Playwright against the production image (`gantt-pm` service in `compose.test`). |
-| `make test` | `test-unit` + `test-integration` + `test-e2e`. CI runs `make lint typecheck test`. |
+| `make test` | `test-unit` + `test-integration` + `test-e2e`. CI runs `make lint typecheck docs-check test`. |
+| `make docs-check` | Mechanical check of the docs against the code (Makefile targets, env vars, SVAR surface, `src/ui` inventory, pinned versions, links, stale screenshots). Fails on errors; warnings don't. Used by `make docs-sync`. |
 | `make docs-sync` | Runs the documentation sync (`/docs-sync`) with Claude Code on the host: updates the docs from the code and opens a PR. `ARGS="--dry-run"` shows the diff without a PR. |
 | `make build` | Builds the production image `gantt-pm:latest`. |
 | `make up` | Starts the production image (`docker/compose.yml`, port `HTTP_PORT`). Requires `make build` and your own `.env`: it **does not create it** and fails if missing. |
@@ -222,7 +223,7 @@ clean up with `down -v` when they finish, even on failure.
 
 ## Testing
 
-Every layer is tested automatically, inside Docker. CI runs `make lint typecheck test`, the same targets you run locally.
+Every layer is tested automatically, inside Docker. CI runs `make lint typecheck docs-check test`, the same targets you run locally.
 
 | Layer | Where | What it covers | How |
 |---|---|---|---|

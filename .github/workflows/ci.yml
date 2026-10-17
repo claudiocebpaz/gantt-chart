@@ -17,5 +17,5 @@ jobs:
       - uses: actions/checkout@v7
 
       # Lo mismo que se corre en local: todo dentro de Docker (compose.test, sin .env).
-      - name: make lint typecheck test
-        run: make lint typecheck test
+      - name: make lint typecheck docs-check test
+        run: make lint typecheck docs-check test

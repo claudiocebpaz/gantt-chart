@@ -28,7 +28,7 @@ RUNNER_DEPS := $(TEST) run --rm runner
 TEST_CLEAN  := $(TEST) down -v --remove-orphans
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck docs-sync
+.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck docs-sync docs-check
 
 help: ## Lista los targets disponibles
 	@echo "Uso: make <target>"
@@ -100,6 +100,10 @@ test-e2e: ## Playwright contra la imagen de producción (servicio gantt-pm de co
 test: test-unit test-integration test-e2e ## Todo: unit + integración + e2e (lo mismo que corre CI)
 
 # --- Documentación ---------------------------------------------------------------
+
+docs-check: ## Chequeo mecánico de la documentación contra el código (targets, variables, links, versiones, capturas)
+	@$(TEST_CLEAN) >/dev/null 2>&1; $(TEST) build runner
+	@s=0; $(RUNNER) node scripts/docs-check.mjs || s=$$?; $(TEST_CLEAN) >/dev/null 2>&1; exit $$s
 
 docs-sync: ## Sincroniza la documentación con el código y abre el PR (corre en el host con Claude Code; ARGS="--dry-run" o "--full")
 	@command -v claude >/dev/null || { echo "Falta la CLI de Claude Code (claude) en el host." >&2; exit 1; }
