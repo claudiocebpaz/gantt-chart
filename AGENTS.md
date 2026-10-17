@@ -144,7 +144,7 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
 /pb_migrations        schema, rules y settings versionados
 /pb_hooks             solo settings_from_env.pb.js (+ su módulo lib/settings_env.js) en v1 (ver 6.3)
 /docker               Dockerfile, compose de dev/test/prod
-/scripts              seed y utilidades (incluye docs-check.mjs y docs-sync-gate.sh, ver 17)
+/scripts              seed y utilidades (incluye docs-check.mjs, docs-sync-needed.sh y docs-sync-gate.sh, ver 17)
 /tests
   /core               unit de dominio y sync
   /scripts            tests de los scripts de /scripts
@@ -407,6 +407,8 @@ Si el resumen de Haiku no alcanza para entender una falla, el orquestador mira l
 La documentación se mantiene al día sola. La skill `/gantt-chart-docs-sync` (`.claude/skills/gantt-chart-docs-sync/`) corre todas las noches
 como tarea programada en la Mac del humano, y también se puede correr a mano.
 
+- **Primero, si hace falta:** el subagente `docs-sync-precheck` (Haiku) corre `scripts/docs-sync-needed.sh`. Si desde la
+  última sincronización no cambió nada fuera de la documentación, la corrida termina ahí, sin costo.
 - **Qué hace:** toma los commits y PRs mergeados desde la última sincronización (`docs/.sync-state.json`), corre
   `scripts/docs-check.mjs`, lanza en paralelo `docs-tech-writer` (Sonnet) y `docs-product-writer` (Opus), regenera
   `docs/estado.md` y pasa todo por `docs-verifier` (Opus, solo lectura, no escribió nada).
