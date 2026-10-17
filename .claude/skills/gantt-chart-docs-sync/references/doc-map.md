@@ -30,7 +30,7 @@ de la skill (Opus).
 | `docs/decisiones.md` | Log histórico con fecha. No se reescribe. Las decisiones faltantes van a `estado.md`, sección "Decisiones sin registrar". |
 | `docs/plan-v1.md` | Plan histórico. Su estado vivo está en `estado.md`. |
 | `.env.example`, `pb_migrations/`, `pb_hooks/`, código | No es documentación de este flujo. Si el doc y el código no coinciden y el que parece mal es el código, se reporta. |
-| `docs/ai/svar/`, `.claude/skills/svar-react/` | Copias de upstream; se refrescan en un upgrade de SVAR (AGENTS §8.5). |
+| `docs/ai/svar/`, `.claude/skills/gantt-chart-svar-react/` | Copias de upstream; se refrescan en un upgrade de SVAR (AGENTS §8.5). |
 | `.github/assets/*` | Capturas y banners: solo se avisa en `estado.md` si quedaron viejas. |
 
 ## Tono del README

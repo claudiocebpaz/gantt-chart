@@ -48,7 +48,7 @@ Decisiones mías, que también van a `docs/decisiones.md`:
 1. `git init -b main`, `.gitignore` (node_modules, dist, pb_data, .env, .vitest, test-results…).
 2. `CLAUDE.md` con una línea: `@AGENTS.md`.
 3. `.mcp.json` exactamente como en el prompt (context7 + svar-mcp, HTTP).
-4. Skill: `npx -y skills@1.7.2 add svar-widgets/skills --skill svar-react -a claude-code --copy -y` → verificar `.claude/skills/svar-react/SKILL.md`. Uso `--copy` y no symlink para poder commitearla.
+4. Skill: `npx -y skills@1.7.2 add svar-widgets/skills --skill svar-react -a claude-code --copy -y` → verificar `.claude/skills/svar-react/SKILL.md` y renombrarla a `gantt-chart-svar-react` (carpeta y `name`). Uso `--copy` y no symlink para poder commitearla.
 5. Context packs a `docs/ai/svar/` desde `https://docs.svar.dev/skills/guides/` (fallback: raw de GitHub `svar-widgets/skills/guides/`):
    - gantt (~38 KB), grid (~37 KB) y core (~107 KB).
    - Además menu (~21 KB) y toolbar (~21 KB), porque también los usamos.

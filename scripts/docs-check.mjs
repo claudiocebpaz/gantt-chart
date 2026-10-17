@@ -387,7 +387,7 @@ function checkVersions(root, rep) {
 // 6. links
 // ---------------------------------------------------------------------------
 
-const LINK_EXCLUDED = ['docs/ai/', '.claude/skills/svar-react/'];
+const LINK_EXCLUDED = ['docs/ai/', '.claude/skills/gantt-chart-svar-react/'];
 
 function markdownFiles(root) {
   let files = null;

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "skills": {
-    "svar-react": {
+    "gantt-chart-svar-react": {
       "source": "svar-widgets/skills",
       "sourceType": "github",
       "skillPath": "svar-react/SKILL.md",
