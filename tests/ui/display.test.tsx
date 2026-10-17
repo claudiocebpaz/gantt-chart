@@ -20,6 +20,7 @@ import {
   Tag,
   avatarColor,
   describeUsers,
+  PERSON_COLORS,
   useDocumentTitle,
   validateAvatarFile,
   type AvatarChange,
@@ -40,6 +41,19 @@ describe('Avatar', () => {
     const avatar = screen.getByRole('img', { name: 'Ana Pérez' });
     expect(avatar.textContent).toBe('AP');
     expect(avatarColor('u1')).toBe(avatarColor('u1'));
+  });
+
+  it('color: las iniciales van en el color pedido (por ejemplo el de la persona en el Gantt), con texto blanco', () => {
+    renderUi(<Avatar user={{ id: 'u1', name: 'Ana Pérez' }} color={PERSON_COLORS[1]} />);
+    const initials = screen.getByRole('img', { name: 'Ana Pérez' }).querySelector('.wx-avatar-item')!;
+    expect(getComputedStyle(initials).backgroundColor).toBe('rgb(194, 65, 12)');
+    expect(getComputedStyle(initials).color).toBe('rgb(255, 255, 255)');
+  });
+
+  it('PERSON_COLORS: 10 colores distintos en hex', () => {
+    expect(PERSON_COLORS).toHaveLength(10);
+    expect(new Set(PERSON_COLORS).size).toBe(10);
+    for (const c of PERSON_COLORS) expect(c).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it('con foto usa la imagen', () => {

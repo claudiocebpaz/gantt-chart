@@ -4,13 +4,16 @@
 // - Tarea: barra de 24 px con el avance más oscuro, el nombre en blanco y el avatar del responsable a la derecha. Si
 //   el nombre no entra, nombre y avatar van a la derecha de la barra, en el color del texto.
 // - Fase: corchete de 12 px con las puntas hacia abajo, avance más oscuro y el nombre a la derecha (600).
-// - Hito: rombo con el nombre a la derecha.
+// - Hito: rombo con el nombre y el avatar del responsable a la derecha.
 //
-// Colores: solo `--app-gantt-*` (gantt.css). Hover, selección y foco: overrides.css sobre `.wx-bar`.
+// Colores: por tipo, los `--app-gantt-*` (gantt.css). Por responsable (`GanttColorContext`, colors.ts), el color de
+// la persona va en la variable `--gantt-owner` y en las iniciales del avatar. Hover, selección y foco: overrides.css
+// sobre `.wx-bar`.
+import type { CSSProperties } from 'react';
 import { type DateOnly, toDisplayEnd } from '@core/domain';
 import { Avatar, formatDateRange } from '@/ui';
 import { durationDays } from '../columns';
-import { useIsSelected, useMember } from '../storeContext';
+import { useBarColor, useIsSelected, useMember } from '../storeContext';
 import type { GanttBarProps, GanttTaskView } from '../types';
 
 /** Ancho mínimo de una barra para escribir adentro (spec §7.2). */
@@ -70,14 +73,22 @@ export function describeBar(task: GanttTaskView, assignee: string | null, today?
 export function TaskBar({ task, width }: GanttBarProps) {
   const member = useMember(task.assignee);
   const selected = useIsSelected(task.id) ? ' gantt-bar--selected' : '';
+  const { className: color, color: ownerColor } = useBarColor(task);
+  const style = ownerColor ? ({ '--gantt-owner': ownerColor } as CSSProperties) : undefined;
   const title = describeBar(task, member?.name ?? null);
+  const avatar = member ? (
+    <span className="gantt-bar__avatar">
+      <Avatar user={member} size={20} color={ownerColor} decorative />
+    </span>
+  ) : null;
 
   if (task.type === 'milestone') {
     return (
-      <div className={`gantt-bar gantt-bar--milestone${selected}`} title={title}>
+      <div className={`gantt-bar gantt-bar--milestone${color}${selected}`} style={style} title={title}>
         <span className="gantt-bar__diamond" />
         <span className="gantt-bar__outside">
           <span className="gantt-bar__name">{task.text}</span>
+          {avatar}
         </span>
       </div>
     );
@@ -85,7 +96,7 @@ export function TaskBar({ task, width }: GanttBarProps) {
 
   if (task.type === 'summary') {
     return (
-      <div className={`gantt-bar gantt-bar--summary${selected}`} title={title}>
+      <div className={`gantt-bar gantt-bar--summary${color}${selected}`} title={title}>
         <span className="gantt-bar__bracket">
           <span className="gantt-bar__progress" style={{ width: `${task.progress}%` }} />
         </span>
@@ -97,13 +108,12 @@ export function TaskBar({ task, width }: GanttBarProps) {
   }
 
   const inside = labelFitsInside(task.text, width, member !== null);
-  const avatar = member ? (
-    <span className="gantt-bar__avatar">
-      <Avatar user={member} size={20} decorative />
-    </span>
-  ) : null;
   return (
-    <div className={`gantt-bar gantt-bar--task${inside ? '' : ' gantt-bar--label-out'}${selected}`} title={title}>
+    <div
+      className={`gantt-bar gantt-bar--task${color}${inside ? '' : ' gantt-bar--label-out'}${selected}`}
+      style={style}
+      title={title}
+    >
       <span className="gantt-bar__body">
         <span className="gantt-bar__progress" style={{ width: `${task.progress}%` }} />
         {inside ? (

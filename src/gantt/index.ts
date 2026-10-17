@@ -8,6 +8,8 @@ export { ListView } from './ListView';
 export type { ListViewProps } from './ListView';
 export { GanttToolbar, useGanttToolbarItems } from './GanttToolbar';
 export type { GanttToolbarProps } from './GanttToolbar';
+export { GanttOwnerLegend } from './OwnerLegend';
+export type { GanttOwnerLegendProps } from './OwnerLegend';
 export { useDeleteTask, useTaskMenu, taskMenuItems } from './taskMenu';
 export type { TaskMenuContext } from './taskMenu';
 export { NEW_TASK_TEXT, newTaskAction } from './commands';
@@ -29,6 +31,7 @@ export { TaskBar } from './templates/TaskBar';
 export type {
   GanttBarProps,
   GanttCellProps,
+  GanttColorBy,
   GanttColumn,
   GanttContextTarget,
   GanttScale,

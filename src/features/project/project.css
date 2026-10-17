@@ -102,6 +102,13 @@
   min-width: 0;
 }
 
+/* Leyenda del Gantt coloreado por responsable (§7.6), debajo del toolbar. */
+.project-legend {
+  padding: var(--app-space-2) var(--app-space-4);
+  background: var(--app-color-surface);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
 /* --- Vista ---------------------------------------------------------------------------------------------------- */
 .project-body {
   position: relative;

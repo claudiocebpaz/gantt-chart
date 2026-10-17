@@ -13,7 +13,9 @@ import { GanttToolbar, GanttView, type GanttViewHandle, ListView, newTaskAction,
 |---|---|
 | `GanttView.tsx` | El Gantt: tema, locale, snapshot, suscripción al store, handlers, selección, menú contextual, handle |
 | `ListView.tsx` | La Lista (SVAR Grid en árbol) con edición inline que pasa por /core |
-| `GanttToolbar.tsx` | Zoom, Hoy y expandir / colapsar fases (`GanttToolbar` o `useGanttToolbarItems`) |
+| `GanttToolbar.tsx` | Zoom, colores (Tipo / Responsable), Hoy y expandir / colapsar fases (`GanttToolbar` o `useGanttToolbarItems`) |
+| `colors.ts` | Colores por responsable: color de cada miembro (`ownerColors`) y clases de la barra (`barColor`) |
+| `OwnerLegend.tsx` | Leyenda "Tareas por persona" del modo por responsable (`GanttOwnerLegend`) |
 | `taskMenu.tsx` | Menú contextual de tareas (Gantt y Lista) y `useDeleteTask` (borrar con confirmación si tiene tareas) |
 | `commands.ts` | Intención del usuario → `Action` (tarea nueva debajo o dentro, meter en / quitar de la fase, convertir) |
 | `templates/TaskBar.tsx` | Template de barra: tarea, fase (corchete) e hito (rombo) |
@@ -24,7 +26,7 @@ import { GanttToolbar, GanttView, type GanttViewHandle, ListView, newTaskAction,
 | `handlers/` | Un archivo por acción de SVAR, registrados en `registerHandlers(api, deps)` |
 | `mapping.ts` | Conversiones SVAR ↔ dominio (también las celdas de la Lista). Único lugar con `Date` |
 | `config.ts` | Props MIT (`MitGanttProps`), envoltorios de template, celdas, encabezados y escalas |
-| `storeContext.ts` | Store y selección del Gantt para templates y celdas (`useGanttStore`, `useMember`) |
+| `storeContext.ts` | Store, selección y modo de color del Gantt para templates y celdas (`useGanttStore`, `useMember`, `GanttColorContext`, `useBarColor`, `useOwnerColor`) |
 | `useCompact.ts` | Grilla reducida cuando el contenedor mide menos de 600 px |
 | `types.ts` | Tipos públicos en términos del dominio |
 | `gantt.css` | Contenedor, variables `--wx-*` desde `--app-*` y clases propias (barra, celdas, Lista). Sin clases `.wx-*` |
@@ -84,6 +86,7 @@ o `<GanttToolbar gantt={gantt} zoom={…} onZoomChange={…} />` agregan el segm
 | `onOpenTask` | `(id) => void` | Doble clic en barra o fila, "Abrir detalle" del menú y la tarea recién creada desde el menú. El editor de SVAR no se abre nunca |
 | `onDeleteTask` | `(id) => void` | Si está, Backspace / Ctrl+D / "Eliminar" se delegan (la pantalla confirma y despacha). Si no: Backspace despacha directo y el menú usa `useDeleteTask` |
 | `readonly` | `boolean` | Sin arrastres, altas, links ni bajas; el menú ofrece solo "Abrir detalle" |
+| `colorBy` | `GanttColorBy` (`'type' \| 'owner'`) | Por defecto `'type'`. `'owner'` pinta tareas e hitos con el color de su responsable (`PERSON_COLORS` por orden de miembros), las sin responsable "vacías" y las fases neutras (docs/ui-ux.md §7.6). Va por contexto: cambiarlo no re-inicializa SVAR |
 | `taskTemplate` | `ComponentType<GanttBarProps>` | Por defecto `TaskBar`. `{ task: GanttTaskView, width, height }` |
 | `columns` | `readonly GanttColumn[]` | Por defecto `GANTT_COLUMNS` (Nombre, Responsable, Inicio, Fin inclusivo); con el contenedor < 600 px, `GANTT_COLUMNS_COMPACT` (Nombre). `GANTT_COLUMNS_FULL` suma Duración y Avance. `id: 'text'` es el árbol (sin `cell`). `headerIcon` pone un ícono como título |
 | `zoomLevels` | `Partial<Record<GanttZoom, GanttZoomLevel>>` | Por defecto `ZOOM_LEVELS` (`zoom.ts`) |
@@ -98,6 +101,11 @@ o `<GanttToolbar gantt={gantt} zoom={…} onZoomChange={…} />` agregan el segm
 `SCALE_HEIGHT`). Grilla de 360 px (200 compacta), redimensionable con el separador.
 
 `useGanttStore()` devuelve el store que usa el Gantt (para que un template lea, por ejemplo, `selectMembersById`).
+
+`GanttOwnerLegend` (`{ store? }`) es la leyenda del modo por responsable: cada miembro con su color y cuántas tareas
+e hitos activos tiene (`countTasksByAssignee` de /core), y "Sin asignar" si hay. La pantalla la pone debajo de la
+toolbar con `color=owner`. `useGanttToolbarItems` suma el segmentado **Colores: Tipo / Responsable** si recibe
+`colorBy` y `onColorByChange`.
 
 ## `ListView`
 

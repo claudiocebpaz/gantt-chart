@@ -88,12 +88,26 @@ input, íconos con significado, barras del Gantt) ≥ 3:1.
 | `--app-gantt-weekend` | = surface-alt | = surface-alt | Columnas de fin de semana. |
 | `--app-gantt-row-selected` | = primary-soft | = primary-soft | Fila seleccionada (grilla y timeline). |
 | `--app-gantt-bar-text` | `#ffffff` | `#ffffff` | Texto dentro de las barras. |
+| `--app-gantt-owner-none` | `#e3e7ed` | `#2c3340` | Coloreando por responsable (7.6): barra sin responsable, "vacía". |
+| `--app-gantt-owner-none-progress` | `#cbd2dc` | `#3a4352` | Parte completada de la barra sin responsable. |
+| `--app-gantt-owner-none-text` | = text | = text | Texto dentro de la barra sin responsable (13.2:1 / 10.5:1). |
+| `--app-gantt-owner-none-border` | `#878f9e` | `#6f7a8c` | Borde punteado de la barra sin responsable y rombo del hito sin responsable. |
+| `--app-gantt-phase-neutral` | `#6b7486` | `#8b94a4` | Coloreando por responsable: corchete de las fases (neutro). |
 
 #### Avatares sin foto
 
 Las iniciales usan un color de fondo derivado del id del usuario (estable entre sesiones) de esta paleta de 8 tonos
 medios, todos con texto blanco ≥ 4.5:1: `#4263eb #7048e8 #ae3ec9 #d6336c #c2410c #237032 #0b7285 #364fc7`.
 No hay tokens por avatar: la paleta vive en `src/ui/Avatar.tsx`.
+
+#### Colores por persona
+
+Para distinguir personas entre sí (el Gantt coloreado por responsable, 7.6) hay una paleta categórica de 10 colores,
+`PERSON_COLORS` en `src/ui/Avatar.tsx`: `#2563d9 #c2410c #237a3b #c2255c #0e7c86 #7048e8 #8a6500 #ab37a8 #56649e
+#9a4f6a`. Todos llevan texto blanco ≥ 4.9:1 y contrastan ≥ 3:1 con la superficie oscura, así que es la misma en claro
+y oscuro. Están ordenados para que los primeros sean los más distintos entre sí (el par más parecido, a distancia
+OKLab ≥ 0.09). Como la de avatares, vive en JS y no en tokens: el mismo hex pinta la barra (variable `--gantt-owner`)
+y las iniciales del avatar (`Avatar` con `color`), que el Avatar de SVAR solo acepta en hex.
 
 ### 2.2 Tipografía
 
@@ -425,7 +439,7 @@ discreto). Título 24 px, subtítulo `text-muted`.
     activos**.
 - Un miembro también ve sus proyectos archivados (las rules se los muestran; el proyecto abre en solo lectura, 6.6).
 
-### 6.6 Proyecto (`/projects/$projectId?view=&zoom=&task=`)
+### 6.6 Proyecto (`/projects/$projectId?view=&zoom=&color=&task=`)
 
 Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `src/features/project/` (Fase 6b).
 
@@ -433,7 +447,9 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
 ┌───────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Lanzamiento web  descripción…  [avatares] Guardando…  [Gantt|Lista] [Día|Semana|Mes] [Historial]│  header 56
 ├───────────────────────────────────────────────────────────────────────────────────────────────┤
-│ [+ Nueva tarea] [Fase] [Hito]                                          [Hoy] [⤢] [⤡]           │  toolbar 48
+│ [+ Nueva tarea] [Fase] [Hito]                  Colores [Tipo|Responsable] │ [Hoy] [⤢] [⤡]       │  toolbar 48
+├───────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Tareas por persona  ▬ (LG) Laura Gómez 2   ▬ (MR) Mateo Rojas 2   ▭ Sin asignar 9         │  leyenda (solo color=owner)
 ├───────────────────────────┬───────────────────────────────────────────────────────────────────┤
 │ grilla (Nombre, Inicio,   │ timeline                                                          │
 │ Fin, Responsable)         │                                                                   │
@@ -450,8 +466,12 @@ Pantalla de alto completo, sin contenedor de ancho máximo. Implementación: `sr
   Mientras carga, el nombre es un bloque gris y los controles ya funcionan. En < 768 px los segmentados pasan a una
   segunda fila y Historial queda solo con el ícono.
 - **Toolbar** (`Toolbar`): **Nueva tarea** (primario, ícono `plus`), **Fase**, **Hito** (secundarios, sin ícono) y, a
-  la derecha y solo en Gantt con tareas, **Hoy**, **Expandir fases** y **Colapsar fases** (`useGanttToolbarItems`). Lo
-  que no entra pasa al menú "…". En un proyecto archivado no hay botones de alta (en la Lista, la toolbar desaparece).
+  la derecha y solo en Gantt con tareas, **Colores: Tipo / Responsable** (`color`, `replace`; 7.6), **Hoy**,
+  **Expandir fases** y **Colapsar fases** (`useGanttToolbarItems`). Lo que no entra pasa al menú "…" (el segmentado de
+  colores va entero, con su etiqueta). En un proyecto archivado no hay botones de alta (en la Lista, la toolbar
+  desaparece).
+- **Leyenda** (`GanttOwnerLegend`, 7.6): con `color=owner`, en Gantt y con tareas, una franja debajo de la toolbar
+  (padding 8 / 16, `surface`, borde inferior).
 - **Crear:** "Nueva tarea", "Fase" e "Hito" usan `newTaskAction`: con una tarea seleccionada, debajo de ella y en su
   misma fase, desde el día después de su fin; sin selección, al final, desde hoy. Nombre "Nueva tarea" (o "Nueva
   fase", "Nuevo hito"), 1 día. La tarea nueva queda seleccionada en la URL y se abre el drawer con el nombre
@@ -699,7 +719,8 @@ oscuro). Clic afuera, Esc (con el foco adentro) o × cierran.
 
 ## 7. Gantt
 
-Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión. Todo color sale de `--app-gantt-*`.
+Lo implementa la Fase 5 con SVAR Gantt MIT, siguiendo la escalera de extensión. Todo color sale de `--app-gantt-*`,
+salvo el de cada persona al colorear por responsable (`PERSON_COLORS`, 2.1).
 Contrato y uso desde la pantalla: `src/gantt/README.md`.
 
 ### 7.1 Estructura y medidas
@@ -734,6 +755,7 @@ Contrato y uso desde la pantalla: `src/gantt/README.md`.
   marca el foco de teclado.
 - **Tooltip** (el nativo del navegador): nombre; tipo, fechas inclusivas y duración ("Tarea · 12–16 oct · 5 días");
   responsable; avance.
+- **Colores:** por tipo (lo de arriba, el default) o por responsable (7.6).
 
 ### 7.3 Dependencias, zoom e interacción
 
@@ -765,14 +787,45 @@ Contrato y uso desde la pantalla: `src/gantt/README.md`.
   - En un proyecto archivado, solo **Abrir detalle**.
 - Sobre un espacio vacío del timeline: **Nueva tarea**, **Nueva fase**, **Nuevo hito** (al final, desde hoy).
 - Controles de la vista (`GanttToolbar` / `useGanttToolbarItems`): **Hoy** (centra el timeline en hoy), **Expandir
-  fases** y **Colapsar fases** (íconos con tooltip) y, si la pantalla lo pide, el segmentado Día / Semana / Mes. La
-  pantalla los suma a su `Toolbar` (6.6).
+  fases** y **Colapsar fases** (íconos con tooltip) y, si la pantalla los pide, el segmentado Día / Semana / Mes y el
+  de colores ("Colores" en `text-muted` + **Tipo / Responsable**, nombre accesible "Colores de las barras"). La pantalla
+  los suma a su `Toolbar` (6.6).
 
 ### 7.5 Locale
 
 - Los textos de Gantt y Grid vienen solo en inglés/chino: `src/gantt/locale-es.ts` traduce todas sus claves con este
   vocabulario: Tarea, Fase, Hito, Inicio, Fin, Duración, Avance, Responsable, Predecesoras, Hoy, días.
 - Fechas: `dd/mm/aaaa` en inputs; `12 oct` en celdas; `12–16 oct` en rangos del mismo mes; `28 oct – 3 nov` si cambian.
+
+### 7.6 Colores por responsable y leyenda
+
+Para ver de un vistazo cuánto trabajo tiene cada persona. Se activa con **Colores: Responsable** (`color=owner` en la
+URL, así se puede compartir el link); el default es **Tipo** (7.2). Cambiar el modo no re-inicializa SVAR: va por
+contexto al template.
+
+- **Color de cada persona:** `PERSON_COLORS` (2.1) según su posición en los miembros del proyecto. No se repite hasta
+  pasar los 10 miembros, y un miembro nuevo (va al final) no les cambia el color a los demás. Con más de 10, se repite
+  y el avatar sigue diferenciando.
+- **Tarea:** barra en el color de la persona; la parte completada, el mismo color 22% más oscuro.
+- **Hito:** rombo en el color de la persona, con el avatar junto al nombre.
+- **Sin asignar** (o con uno que ya no es miembro): barra "vacía" `--app-gantt-owner-none` con borde punteado
+  `--app-gantt-owner-none-border` y el nombre en `--app-gantt-owner-none-text`; el rombo, en el gris del borde.
+- **Fase:** corchete neutro `--app-gantt-phase-neutral`, para que el único color fuerte sea el de las personas (una
+  fase agrupa trabajo de varios).
+- **Avatar:** las iniciales del responsable van en su color, en la barra y en la columna Responsable (también el de
+  una fase), así cada persona
+  tiene un solo color en toda la vista. Con foto, la foto. Fuera del Gantt (header, Lista) los avatares siguen con su
+  color de siempre.
+- **El color no es la única señal:** el avatar va en la barra o al lado (en el hito, junto al nombre), el tooltip dice el responsable y la leyenda
+  pone nombre a cada color.
+- **Leyenda** ("Tareas por persona", `GanttOwnerLegend`): una fila que hace wrap, 13 px. Título en `text-muted`; por
+  cada miembro, en orden de colores: muestra de 16 × 10 px (radio 3) en su color, avatar 20, nombre (máx. 160 px, con
+  elipsis) y la cantidad en 600 con cifras tabulares. Al final, **Sin asignar** con la muestra punteada, solo si
+  hay alguna. Un miembro sin tareas sigue en la lista, con nombre y número en `text-subtle` (se ve quién está libre).
+  - **Qué cuenta:** tareas e hitos activos, terminados o no (lo mismo que se ve pintado); las fases no cuentan
+    (`countTasksByAssignee` en `/core`). Se actualiza con cada cambio, también los que llegan por realtime.
+  - **Accesibilidad:** `ul` con nombre "Tareas por persona"; cada entrada se lee "Laura Gómez: 2 tareas" (texto
+    oculto para lectores).
 
 ---
 

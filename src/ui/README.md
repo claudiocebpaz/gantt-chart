@@ -72,7 +72,7 @@ Todos los controles toman `id`, `aria-describedby`, `aria-invalid` y requerido d
 
 | Componente | API |
 |---|---|
-| `Avatar` | `{ user: { id, name, avatarUrl? }, size?: 20 \| 24 \| 28 \| 32 (def.) \| 40 \| 64 \| 96, decorative?, muted? }` |
+| `Avatar` | `{ user: { id, name, avatarUrl? }, size?: 20 \| 24 \| 28 \| 32 (def.) \| 40 \| 64 \| 96, decorative?, muted?, color? }` — `color` (hex) es el fondo de las iniciales; por defecto `avatarColor(id)`. `PERSON_COLORS`: paleta de 10 colores para distinguir personas (Gantt por responsable, docs/ui-ux.md §2.1). |
 | `AvatarGroup` | `{ users: AvatarUser[], max? = 5, size? = 28 }` — `describeUsers(names)` arma "Ana, Juan y 3 más"; `avatarColor(id)` da el color estable. |
 | `Tag` | `{ children, tone?: 'neutral' (def.) \| 'primary' \| 'success' \| 'warning' \| 'danger', icon? }` |
 | `EmptyState` | `{ title, description?, icon?, actions?, tone?: 'neutral' \| 'danger', headingLevel?: 1 \| 2 (def.) \| 3, compact? }` |

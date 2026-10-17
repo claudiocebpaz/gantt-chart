@@ -50,7 +50,7 @@ export type { ConfirmActionProps, ConfirmOptions } from './ConfirmAction';
 export { NOTIFY_DURATIONS, useNotify } from './Notify';
 export type { Notify, NotifyKind } from './Notify';
 
-export { Avatar, AvatarGroup, avatarColor, describeUsers } from './Avatar';
+export { Avatar, AvatarGroup, avatarColor, describeUsers, PERSON_COLORS } from './Avatar';
 export type { AvatarGroupProps, AvatarProps, AvatarSize, AvatarUser } from './Avatar';
 export { AVATAR_ACCEPTED_TYPES, AVATAR_MAX_BYTES, AvatarUpload, validateAvatarFile } from './AvatarUpload';
 export type { AvatarChange, AvatarUploadProps } from './AvatarUpload';

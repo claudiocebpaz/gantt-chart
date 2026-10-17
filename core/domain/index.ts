@@ -26,3 +26,4 @@ export { propagate } from './propagate';
 export { applyAction, sortBetween } from './actions';
 export { revert } from './revert';
 export { detectConflicts } from './conflicts';
+export { type AssigneeCounts, countTasksByAssignee } from './assignments';
