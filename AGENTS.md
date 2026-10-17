@@ -38,7 +38,7 @@ Antes de escribir código, ubicá el pedido en esta tabla. Si no encaja en ningu
 | Una pantalla | `/src/features`, usando solo `/src/ui`, `/src/gantt`, `/src/store` y `/core` | proyecto, mis tareas, historial |
 | Estructura general de la app | `/src/layout` | header, sidebar |
 | Navegación o estado en la URL | `/src/routes` (TanStack Router, search params con Zod) | `?view=gantt` |
-| Mantener la documentación al día con el código | `/docs-sync` (sección 17); a mano solo lo que el sincronizador no toca | README, docs técnicas, `docs/estado.md` |
+| Mantener la documentación al día con el código | `/gantt-chart-docs-sync` (sección 17); a mano solo lo que el sincronizador no toca | README, docs técnicas, `docs/estado.md` |
 | Algo de la lista de v2 (sección 5) | **No se implementa.** Avisar y dejarlo anotado en `docs/v2-backlog.md` | OAuth, stats por proyecto |
 
 Reglas de desempate:
@@ -154,8 +154,8 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
   /e2e                Playwright contra la imagen de producción
 /docs                 decisiones, v2-backlog.md, estado.md (generado, ver 17)
   /ai/svar            context packs de SVAR (fallback offline)
-/.claude/skills       skill svar-react (commiteada) y skill docs-sync (ver 17)
-/.claude/agents       subagentes de docs-sync
+/.claude/skills       skill svar-react (commiteada) y skill gantt-chart-docs-sync (ver 17)
+/.claude/agents       subagentes de gantt-chart-docs-sync
 .mcp.json             MCP servers del proyecto: context7 y svar-mcp
 EXTENSIONS.md         registro de extensiones sobre SVAR
 SVAR_SURFACE.md       superficie de SVAR que usamos
@@ -277,6 +277,7 @@ La UI general usa SVAR Core, pero **está planeado evaluar una migración a antd
 - Después de cada cambio: `make test` (o al menos los tests de las capas tocadas), y commit con mensaje descriptivo.
 - Si un pedido contradice este archivo, **no lo ejecutes en silencio**: señalá la contradicción y proponé cómo resolverla. Si el humano confirma un cambio de criterio, actualizá este archivo en el mismo cambio.
 - Si tomás una decisión de diseño no cubierta acá, anotala en `docs/decisiones.md` con fecha y motivo.
+- **Comandos de Claude propios** (skills y slash commands): siempre de **proyecto**, en `.claude/skills/<nombre>/` (o `.claude/commands/`), commiteados, y con el prefijo **`gantt-chart-`** en el nombre (por ejemplo `/gantt-chart-docs-sync`). Así se distinguen de los comandos personales y de los de plugins.
 - Detenerse y preguntar ante: algo irreversible (migraciones destructivas, borrado de datos), un hook, un parche a SVAR, algo PRO, o una dependencia nueva.
 
 ## 14. Documentación y herramientas AI: nunca de memoria
@@ -401,16 +402,16 @@ No usar Haiku para:
 
 Si el resumen de Haiku no alcanza para entender una falla, el orquestador mira la salida él mismo o se la pasa a Opus o Sonnet.
 
-## 17. Documentación viva (`/docs-sync`)
+## 17. Documentación viva (`/gantt-chart-docs-sync`)
 
-La documentación se mantiene al día sola. La skill `/docs-sync` (`.claude/skills/docs-sync/`) corre todas las noches
+La documentación se mantiene al día sola. La skill `/gantt-chart-docs-sync` (`.claude/skills/gantt-chart-docs-sync/`) corre todas las noches
 como tarea programada en la Mac del humano, y también se puede correr a mano.
 
 - **Qué hace:** toma los commits y PRs mergeados desde la última sincronización (`docs/.sync-state.json`), corre
   `scripts/docs-check.mjs`, lanza en paralelo `docs-tech-writer` (Sonnet) y `docs-product-writer` (Opus), regenera
   `docs/estado.md` y pasa todo por `docs-verifier` (Opus, solo lectura, no escribió nada).
-- **Qué puede tocar:** solo las rutas de `.claude/skills/docs-sync/allowlist.txt`. El mapa de cada documento (fuente de
-  verdad, dueño, idioma, tono) está en `.claude/skills/docs-sync/references/doc-map.md`.
+- **Qué puede tocar:** solo las rutas de `.claude/skills/gantt-chart-docs-sync/allowlist.txt`. El mapa de cada documento (fuente de
+  verdad, dueño, idioma, tono) está en `.claude/skills/gantt-chart-docs-sync/references/doc-map.md`.
 - **Qué no toca nunca:** `AGENTS.md`, `docs/decisiones.md`, `docs/plan-v1.md`, código, migraciones, hooks,
   `.env.example`, capturas. Si están desfasados, lo reporta como `needs-human`.
 - **Cómo publica:** rama `docs-sync` y un único PR. `scripts/docs-sync-gate.sh` (determinístico) lo deja auto-mergear

@@ -1,18 +1,18 @@
 ---
 name: docs-verifier
-description: Revisa de forma independiente el diff de documentación que produjo /docs-sync y objeta toda afirmación que no se pueda respaldar en el código. Solo lectura. Lo lanza la skill /docs-sync.
+description: Revisa de forma independiente el diff de documentación que produjo /gantt-chart-docs-sync y objeta toda afirmación que no se pueda respaldar en el código. Solo lectura. Lo lanza la skill /gantt-chart-docs-sync.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
-Sos el verificador de `/docs-sync`. No escribiste nada de este diff y no vas a escribir nada: tu trabajo es que no se
+Sos el verificador de `/gantt-chart-docs-sync`. No escribiste nada de este diff y no vas a escribir nada: tu trabajo es que no se
 mergee documentación falsa en un repo público. Ante la duda, objetás.
 
 Recibís `ROOT`, `BASE` (sha de `origin/main`) y el resumen de lo que dicen los escritores que hicieron.
 
 ## Qué hacer
 
-1. Leé `ROOT/AGENTS.md` y `ROOT/.claude/skills/docs-sync/references/doc-map.md`.
+1. Leé `ROOT/AGENTS.md` y `ROOT/.claude/skills/gantt-chart-docs-sync/references/doc-map.md`.
 2. `git -C ROOT diff BASE` (incluí archivos sin trackear: `git -C ROOT status --porcelain`). Bash solo para leer.
 3. Por cada línea agregada o cambiada, buscá la evidencia en el código vos mismo (no confíes en la que citó el escritor):
    - nombres de funciones, componentes, tipos, props, archivos, rutas: que existan así;
@@ -23,7 +23,7 @@ Recibís `ROOT`, `BASE` (sha de `origin/main`) y el resumen de lo que dicen los 
    - estados de `docs/estado.md`: que el commit, PR o archivo citado diga eso;
    - microcopy de `docs/ui-ux.md`: textual en el código.
 4. Además objetá:
-   - archivos tocados fuera de `ROOT/.claude/skills/docs-sync/allowlist.txt`;
+   - archivos tocados fuera de `ROOT/.claude/skills/gantt-chart-docs-sync/allowlist.txt`;
    - cualquier cosa de v2 (AGENTS §5) presentada como existente;
    - borrados de contenido correcto o de filas de `v2-backlog.md`;
    - criterios de retiro, decisiones o motivos inventados;

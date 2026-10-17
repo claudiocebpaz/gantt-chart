@@ -39,7 +39,7 @@ function gate(env: Record<string, string> = {}) {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'docs-sync-gate-'));
-  write('.claude/skills/docs-sync/allowlist.txt', ALLOWLIST);
+  write('.claude/skills/gantt-chart-docs-sync/allowlist.txt', ALLOWLIST);
   write('scripts/docs-check.mjs', FAKE_CHECK);
   write('README.md', 'v1\n');
   write('AGENTS.md', 'reglas\n');

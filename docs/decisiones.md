@@ -377,7 +377,8 @@ El detalle de UX está en `docs/ui-ux.md` §4.5 y §6.6.
 
 Confirmadas por el humano:
 
-- **Skill de proyecto `/docs-sync` + subagentes, no un plugin.** La skill es el comando y va versionada con el repo. Un
+- **Prefijo `gantt-chart-` para los comandos propios** (pedido del humano): todo comando o skill que se cree es de proyecto y lleva ese prefijo (AGENTS §13). Por eso la skill es `/gantt-chart-docs-sync`.
+- **Skill de proyecto `/gantt-chart-docs-sync` + subagentes, no un plugin.** La skill es el comando y va versionada con el repo. Un
   plugin solo aporta si se reusa en otros repos o se suma una pieza de interfaz; queda como fase opcional.
 - **Corre como tarea programada en la Mac del humano**, no en la nube ni en GitHub Actions. Contra: solo corre si la Mac
   está despierta a esa hora.
@@ -398,3 +399,9 @@ Tomadas en la implementación:
   trabado no se multiplica.
 - **El sincronizador nunca edita `AGENTS.md`**, ni siquiera lo factual (versiones de §8.5): lo reporta. Cambiar el
   reglamento es del humano (§13).
+
+## 2026-10-17 — Fallback de la tipografía sin Roboto
+
+- **`--app-font-family` ya no lista `Roboto`.** El CSS de SVAR declara `@font-face` de Roboto y Open Sans contra
+  `cdn.svar.dev`. Mientras Inter carga, Chromium usa el fallback y, si es uno de esos nombres, lo baja del CDN: rompe la
+  autocontención (AGENTS §12). `tests/ui/no-cdn.test.tsx` lo detectaba de forma intermitente en CI desde el 2026-10-17.

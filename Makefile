@@ -107,7 +107,7 @@ docs-check: ## Chequeo mecánico de la documentación contra el código (targets
 
 docs-sync: ## Sincroniza la documentación con el código y abre el PR (corre en el host con Claude Code; ARGS="--dry-run" o "--full")
 	@command -v claude >/dev/null || { echo "Falta la CLI de Claude Code (claude) en el host." >&2; exit 1; }
-	claude "/docs-sync $(ARGS)"
+	claude "/gantt-chart-docs-sync $(ARGS)"
 
 # --- Producción -----------------------------------------------------------------
 

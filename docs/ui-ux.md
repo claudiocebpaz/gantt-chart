@@ -112,7 +112,7 @@ y las iniciales del avatar (`Avatar` con `color`), que el Avatar de SVAR solo ac
 ### 2.2 Tipografía
 
 - **Familia:** Inter (variable, self-hosted con `@fontsource-variable/inter`), fallback `system-ui, -apple-system,
-  "Segoe UI", Roboto, sans-serif`. Números con `font-variant-numeric: tabular-nums` en fechas, porcentajes y tablas.
+  "Segoe UI", sans-serif`, sin Roboto ni Open Sans: SVAR declara `@font-face` con esos nombres contra su CDN. Números con `font-variant-numeric: tabular-nums` en fechas, porcentajes y tablas.
 - **Escala** (`--app-font-size-*` / `--app-line-height-*`):
 
 | Token | Tamaño / interlineado | Peso | Uso |

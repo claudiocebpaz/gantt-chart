@@ -1,7 +1,7 @@
 # Mapa de la documentación
 
 Qué documento hay, de dónde sale su verdad, quién lo mantiene y qué se le puede tocar. Si un documento no está acá,
-`/docs-sync` no lo edita.
+`/gantt-chart-docs-sync` no lo edita.
 
 Dueños: **tech** = `docs-tech-writer` (Sonnet) · **product** = `docs-product-writer` (Opus) · **orq** = el orquestador
 de la skill (Opus).

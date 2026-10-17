@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Chequeo mecánico de la documentación contra el código (lo consumen /docs-sync y su gate).
+// Chequeo mecánico de la documentación contra el código (lo consumen /gantt-chart-docs-sync y su gate).
 //
 //   node scripts/docs-check.mjs [--json] [--root <dir>]
 //

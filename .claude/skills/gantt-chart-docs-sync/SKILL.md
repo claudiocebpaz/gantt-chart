@@ -1,11 +1,11 @@
 ---
-name: docs-sync
+name: gantt-chart-docs-sync
 description: Sincroniza toda la documentación del repo (README de vidriera en inglés y docs técnicas en español) con el estado real del código, regenera docs/estado.md, abre un PR y lo auto-mergea si pasa el gate. Corre cada noche; también a mano.
 argument-hint: "[--nightly] [--full] [--dry-run]"
 disable-model-invocation: true
 ---
 
-# /docs-sync
+# /gantt-chart-docs-sync
 
 Pone la documentación al día con lo que realmente hay en `main`. Sos el **orquestador**: delegás la escritura en
 subagentes, escribís vos `docs/estado.md`, y un verificador que no escribió nada revisa todo antes del gate.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gate de /docs-sync: decide si el PR de documentación se puede auto-mergear.
+# Gate de /gantt-chart-docs-sync: decide si el PR de documentación se puede auto-mergear.
 # Determinístico, sin LLM. Uso:
 #   scripts/docs-sync-gate.sh --root <repo> --base <sha|ref> --findings <findings.json>
 # Exit 0: pasa (auto-merge). Exit 1: no pasa (queda para revisión). Exit 2: uso incorrecto.
@@ -26,7 +26,7 @@ if [ -z "$root" ] || [ -z "$base" ] || [ -z "$findings" ]; then
   exit 2
 fi
 
-allowlist="$root/.claude/skills/docs-sync/allowlist.txt"
+allowlist="$root/.claude/skills/gantt-chart-docs-sync/allowlist.txt"
 fail=0
 
 # 1. Rutas tocadas contra el allowlist.

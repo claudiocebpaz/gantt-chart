@@ -1,4 +1,4 @@
-# Rutas que /docs-sync puede modificar. Una por línea; patrones de `case` de bash
+# Rutas que /gantt-chart-docs-sync puede modificar. Una por línea; patrones de `case` de bash
 # (`*` también cruza `/`). Lo que no está acá bloquea el auto-merge.
 # La leen la skill, los agentes y scripts/docs-sync-gate.sh.
 README.md
