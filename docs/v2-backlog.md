@@ -13,3 +13,4 @@ Ideas y pedidos que caen en el alcance de v2 (`AGENTS.md` §5). No se implementa
 | 2026-10-14 | Notificaciones (mail o in-app) | AGENTS §5 | |
 | 2026-10-14 | Comentarios y adjuntos en tareas | AGENTS §5 | |
 | 2026-10-14 | Dependencias que no sean finish-to-start, y lag | AGENTS §5 | `links.type` ya es un campo `select`. |
+| 2026-10-17 | Pasar al calendario inyectado la aritmética de fechas con días corridos fijos de `src/gantt` (`dragPatch`, `addTask`) y de la columna de duración de la Lista | `docs/decisiones.md` (2026-10-14, QA final, "Calendario del store") | Hace falta cuando entren los días hábiles. |

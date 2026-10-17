@@ -217,7 +217,7 @@ Everything runs inside Docker. `make help` lists the same.
 | `make test-e2e` | Playwright against the production image (`gantt-pm` service in `compose.test`). |
 | `make test` | `test-unit` + `test-integration` + `test-e2e`. CI runs `make lint typecheck docs-check test`. |
 | `make docs-check` | Mechanical check of the docs against the code (Makefile targets, env vars, SVAR surface, `src/ui` inventory, pinned versions, links, stale screenshots). Fails on errors; warnings don't. Used by `make docs-sync`. |
-| `make docs-sync` | Runs the documentation sync (`/gantt-chart-docs-sync`) with Claude Code on the host: updates the docs from the code and opens a PR. `ARGS="--dry-run"` shows the diff without a PR. |
+| `make docs-sync` | Runs the documentation sync (`/gantt-chart-docs-sync`) with Claude Code on the host. It first checks whether any file outside its allowlist changed since the last sync (`scripts/docs-sync-needed.sh`) and stops if none did; otherwise it updates the docs from the code and opens a PR. `ARGS="--dry-run"` shows the diff without a PR; `ARGS="--full"` runs even if nothing changed and audits every document in full. |
 | `make build` | Builds the production image `gantt-pm:latest`. |
 | `make up` | Starts the production image (`docker/compose.yml`, port `HTTP_PORT`). Requires `make build` and your own `.env`: it **does not create it** and fails if missing. |
 | `make backup-now` | Immediate production backup (`POST /api/backups`) via `docker/backup-now.sh` in the `app` container. Requires `make up`. |
@@ -359,11 +359,11 @@ src/
 pb_migrations/        Versioned schema, API rules and settings
 pb_hooks/             settings_from_env.pb.js (the only v1 hook) and lib/
 docker/               Dockerfile, dev/test/prod compose files, entrypoint, backup-now.sh, restore.sh
-scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh, docs-check.mjs, docs-sync-gate.sh
+scripts/              seed.ts, fetch-pb.sh, check-css-vars.sh, docs-check.mjs, docs-sync-needed.sh, docs-sync-gate.sh
 tests/                core, ui, svar-contract, scripts, integration, e2e
 docs/                 Plan, decisions, UI/UX, permissions, operations, v2 backlog, SVAR context packs (ai/svar)
 .claude/skills/       gantt-chart-svar-react and gantt-chart-docs-sync skills
-.claude/agents/       Sub-agents used by the docs sync (product writer, tech writer, verifier)
+.claude/agents/       Sub-agents used by the docs sync (pre-check, product writer, tech writer, verifier)
 .mcp.json             Project MCP servers (context7, svar-mcp)
 ```
 
@@ -385,9 +385,11 @@ to chance:
   read-only, verifiable chores. The final QA is always done by an agent that did not write the code.
 - **Guardrails enforced by tooling.** ESLint import boundaries, a CSS-token check, coverage thresholds and the full
   Docker test suite in CI keep the rules honest.
-- **Documentation that keeps itself current.** A nightly `/gantt-chart-docs-sync` skill compares every document with the code and
-  the merged PRs, has the changes checked by an independent verifier agent, and merges them only through a
-  deterministic gate (allowed paths, mechanical checks, CI). The rulebook and the decision log stay human-owned.
+- **Documentation that keeps itself current.** A nightly `/gantt-chart-docs-sync` skill first runs a deterministic
+  check and stops if no file outside its allowed paths changed since the last sync (a change to the rulebook or the
+  decision log still counts). Otherwise it compares the documents with the code and the merged PRs, has the changes
+  checked by an independent verifier agent, and merges them only through a deterministic gate (allowed paths,
+  mechanical checks, CI). The rulebook and the decision log stay human-owned.
 
 ## Roadmap
 
