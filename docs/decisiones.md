@@ -347,6 +347,21 @@ El detalle de UX está en `docs/ui-ux.md` §6.6 y §6.6.1.
 - **Redimensionar una fase con hijas se rechaza en /core por los dos bordes.** El pedido era hacerlo en el handler de `update-task`, pero eso ponía una regla de negocio en el adapter (AGENTS §8.3). /core interpreta `{ start: nuevo, end: el actual }` como redimensionar el inicio y lo rechaza con el mismo `invalid-dates` que el fin; el handler ya avisa y restaura la barra por el camino de siempre. En SVAR 2.8.1 MIT una `summary` no tiene bordes de resize (arrastrar el borde la mueve): la regla cubre cualquier otra vía que mande ese payload.
 - **Calendario del store.** `useProject` expone `calendar` y `previewRevert` devuelve el dry-run (`result`). Fuera de /core, la aritmética de fechas que tiene que coincidir con el dominio usa ese calendario (drawer: conservar y contar la duración). Quedan con días corridos fijos, a revisar en v2: `dragPatch` y `addTask` en `src/gantt`, y la columna de duración de la Lista.
 
+## 2026-10-16 — Colores del Gantt por responsable
+
+El detalle de UX está en `docs/ui-ux.md` §7.6.
+
+- **El color de cada persona sale de su posición en los miembros del proyecto, no de un hash del id.** Con un hash sobre 10 colores, dos de cuatro personas ya comparten color la mitad de las veces. Por posición no se repite hasta el miembro 11, y un miembro nuevo (va al final) no les cambia el color a los demás.
+  - Contra: la misma persona puede tener otro color en otro proyecto. Se aceptó porque el color se lee en un proyecto a la vez, con la leyenda al lado.
+- **Paleta propia de 10 colores (`PERSON_COLORS`) y no la de avatares.** La de avatares tiene pares casi iguales (azul / índigo, violeta / uva) que no sirven para distinguir barras. Es la misma en claro y oscuro: blanco ≥ 4.9:1 y ≥ 3:1 contra la superficie oscura.
+- **El color vive en JS y no en tokens `--app-*`, igual que la paleta de avatares.** El mismo color pinta las iniciales del avatar, y el `Avatar` de SVAR solo acepta un hex. Con `var(--…)` el texto de las iniciales depende de un cálculo interno de SVAR que no está documentado.
+  - En la barra va como variable CSS inline (`--gantt-owner`). Los grises de "sin asignar" y de las fases sí son tokens, porque cambian con el tema.
+- **Las iniciales del avatar van en el color de la persona dentro del Gantt** (barra, columna Responsable, leyenda). Con el color propio del avatar, la barra de Mateo era naranja y su avatar azul, y no se entendía cuál era "su" color. Fuera del Gantt el avatar conserva su color de siempre.
+- **El modo va en la URL (`color`, default `type`)**, como la vista y el zoom, así un link "mirá la carga de cada uno" abre igual. Llega al template por contexto (`GanttColorContext`): cambiar `taskTemplate` re-inicializaría SVAR.
+- **Fases neutras en modo responsable.** Agrupan trabajo de varios y su violeta competía con los colores de las personas.
+- **La leyenda cuenta tareas e hitos activos, terminados o no**, lo mismo que se ve pintado (lo eligió el humano). Las fases no cuentan. La regla está en `/core` (`countTasksByAssignee`). Un miembro sin tareas sigue en la leyenda con 0.
+- **"Colores por tipo" es el esquema que ya existía** (tarea / fase / hito). Tipos nuevos (bug, reunión, etc.) serían un cambio de schema y de dominio; no se pidieron.
+
 ## 2026-10-17 — Deshacer y rehacer en el proyecto
 
 El detalle de UX está en `docs/ui-ux.md` §4.5 y §6.6.

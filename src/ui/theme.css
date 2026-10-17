@@ -58,6 +58,16 @@
   --app-gantt-row-selected: var(--app-color-primary-soft);
   --app-gantt-bar-text: #ffffff;
 
+  /* Gantt coloreado por responsable (docs/ui-ux.md §2.1). El color de cada persona sale de PERSON_COLORS
+     (src/ui/Avatar.tsx, igual en claro y oscuro). Sin asignar: barra "vacía" (gris claro, borde punteado, texto
+     oscuro). */
+  --app-gantt-owner-none: #e3e7ed;
+  --app-gantt-owner-none-progress: #cbd2dc;
+  --app-gantt-owner-none-text: var(--app-color-text);
+  --app-gantt-owner-none-border: #878f9e;
+  /* Fases en modo responsable: neutras, para que el único color fuerte sea el de las personas. */
+  --app-gantt-phase-neutral: #6b7486;
+
   /* Foco */
   --app-focus-color: var(--app-color-primary);
   --app-focus-ring: 0 0 0 3px rgba(52, 81, 209, 0.28);
@@ -162,6 +172,11 @@
   --app-gantt-milestone: #f07a35;
   --app-gantt-link: #76829a;
   --app-gantt-today: #ff6b6b;
+
+  --app-gantt-owner-none: #2c3340;
+  --app-gantt-owner-none-progress: #3a4352;
+  --app-gantt-owner-none-border: #6f7a8c;
+  --app-gantt-phase-neutral: #8b94a4;
 
   --app-focus-color: #8ea2ff;
   --app-focus-ring: 0 0 0 3px rgba(142, 162, 255, 0.35);

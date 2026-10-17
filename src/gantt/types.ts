@@ -7,6 +7,9 @@ import type { IconName } from '@/ui';
 /** Nivel de zoom del timeline (search param `zoom`). */
 export type GanttZoom = 'day' | 'week' | 'month';
 
+/** Cómo se colorean las barras (search param `color`): por tipo de tarea o por responsable. */
+export type GanttColorBy = 'type' | 'owner';
+
 /** Una tarea tal como la muestra el Gantt (lo que reciben el template de barra y las celdas). */
 export interface GanttTaskView {
   id: string;

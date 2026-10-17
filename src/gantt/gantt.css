@@ -88,8 +88,8 @@
   margin-top: -12px;
   overflow: hidden;
   border-radius: var(--app-radius-sm);
-  background: var(--app-gantt-task);
-  color: var(--app-gantt-bar-text);
+  background: var(--gantt-bar-fill, var(--app-gantt-task));
+  color: var(--gantt-bar-text, var(--app-gantt-bar-text));
   transition: box-shadow var(--app-duration-fast) var(--app-ease);
 }
 
@@ -111,7 +111,7 @@
   left: 0;
   bottom: 0;
   max-width: 100%;
-  background: var(--app-gantt-task-progress);
+  background: var(--gantt-bar-progress, var(--app-gantt-task-progress));
 }
 
 .gantt-bar__inside {
@@ -172,12 +172,12 @@
   height: 16px;
   margin-top: -9px;
   overflow: hidden;
-  background: var(--app-gantt-summary);
+  background: var(--gantt-bar-fill, var(--app-gantt-summary));
   clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 7px) 10px, 7px 10px, 0 100%);
 }
 
 .gantt-bar__bracket .gantt-bar__progress {
-  background: var(--app-gantt-summary-progress);
+  background: var(--gantt-bar-progress, var(--app-gantt-summary-progress));
 }
 
 .gantt-bar--summary .gantt-bar__outside {
@@ -192,13 +192,49 @@
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  background: var(--app-gantt-milestone);
+  background: var(--gantt-bar-mark, var(--gantt-bar-fill, var(--app-gantt-milestone)));
   transform: translate(-50%, -50%) rotate(45deg);
   transition: box-shadow var(--app-duration-fast) var(--app-ease);
 }
 
 .gantt-bar--milestone .gantt-bar__outside {
   left: calc(50% + 14px);
+}
+
+/* Colores por responsable (§7.2, colors.ts). El template pone el color de la persona en `--gantt-owner` (style); las
+   clases solo cambian las variables que leen cuerpo, avance, corchete y rombo. */
+.gantt-bar--owner {
+  --gantt-bar-fill: var(--gantt-owner);
+  --gantt-bar-progress: color-mix(in srgb, var(--gantt-owner) 78%, #000000);
+}
+
+.gantt-bar--neutral {
+  --gantt-bar-fill: var(--app-gantt-phase-neutral);
+  --gantt-bar-progress: color-mix(in srgb, var(--app-gantt-phase-neutral) 78%, #000000);
+}
+
+/* Sin asignar: barra "vacía", con borde punteado y texto oscuro; el rombo, en el gris del borde. */
+.gantt-bar--unassigned {
+  --gantt-bar-fill: var(--app-gantt-owner-none);
+  --gantt-bar-progress: var(--app-gantt-owner-none-progress);
+  --gantt-bar-text: var(--app-gantt-owner-none-text);
+  --gantt-bar-mark: var(--app-gantt-owner-none-border);
+}
+
+.gantt-bar--unassigned .gantt-bar__body {
+  outline: 1px dashed var(--app-gantt-owner-none-border);
+  outline-offset: -1px;
+}
+
+/* El borde va también por encima del avance (un hijo absoluto taparía el outline del cuerpo). */
+.gantt-bar--unassigned .gantt-bar__body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px dashed var(--app-gantt-owner-none-border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* Celdas de la grilla */
@@ -282,4 +318,84 @@
 
 .list-muted {
   color: var(--app-color-text-subtle);
+}
+
+/* 5. Colores por responsable: selector y leyenda (§7.4, §7.6) -------------- */
+
+.gantt-color-by {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.gantt-color-by__label {
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+  color: var(--app-color-text-muted);
+  white-space: nowrap;
+}
+
+.gantt-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-1) var(--app-space-3);
+  min-width: 0;
+  font-size: var(--app-font-size-sm);
+  line-height: var(--app-line-height-sm);
+}
+
+.gantt-legend__title {
+  color: var(--app-color-text-muted);
+  white-space: nowrap;
+}
+
+.gantt-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-1) var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gantt-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Una barrita del color de la persona: la misma forma que la barra del Gantt. */
+.gantt-legend__swatch {
+  flex: none;
+  width: 16px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--gantt-owner);
+}
+
+.gantt-legend__item--unassigned .gantt-legend__swatch {
+  background: var(--app-gantt-owner-none);
+  outline: 1px dashed var(--app-gantt-owner-none-border);
+  outline-offset: -1px;
+}
+
+.gantt-legend__name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-legend__count {
+  font-weight: var(--app-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un miembro sin tareas sigue en la leyenda (se ve quién está libre), atenuado. */
+.gantt-legend__item--empty .gantt-legend__name,
+.gantt-legend__item--empty .gantt-legend__count {
+  color: var(--app-color-text-subtle);
+  font-weight: var(--app-font-weight-regular);
 }

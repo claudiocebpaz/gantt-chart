@@ -45,12 +45,13 @@ import {
 import { registerHandlers } from './handlers';
 import { GANTT_LOCALE_ES } from './locale-es';
 import { fromSvarId, todayDateOnly } from './mapping';
-import { GanttSelectionContext, GanttStoreContext, type ProjectStore } from './storeContext';
+import { GanttColorContext, GanttSelectionContext, GanttStoreContext, type ProjectStore } from './storeContext';
 import { useTaskMenu } from './taskMenu';
 import { useCompact } from './useCompact';
 import { TaskBar } from './templates/TaskBar';
 import type {
   GanttBarProps,
+  GanttColorBy,
   GanttColumn,
   GanttContextTarget,
   GanttViewHandle,
@@ -77,6 +78,11 @@ export interface GanttViewProps {
   onDeleteTask?: (id: string) => void;
   /** Solo lectura (proyecto archivado): no se puede arrastrar, crear ni borrar. */
   readonly?: boolean;
+  /**
+   * Color de las barras (search param `color`): por tipo (por defecto) o por responsable. Cambiarlo no
+   * re-inicializa SVAR: solo re-dibuja las barras.
+   */
+  colorBy?: GanttColorBy;
 
   // Puntos de extensión para la parte visual (Fase 5b). Pasá valores estables (constantes o memoizados): un valor
   // nuevo en cada render re-inicializa SVAR.
@@ -107,13 +113,15 @@ export function GanttView(props: GanttViewProps) {
   const Theme = resolved === 'dark' ? WillowDark : Willow;
   return (
     <GanttStoreContext value={store}>
-      <div className="gantt-host">
-        <Theme fonts={false}>
-          <LocaleTexts texts={GANTT_LOCALE_ES}>
-            <GanttSurface key={resolved} {...props} store={store} />
-          </LocaleTexts>
-        </Theme>
-      </div>
+      <GanttColorContext value={props.colorBy ?? 'type'}>
+        <div className="gantt-host">
+          <Theme fonts={false}>
+            <LocaleTexts texts={GANTT_LOCALE_ES}>
+              <GanttSurface key={resolved} {...props} store={store} />
+            </LocaleTexts>
+          </Theme>
+        </div>
+      </GanttColorContext>
     </GanttStoreContext>
   );
 }

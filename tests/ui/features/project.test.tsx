@@ -4,7 +4,7 @@ import { ClientResponseError } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { useProject } from '@/store/project';
-import { HistoryServer, type HistorySetup, JUAN, PROJECT, renderApp, setupHistory, task } from './history-fixtures';
+import { ANA, HistoryServer, type HistorySetup, JUAN, PROJECT, renderApp, setupHistory, task } from './history-fixtures';
 
 // Pantalla del proyecto y TaskDrawer (docs/ui-ux.md §6.6 y §6.6.1) sobre el árbol de rutas real y el store real
 // (createProjectStore + SyncEngine) con un servidor en memoria. El Gantt y la Lista son los de SVAR, montados en
@@ -151,6 +151,50 @@ describe('pantalla', () => {
     expect(screen.queryByRole('button', { name: 'Mes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Hoy' })).toBeNull();
     await shown('Duración');
+  });
+
+  it('Colores: Responsable pinta por persona, escribe la URL y muestra la leyenda con cuántas tareas tiene cada una', async () => {
+    const server = standard();
+    server.tasks.set('tA', { ...server.tasks.get('tA')!, assignee: ANA.id });
+    server.tasks.set('tB', { ...server.tasks.get('tB')!, assignee: JUAN.id });
+    const { history } = start(server);
+    await shown('Wireframes');
+    const colors = screen.getByRole('group', { name: 'Colores de las barras' });
+    expect(within(colors).getByRole('button', { name: 'Tipo' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('list', { name: 'Tareas por persona' })).toBeNull();
+
+    await userEvent.click(within(colors).getByRole('button', { name: 'Responsable' }));
+    await waitFor(() => expect(search(history).get('color')).toBe('owner'));
+    const legend = await screen.findByRole('list', { name: 'Tareas por persona' });
+    const counts = () =>
+      within(legend)
+        .getAllByRole('listitem')
+        .map((li) => li.getAttribute('data-summary'));
+    expect(counts()).toEqual(['Ana Pérez: 1 tarea', 'Juan Gómez: 1 tarea', 'Sin asignar: 1 tarea']);
+    const body = (id: string) => getComputedStyle(document.querySelector(`.wx-bar[data-id=":${id}"] .gantt-bar__body`)!).backgroundColor;
+    expect(body('tB')).toBe('rgb(194, 65, 12)'); // Juan, segundo miembro: PERSON_COLORS[1]
+
+    // Reasignar actualiza barra y leyenda.
+    useProject.getState().dispatch({ type: 'update-task', id: 'tC', fields: { assignee: JUAN.id } });
+    await waitFor(() => expect(counts()).toEqual(['Ana Pérez: 1 tarea', 'Juan Gómez: 2 tareas']));
+    await waitFor(() => expect(body('tC')).toBe('rgb(194, 65, 12)'));
+
+    // En la Lista no hay leyenda; volver a Tipo la saca.
+    await userEvent.click(screen.getByRole('button', { name: 'Lista' }));
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Tareas por persona' })).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Gantt' }));
+    await screen.findByRole('list', { name: 'Tareas por persona' });
+    await userEvent.click(screen.getByRole('button', { name: 'Tipo' }));
+    await waitFor(() => expect(search(history).get('color')).toBe('type'));
+    expect(screen.queryByRole('list', { name: 'Tareas por persona' })).toBeNull();
+  });
+
+  it('?color=owner abre el Gantt coloreado por responsable', async () => {
+    start(standard(), `${PATH}?color=owner`);
+    await shown('Wireframes');
+    expect(screen.getByRole('button', { name: 'Responsable' }).getAttribute('aria-pressed')).toBe('true');
+    await screen.findByRole('list', { name: 'Tareas por persona' });
+    expect(document.querySelector('.wx-bar[data-id=":tA"] .gantt-bar')?.classList).toContain('gantt-bar--unassigned');
   });
 
   it('atajos: g l pasa a la Lista, g g vuelve al Gantt, ? abre la ayuda', async () => {
