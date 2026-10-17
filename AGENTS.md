@@ -277,6 +277,10 @@ La UI general usa SVAR Core, pero **está planeado evaluar una migración a antd
 - Antes de codear un pedido nuevo, ubicarlo en el mapa de decisión (sección 3) y decir dónde va.
 - Antes de usar cualquier librería, consultar su documentación según la sección 14 (Context7 / SVAR). Nunca de memoria.
 - Después de cada cambio: `make test` (o al menos los tests de las capas tocadas), y commit con mensaje descriptivo.
+- **Sin preguntas al cerrar** (pedido del humano, 2026-10-17). Cada cambio entra por PR y, con el CI en verde, el agente
+  lo mergea (`gh pr merge <n> --merge`) sin preguntar y sigue con lo que falte. Para esperar el CI corre
+  `gh pr checks <n> --watch --fail-fast` en segundo plano. Si el CI falla, lo arregla y vuelve a esperar. Nada de
+  "¿mergeo?", "¿sigo?" o "¿aplico?": se decide y se avanza. Las únicas paradas son las del último punto de esta lista.
 - Si un pedido contradice este archivo, **no lo ejecutes en silencio**: señalá la contradicción y proponé cómo resolverla. Si el humano confirma un cambio de criterio, actualizá este archivo en el mismo cambio.
 - Si tomás una decisión de diseño no cubierta acá, anotala en `docs/decisiones.md` con fecha y motivo.
 - **Comandos de Claude propios** (skills y slash commands): siempre de **proyecto**, en `.claude/skills/<nombre>/` (o `.claude/commands/`), commiteados, y con el prefijo **`gantt-chart-`** en el nombre (por ejemplo `/gantt-chart-docs-sync`). Así se distinguen de los comandos personales y de los de plugins.

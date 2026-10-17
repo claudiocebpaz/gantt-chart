@@ -465,3 +465,6 @@ Pedido del humano: que las sesiones del proyecto carguen solo lo que el proyecto
 - **Descartado: `worktree.symlinkDirectories` para `node_modules`.** Docker monta `..:/app` y tapa `node_modules` con un
   volumen; un symlink a una ruta del host dentro del bind mount es frágil. Además, la doc no confirma que la app de
   escritorio lo aplique.
+- **Sin preguntas al cerrar** (AGENTS §13, pedido del humano). Con el CI del PR en verde, el agente mergea y sigue.
+  Espera el CI con `gh pr checks --watch` en segundo plano, porque el repo no permite el auto-merge de GitHub. Las
+  paradas de §13 siguen igual.

@@ -46,6 +46,7 @@ en subagentes, sigue estas reglas. Mandan las de `AGENTS.md` si alguna vez se co
 - **Pasar lo ya verificado** (versiones, APIs, gotchas), así el subagente no re-investiga. Igual confirma con Context7, la skill de SVAR o los tipos instalados cada API que use.
 - **Directorios disjuntos.** Los archivos compartidos los edita solo el orquestador: `AGENTS.md`, `docs/decisiones.md`, `package.json` y el lockfile. Las dependencias se instalan antes de paralelizar.
 - **Trabajo en paralelo en git worktrees aislados.** El orquestador mergea, verifica con `make` y commitea. Un subagente no commitea en `main`.
+- **Con el CI del PR en verde, el orquestador mergea sin preguntarle al humano** y sigue con el paso siguiente (AGENTS §13, "Sin preguntas al cerrar").
 - **Las paradas de §13 aplican igual a los subagentes:** hook, parche, algo PRO, dependencia nueva, contradicción. Devuelven el control en vez de improvisar.
 - **La QA final la hace siempre un subagente que no escribió el código.**
 
