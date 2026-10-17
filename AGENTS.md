@@ -39,6 +39,7 @@ Antes de escribir código, ubicá el pedido en esta tabla. Si no encaja en ningu
 | Estructura general de la app | `/src/layout` | header, sidebar |
 | Navegación o estado en la URL | `/src/routes` (TanStack Router, search params con Zod) | `?view=gantt` |
 | Mantener la documentación al día con el código | `/gantt-chart-docs-sync` (sección 17); a mano solo lo que el sincronizador no toca | README, docs técnicas, `docs/estado.md` |
+| Dejar GitHub y el checkout local en un main limpio (PRs, ramas, worktrees) | `scripts/repo-cleanup.mjs` + `/gantt-chart-repo-cleanup` (sección 18) | mergear PRs listos, borrar ramas mergeadas |
 | Algo de la lista de v2 (sección 5) | **No se implementa.** Avisar y dejarlo anotado en `docs/v2-backlog.md` | OAuth, stats por proyecto |
 
 Reglas de desempate:
@@ -144,7 +145,7 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
 /pb_migrations        schema, rules y settings versionados
 /pb_hooks             solo settings_from_env.pb.js (+ su módulo lib/settings_env.js) en v1 (ver 6.3)
 /docker               Dockerfile, compose de dev/test/prod
-/scripts              seed y utilidades (incluye docs-check.mjs, docs-sync-needed.sh y docs-sync-gate.sh, ver 17)
+/scripts              seed y utilidades (incluye docs-check.mjs, docs-sync-needed.sh y docs-sync-gate.sh, ver 17, y repo-cleanup.mjs, ver 18)
 /tests
   /core               unit de dominio y sync
   /scripts            tests de los scripts de /scripts
@@ -154,7 +155,7 @@ Todo lo funcional de la sección 1, más esta infraestructura de PocketBase:
   /e2e                Playwright contra la imagen de producción
 /docs                 decisiones, v2-backlog.md, estado.md (generado, ver 17)
   /ai/svar            context packs de SVAR (fallback offline)
-/.claude/skills       skill gantt-chart-svar-react (commiteada) y skill gantt-chart-docs-sync (ver 17)
+/.claude/skills       skills gantt-chart-svar-react (commiteada), gantt-chart-docs-sync (ver 17) y gantt-chart-repo-cleanup (ver 18)
 /.claude/agents       subagentes de gantt-chart-docs-sync
 .mcp.json             MCP servers del proyecto: context7 y svar-mcp
 EXTENSIONS.md         registro de extensiones sobre SVAR
@@ -425,3 +426,20 @@ como tarea programada en la Mac del humano, y también se puede correr a mano.
 - **Lo que sigue siendo del cambio que toca el código:** registrar decisiones en `docs/decisiones.md`, actualizar
   `SVAR_SURFACE.md` y `EXTENSIONS.md` (8.4) y los tests. El sincronizador es una red, no un reemplazo de la definición
   de terminado (sección 15).
+
+## 18. Limpieza del repo (`/gantt-chart-repo-cleanup`)
+
+Antes de empezar a trabajar, el repo tiene que estar en estado inicial: un `main` limpio con todo lo terminado ya
+mergeado. Lo hace `scripts/repo-cleanup.mjs`, que corre cada noche antes de `/gantt-chart-docs-sync` (misma tarea
+programada) y a mano con `make repo-clean` (dry-run; `ARGS="--apply"` aplica).
+
+- **El script decide, el modelo no.** La skill lo corre leído de `origin/main` y reporta. Los criterios se cambian en el
+  script, con tests en `tests/scripts/repo-cleanup.test.ts`.
+- **Qué hace:** mergea los PRs listos, y borra las ramas remotas y locales y los worktrees de `.claude/worktrees/` ya
+  mergeados. Pone `main` al día con fast-forward. El criterio exacto está en `docs/decisiones.md` (2026-10-17) y en
+  `docs/operacion.md` §7.
+- **Qué no hace nunca:** `push --force`, `worktree remove --force`, `stash`, cerrar PRs, tocar un worktree con cambios
+  o commits sin mergear. Tampoco mergea el PR de `docs-sync`, que es de su gate (§17).
+- **Para frenarlo:** etiqueta `cleanup:hold` o borrador en un PR; `git worktree lock` en un worktree.
+- Lo que no puede resolver lo reporta como `HUMAN`. Un PR que se deja abierto a propósito tiene que llevar
+  `cleanup:hold`, si no, aparece cada mañana.

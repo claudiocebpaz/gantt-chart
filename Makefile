@@ -28,7 +28,7 @@ RUNNER_DEPS := $(TEST) run --rm runner
 TEST_CLEAN  := $(TEST) down -v --remove-orphans
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck docs-sync docs-check
+.PHONY: help dev down seed test test-unit test-integration test-e2e build up backup-now restore logs shell-pb lint typecheck docs-sync docs-check repo-clean
 
 help: ## Lista los targets disponibles
 	@echo "Uso: make <target>"
@@ -108,6 +108,12 @@ docs-check: ## Chequeo mecánico de la documentación contra el código (targets
 docs-sync: ## Sincroniza la documentación con el código y abre el PR (corre en el host con Claude Code; ARGS="--dry-run" o "--full")
 	@command -v claude >/dev/null || { echo "Falta la CLI de Claude Code (claude) en el host." >&2; exit 1; }
 	claude "/gantt-chart-docs-sync $(ARGS)"
+
+# --- Repo -----------------------------------------------------------------------
+
+repo-clean: ## Deja GitHub y el checkout local en un main limpio (corre en el host con git y gh; dry-run, ARGS="--apply" aplica)
+	@command -v gh >/dev/null || { echo "Falta la CLI de GitHub (gh) en el host." >&2; exit 1; }
+	node scripts/repo-cleanup.mjs --root "$$(cd "$$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)" $(ARGS)
 
 # --- Producción -----------------------------------------------------------------
 

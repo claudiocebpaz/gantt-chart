@@ -225,3 +225,28 @@ Sin proxy, dejala vacía. Y `APP_URL` tiene que ser la URL pública (https) con 
   4. Para volver atrás: no hay migraciones hacia atrás. Volvé a la imagen anterior **y** restaurá el backup del paso 1.
 - **Versión de PocketBase:** está fijada en el Dockerfile (`PB_VERSION`, con checksum). Subirla es un cambio dedicado
   (PocketBase 0.x cambia entre versiones): leer el changelog y correr `make test` completo.
+
+## 7. Limpieza del repo (`make repo-clean`)
+
+Deja GitHub y el checkout local en un `main` limpio, para empezar a trabajar (y para que corra
+`/gantt-chart-docs-sync`) desde cero. Corre en el host, porque necesita `gh` autenticado y los worktrees reales.
+
+```bash
+make repo-clean                  # dry-run: muestra qué haría, no cambia nada
+make repo-clean ARGS="--apply"   # aplica
+```
+
+La tarea nocturna la corre con `/gantt-chart-repo-cleanup --nightly` antes de sincronizar la documentación.
+
+| Paso | Qué hace | Qué no toca (lo reporta como `HUMAN`) |
+|---|---|---|
+| PRs abiertos | Mergea con merge commit los listos: base `main`, no es borrador, sin conflictos, CI en verde y sin commits en las últimas 2 h | Borradores, CI en rojo o en curso, conflictos, etiqueta `cleanup:hold`, worktree con cambios sin commitear. El PR de `docs-sync` es de su skill |
+| Ramas remotas | Borra las mergeadas (su punta está en `origin/main` o es la de un PR mergeado, incluido squash) | `main`, ramas con PR abierto, ramas sin mergear |
+| Worktrees de `.claude/worktrees/` | Borra los limpios y mergeados (`git worktree remove`, sin `--force`) | Cambios sin commitear, commits sin mergear, PR abierto, lock, actividad en las últimas 2 h, el worktree desde el que corre |
+| Ramas locales | Borra las mergeadas que no están en ningún worktree | Ramas con commits propios |
+| `main` local | Fast-forward a `origin/main` | Checkout principal en otra rama o con cambios, `main` divergido |
+| CI de `main` | — | Último commit de `main` en rojo |
+
+- **Para que no mergee un PR:** `gh pr edit <n> --add-label cleanup:hold` (o dejarlo en borrador).
+- **Para que no borre un worktree:** `git worktree lock <ruta>`.
+- Exit 0 si no queda nada para el humano, 1 si hay ítems `HUMAN`. Nunca hace `push --force`, `stash` ni cierra PRs.
