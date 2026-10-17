@@ -141,6 +141,7 @@ toolbar con `color=owner`. `useGanttToolbarItems` suma el segmentado **Colores: 
 | "+" de la grilla (si una columna `add-task` existiera) | `add-task` | `create-task` con el id del dominio |
 | doble clic | `show-editor` | — (`onOpenTask`) |
 | Ctrl+C / Ctrl+X / Ctrl+V | `hotkey` | bloqueado |
+| Ctrl+Z / Ctrl+Y | — (en MIT no llegan al `hotkey`: solo se registran con `undo`, PRO) | los atajos de Deshacer / Rehacer los maneja la pantalla del proyecto (`useProjectShortcuts`), con la pila de `core/sync/undo.ts` |
 
 Errores del dominio: aviso en `useNotifications` con el texto de /core (`no-changes` no avisa). Si el servidor
 rechaza el guardado, el sync engine avisa y deshace; el Gantt lo refleja.

@@ -10,7 +10,7 @@ conflictos los calcula el dominio). Se importa desde `@core/sync`.
 | `engine.ts` | `SyncEngine` |
 | `writes.ts` | `prepareCommit` (resultado del dominio → escrituras + entidades optimistas) y `writtenIds` |
 | `messages.ts` | Textos en español de los avisos |
-| `undo.ts` | Pila de deshacer / rehacer (pura): `recordAction`, `settleStep`, `unsettleStep`, `dropEntries`, `peek`. La mantiene el store |
+| `undo.ts` | Pila de deshacer / rehacer (pura): `recordAction`, `settleStep`, `unsettleStep`, `dropEntries`, `peek`, `canUndo`, `canRedo`. La mantiene el store |
 
 Implementaciones: el `Transport` es `PbTransport` (`src/pb/transport.ts`); el `StoreAdapter` lo arma
 `createProjectStore` (`src/store/project.ts`). Los tests usan dobles en memoria
@@ -108,3 +108,21 @@ interface StoreAdapter {
 
 `origin`: `load` (carga o resync), `local` (optimista de una acción propia), `remote` (evento de
 otro), `rollback` (se deshizo lo optimista), `reload` (recarga tras un conflicto).
+
+## Deshacer y rehacer (`undo.ts`)
+
+Funciones puras e inmutables sobre `UndoStack = { undo: UndoEntry[], redo: UndoEntry[] }` (`UndoEntry = { id, summary }`,
+con `id` = el changeset). El engine no la conoce: la mantiene el store (`src/store/project.ts`) y cada paso es un
+`engine.revert` más, así que no hay un mecanismo de datos nuevo (cada paso es un changeset, append-only).
+
+| Export | Qué hace |
+|---|---|
+| `UNDO_LIMIT` (50), `EMPTY_UNDO` | Tope de la pila y pila vacía |
+| `canUndo(s)`, `canRedo(s)` | Si hay algo para deshacer / rehacer |
+| `peek(s, 'undo' \| 'redo')` | La entrada del tope, o `null` |
+| `recordAction(s, entry)` | Acción nueva del usuario: arriba de `undo` (con tope) y **vacía `redo`** |
+| `settleStep(s, dir, expectedId, inverse)` | El paso salió bien: saca `expectedId` del tope de `dir` y pone `inverse` (el changeset de la reversión) en la otra pila. Si el tope ya no es `expectedId`, no cambia nada |
+| `unsettleStep(s, dir, entry, inverseId)` | El guardado del paso se rechazó: si `inverseId` sigue en el tope de la otra pila, lo saca y devuelve `entry` arriba de `dir`. Si ya no está arriba (hubo otro paso o una acción nueva), solo saca `inverseId` de las pilas y no devuelve `entry` |
+| `dropEntries(s, ids)` | Saca de ambas pilas esos changesets (un commit rechazado o que ya no se puede revertir) |
+
+Solo entran los changesets propios de la sesión. Deshacer revierte el tope de `undo`; rehacer revierte esa reversión.

@@ -17,6 +17,7 @@ dependencias y el historial vive en `core/domain`; el resto de la app lo usa a t
 | `changesets.ts` | `buildChangeset`, diff con orden estable, `toTaskData`/`toLinkData` |
 | `revert.ts` | `revert` |
 | `conflicts.ts` | `detectConflicts` |
+| `assignments.ts` | `countTasksByAssignee` (la leyenda "Tareas por persona" del Gantt) |
 | `state.ts` | `createState`, `applyUpdated` y el draft interno |
 | `describe.ts`, `validate.ts`, `errors.ts` | Internos: textos de los changesets, validaciones, errores |
 
@@ -171,6 +172,9 @@ if (conflicts.length === 0 || (await confirm(conflicts))) {
 - `buildGraph(state)`: índices (`children`, `incoming`, `outgoing`, `ancestors`, `descendants`…).
 - `summarySpan(state, id)`: rango derivado de una fase con hijas.
 - `sortBetween(prev, next)`: un `sort` para insertar entre dos hermanas (reordenar sin tocar a las demás).
+- `countTasksByAssignee(tasks, memberIds)`: `{ byAssignee: Map<userId, n>, unassigned }`. Cuenta las tareas e hitos
+  activos (terminados o no) de cada miembro; las fases no cuentan. Un responsable que no está en `memberIds`
+  cuenta como sin asignar. Un miembro sin tareas no aparece en `byAssignee` (quien dibuja la leyenda le pone 0).
 
 ### Changesets
 

@@ -42,6 +42,7 @@ varios campos en un objeto, usar `useShallow` de `zustand/react/shallow`.
 | `state` | `ProjectState` | Todas las tareas y links, **incluidos los borrados**. Inmutable: cada cambio es un objeto nuevo |
 | `lastChange` | `StateChange \| null` | `{ origin, tasks: ids, links: ids }` del último cambio de `state` |
 | `pending` | `number` | Commits en vuelo o en cola |
+| `undoStack` | `UndoStack` | Pila de deshacer / rehacer (`core/sync/undo.ts`): los changesets propios de esta sesión. Se vacía al abrir y cerrar |
 | `calendar` | `Calendar` | Calendario del contexto del dominio (`deps.calendar`, por defecto `calendarDays`): el mismo que usa el sync engine. No cambia al abrir o cerrar |
 
 **`calendar`**: toda aritmética de fechas fuera de `/core` que tenga que coincidir con el dominio (conservar la
@@ -78,7 +79,7 @@ transport, para que la pantalla elija qué mostrar sin interpretar `error`:
 - `revert(changesetId): Promise<DispatchResult>` — revierte (un changeset nuevo con
   `reverts = changesetId`); se commitea como cualquier acción.
 - **Deshacer / rehacer** (`undoStack`, pila pura de `core/sync/undo.ts`): `dispatch` y `revert` suman cada acción
-  propia que sale bien; se vacía al abrir y cerrar. `previewStep(direction)` devuelve `{ entry, preview }` del tope
+  propia que sale bien; se vacía al abrir y cerrar. `previewStep(direction)` devuelve `UndoPreview = { entry, preview }` del tope
   (o `null`) y descarta la entrada si /core ya no puede revertirla. `step(direction, expectedId)` la revierte y la
   pasa a la otra pila; si el guardado de esa reversión se pierde, la entrada vuelve. Un cambio cuyo guardado se
   rechaza sale de la pila. Selectores: `selectNextUndo`, `selectNextRedo`, `selectCanUndo`, `selectCanRedo`.
@@ -150,6 +151,10 @@ selectTask(s, id): Task | undefined                    // también si está borr
 selectMembers(s): UserSummary[]
 selectMembersById(s): ReadonlyMap<string, UserSummary>
 selectIsSaving(s): boolean                             // pending > 0
+selectNextUndo(s): UndoEntry | null                    // lo que revertiría Deshacer ({ id, summary }), o null
+selectNextRedo(s): UndoEntry | null                    // lo que revertiría Rehacer
+selectCanUndo(s): boolean                              // hay algo para deshacer
+selectCanRedo(s): boolean                              // hay algo para rehacer
 ```
 
 Uso: `const tasks = useProject(selectVisibleTasks)`;
