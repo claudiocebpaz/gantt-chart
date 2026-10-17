@@ -277,14 +277,22 @@ La UI general usa SVAR Core, pero **está planeado evaluar una migración a antd
 - Antes de codear un pedido nuevo, ubicarlo en el mapa de decisión (sección 3) y decir dónde va.
 - Antes de usar cualquier librería, consultar su documentación según la sección 14 (Context7 / SVAR). Nunca de memoria.
 - Después de cada cambio: `make test` (o al menos los tests de las capas tocadas), y commit con mensaje descriptivo.
-- **Sin preguntas al cerrar** (pedido del humano, 2026-10-17). Cada cambio entra por PR y, con el CI en verde, el agente
-  lo mergea (`gh pr merge <n> --merge`) sin preguntar y sigue con lo que falte. Para esperar el CI corre
-  `gh pr checks <n> --watch --fail-fast` en segundo plano. Si el CI falla, lo arregla y vuelve a esperar. Nada de
-  "¿mergeo?", "¿sigo?" o "¿aplico?": se decide y se avanza. Las únicas paradas son las del último punto de esta lista.
-- Si un pedido contradice este archivo, **no lo ejecutes en silencio**: señalá la contradicción y proponé cómo resolverla. Si el humano confirma un cambio de criterio, actualizá este archivo en el mismo cambio.
+- **Hasta el final, sin esperar confirmaciones** (pedido del humano, 2026-10-17). El agente nunca queda esperando un
+  "sí" del humano para seguir.
+  - Todo chequeo automático que da bien (CI en verde, `make test`, `docs-check`, un build) dispara el paso siguiente.
+    Un flujo que termina en verde y no hace nada está mal diseñado. Vale también para skills, comandos y tareas
+    programadas: cada uno define qué hace cuando su chequeo pasa.
+  - Cada cambio entra por PR. Con el CI en verde, el agente lo mergea (`gh pr merge <n> --merge`) y sigue con lo que
+    falte. Espera el CI con `gh pr checks <n> --watch --fail-fast` en segundo plano. Si falla, lo arregla y vuelve a
+    esperar.
+  - Nada de "¿mergeo?", "¿sigo?" o "¿aplico?": se decide con criterio y se avanza. El cierre es un informe, no una
+    pregunta.
+  - Donde este archivo pide parar, preguntar o una aprobación explícita (último punto de esta lista, §3, §4, §6.3,
+    §8.2), tampoco se espera: esa parte no se hace, se termina todo lo demás y se deja anotada en el informe final.
+- Si un pedido contradice este archivo, **no lo ejecutes en silencio**: señalá la contradicción en el informe, seguí con lo que no la toca y proponé cómo resolverla. Si el humano confirma un cambio de criterio, actualizá este archivo en el mismo cambio.
 - Si tomás una decisión de diseño no cubierta acá, anotala en `docs/decisiones.md` con fecha y motivo.
 - **Comandos de Claude propios** (skills y slash commands): siempre de **proyecto**, en `.claude/skills/<nombre>/` (o `.claude/commands/`), commiteados, y con el prefijo **`gantt-chart-`** en el nombre (por ejemplo `/gantt-chart-docs-sync`). Así se distinguen de los comandos personales y de los de plugins.
-- Detenerse y preguntar ante: algo irreversible (migraciones destructivas, borrado de datos), un hook, un parche a SVAR, algo PRO, o una dependencia nueva.
+- Sin OK explícito del humano no se hace: algo irreversible (migraciones destructivas, borrado de datos), un hook, un parche a SVAR, algo PRO, o una dependencia nueva.
 
 ## 14. Documentación y herramientas AI: nunca de memoria
 

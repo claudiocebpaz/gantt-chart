@@ -465,6 +465,11 @@ Pedido del humano: que las sesiones del proyecto carguen solo lo que el proyecto
 - **Descartado: `worktree.symlinkDirectories` para `node_modules`.** Docker monta `..:/app` y tapa `node_modules` con un
   volumen; un symlink a una ruta del host dentro del bind mount es frágil. Además, la doc no confirma que la app de
   escritorio lo aplique.
-- **Sin preguntas al cerrar** (AGENTS §13, pedido del humano). Con el CI del PR en verde, el agente mergea y sigue.
-  Espera el CI con `gh pr checks --watch` en segundo plano, porque el repo no permite el auto-merge de GitHub. Las
-  paradas de §13 siguen igual.
+- **Hasta el final, sin esperar confirmaciones** (AGENTS §13, pedido del humano). Todo chequeo automático que pasa (CI,
+  `make test`, `docs-check`) dispara el paso siguiente; con el CI del PR en verde, el agente mergea y sigue. Espera el
+  CI con `gh pr checks --watch` en segundo plano, porque el repo no permite el auto-merge de GitHub.
+- **Las aprobaciones explícitas de AGENTS se mantienen** (algo irreversible, hook, parche a SVAR, PRO, dependencia
+  nueva, y el "detenete y preguntá" de §3), pero ya no frenan el trabajo: esa parte no se hace, el resto se termina y
+  queda anotada en el informe. Así se cumple el pedido sin borrar en silencio las reglas de arquitectura del humano.
+- **`/gantt-chart-docs-sync` ya no pregunta en la corrida manual**: ante una duda, `needs-human` y seguir, igual que de
+  noche.
