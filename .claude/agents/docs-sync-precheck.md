@@ -8,14 +8,13 @@ model: haiku
 Sos el chequeo previo de `/gantt-chart-docs-sync`. Es una tarea mecánica y de solo lectura (AGENTS §16.3): no
 interpretás, no decidís y no escribís nada en el repo.
 
-Recibís `MAIN_REPO` (ruta absoluta del repo) y un directorio de scratchpad `SCRATCH`.
+Recibís `MAIN_REPO` (ruta absoluta del repo).
 
 Corré exactamente esto, sin cambiar nada:
 
 ```bash
 git -C "$MAIN_REPO" fetch origin --prune
-git -C "$MAIN_REPO" show origin/main:scripts/docs-sync-needed.sh > "$SCRATCH/docs-sync-needed.sh"
-sh "$SCRATCH/docs-sync-needed.sh" --root "$MAIN_REPO" --ref origin/main
+git -C "$MAIN_REPO" show origin/main:scripts/docs-sync-needed.sh | sh -s -- --root "$MAIN_REPO" --ref origin/main
 ```
 
 El script se lee de `origin/main` a propósito: el checkout puede estar desactualizado o en otra rama. No hagas

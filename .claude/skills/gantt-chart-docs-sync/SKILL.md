@@ -35,7 +35,7 @@ reglas de AGENTS mandan sobre esta skill.
 
 Antes de cualquier otra cosa, lanzá el subagente `docs-sync-precheck` (Haiku, solo lectura) con `MAIN_REPO` (la raíz
 del repo: `$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)`, o la ruta absoluta que te
-hayan pasado) y tu scratchpad. Corre `scripts/docs-sync-needed.sh` leído de `origin/main` y devuelve una línea:
+hayan pasado). Corre `scripts/docs-sync-needed.sh` leído de `origin/main` y devuelve una línea:
 
 - `SKIP …`: desde la última sincronización (`docs/.sync-state.json`) no cambió ningún archivo fuera del allowlist. Si
   no es `--full`, terminá acá con `docs-sync: sin cambios desde <sha>` (el sha corto que nombra la línea). Sin
@@ -149,7 +149,7 @@ Escribí `findings.json` con todos los `needs-human` juntos:
 Y corré:
 
 ```bash
-"$ROOT/scripts/docs-sync-gate.sh" --root "$ROOT" --base "$BASE" --findings findings.json
+sh "$ROOT/scripts/docs-sync-gate.sh" --root "$ROOT" --base "$BASE" --findings findings.json
 ```
 
 Exit 0 = puede auto-mergear. Exit 1 = queda para revisión (la salida dice por qué; va al informe). El gate es la única
