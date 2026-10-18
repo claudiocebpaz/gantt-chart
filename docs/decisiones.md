@@ -496,5 +496,5 @@ Pedido del humano: que las sesiones del proyecto carguen solo lo que el proyecto
     todavía no tiene commits y su worktree está en `main`: sin esta regla, se borraría.
   - Para conservar uno a propósito: `git worktree lock`.
 - **El script decide, el modelo no.** Por eso es Node sin dependencias, con tests en `tests/scripts` (un `gh` falso
-  por `PATH`), igual que el paso 0 y el gate de docs-sync. La skill solo lo corre leído de `origin/main` y reporta.
+  que el script corre con node vía `--gh-script`, porque en el runner `/tmp` es un tmpfs `noexec`), igual que el paso 0 y el gate de docs-sync. La skill solo lo corre leído de `origin/main` y reporta.
 - **Nunca** hace `push --force`, `worktree remove --force`, `stash` ni cierra PRs. Ante la duda, `HUMAN`.
