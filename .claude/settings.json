@@ -11,6 +11,7 @@
       "Bash(make test)",
       "Bash(make docs-check)",
       "Bash(make build)",
+      "Bash(make repo-clean)",
       "Bash(node scripts/docs-check.mjs *)",
       "mcp__context7__*",
       "mcp__svar-mcp__*"

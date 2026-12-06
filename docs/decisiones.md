@@ -473,3 +473,28 @@ Pedido del humano: que las sesiones del proyecto carguen solo lo que el proyecto
   queda anotada en el informe. Así se cumple el pedido sin borrar en silencio las reglas de arquitectura del humano.
 - **`/gantt-chart-docs-sync` ya no pregunta en la corrida manual**: ante una duda, `needs-human` y seguir, igual que de
   noche.
+
+## 2026-10-17 — Limpieza del repo antes de empezar (`/gantt-chart-repo-cleanup`)
+
+- **Qué:** `scripts/repo-cleanup.mjs` deja GitHub y el checkout local en un `main` limpio: mergea los PRs listos, borra
+  las ramas (remotas y locales) y los worktrees de `.claude/worktrees/` ya mergeados, y hace fast-forward de `main`. Lo
+  que no puede resolver solo lo reporta como `HUMAN`. Lo corren `make repo-clean` y la skill `/gantt-chart-repo-cleanup`.
+- **Cuándo:** cada noche, antes de `/gantt-chart-docs-sync`, en la misma tarea programada. También a mano.
+- **Los PRs listos se auto-mergean** (decisión del humano). "Listo" es: base `main`, no es borrador,
+  `mergeStateStatus` `CLEAN`, todos los checks en verde (y al menos uno), sin etiqueta `cleanup:hold` ni
+  `docs-sync:needs-human`, y "no está en curso".
+  - "En curso": el último commit tiene menos de 2 h, o la rama tiene un worktree con cambios sin commitear. Así no se
+    mergea el PR de una sesión que sigue trabajando.
+  - Se mergea con merge commit (`gh pr merge --merge`), como el resto del historial.
+  - No hace falta aprobación: el repo es de una sola persona y GitHub no deja aprobar el PR propio.
+  - El PR de la rama `docs-sync` queda fuera: lo mergea su propio gate (§17).
+- **Mergeado** quiere decir: la punta está en `origin/main`, o es la `headRefOid` de un PR mergeado. Lo segundo cubre
+  los PRs mergeados con squash.
+- **Worktrees: solo se borran los limpios y mergeados** (decisión del humano). Tampoco se borran los que tienen PR
+  abierto, lock o actividad en las últimas 2 h.
+  - La actividad es el mtime de `HEAD`, `index` y `logs/HEAD` del gitdir del worktree. Una sesión recién creada
+    todavía no tiene commits y su worktree está en `main`: sin esta regla, se borraría.
+  - Para conservar uno a propósito: `git worktree lock`.
+- **El script decide, el modelo no.** Por eso es Node sin dependencias, con tests en `tests/scripts` (un `gh` falso
+  que el script corre con node vía `--gh-script`, porque en el runner `/tmp` es un tmpfs `noexec`), igual que el paso 0 y el gate de docs-sync. La skill solo lo corre leído de `origin/main` y reporta.
+- **Nunca** hace `push --force`, `worktree remove --force`, `stash` ni cierra PRs. Ante la duda, `HUMAN`.
