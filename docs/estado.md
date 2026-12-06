@@ -1,14 +1,11 @@
 # Estado del proyecto
 
-> Generado por `/gantt-chart-docs-sync` el 2026-10-17 sobre `main` @ `e2d04a4`. No editar a mano: se reescribe en cada sincronización que encuentra cambios.
+> Generado por `/gantt-chart-docs-sync` el 2026-12-06 sobre `main` @ `9f7c479`. No editar a mano: se reescribe en cada sincronización que encuentra cambios.
 > Lo histórico está en [`plan-v1.md`](plan-v1.md) y [`decisiones.md`](decisiones.md).
 
 ## Resumen
 
-El alcance de v1 está completo: las fases 0 a 7 y la QA final están mergeadas en `main`. Desde la sincronización
-anterior (`f1017a3`) no cambió código de la app: entraron el paso 0 de la sincronización, que primero verifica si hace
-falta correr (#6), y el registro de las decisiones que faltaban (#7). Siguen pendientes al humano las capturas del
-README, dos comportamientos de realtime de la spec y el procedimiento de upgrade de la skill de SVAR renombrada.
+El alcance de v1 está completo: las fases 0 a 7 y la QA final están mergeadas en `main`. Desde la sincronización anterior (`e2d04a4`) no cambió código de la app (`src/`, `core/`, `pb_migrations/`, `scripts/`): entraron la sincronización #9 y el PR #8, que mueve las reglas de orquestación de AGENTS a la skill `gantt-chart-orquestacion` y agrega la configuración de Claude Code del proyecto (`.claude/settings.json`, `.worktreeinclude`, `.claude/launch.json`) con diez decisiones registradas. Siguen pendientes al humano las capturas del README, dos comportamientos de realtime de la spec, el procedimiento de upgrade de la skill de SVAR renombrada y definir la regla de cálculo del avance de fase.
 
 ## Plan v1
 
@@ -32,6 +29,8 @@ README, dos comportamientos de realtime de la spec y el procedimiento de upgrade
 
 | Fecha | Qué | PR |
 |---|---|---|
+| 2026-10-17 | Sesiones de Claude Code más livianas: AGENTS §16 a la skill `gantt-chart-orquestacion`, configuración del proyecto y 10 decisiones | [#8](https://github.com/claudiocebpaz/gantt-chart/pull/8) |
+| 2026-10-17 | Sincronización de la documentación (merge de `docs-sync`) | [#9](https://github.com/claudiocebpaz/gantt-chart/pull/9) |
 | 2026-10-17 | Criterio del paso 0 ("fuera del allowlist") y decisiones que faltaba registrar | [#7](https://github.com/claudiocebpaz/gantt-chart/pull/7) |
 | 2026-10-17 | Paso 0 de la sincronización: `scripts/docs-sync-needed.sh` y subagente `docs-sync-precheck` (Haiku) | [#6](https://github.com/claudiocebpaz/gantt-chart/pull/6) |
 | 2026-10-17 | Primera sincronización de la documentación | [#5](https://github.com/claudiocebpaz/gantt-chart/pull/5) |
@@ -59,7 +58,7 @@ Estados:
 | Hook `settings_from_env.pb.js` en `onBootstrap` | vigente | `pb_hooks/settings_from_env.pb.js:14` |
 | Íconos `wxi` vendoreados, temas con `fonts={false}` | vigente | EXTENSIONS E-01, `src/ui/README.md:20` |
 | Fecha de fin exclusiva en el dominio, inclusiva en la UI | vigente | `core/domain/calendar.ts:14` |
-| Modelos de subagentes por tipo de trabajo | vigente | AGENTS §16 |
+| Modelos de subagentes por tipo de trabajo | vigente | AGENTS §16 (ahora detallado en la skill `gantt-chart-orquestacion`) |
 | Git local sin remoto; "CI verde" = `make` local | reemplazada por "repo en GitHub con CI por PR" (2026-10-17) | `.github/workflows/ci.yml:6`, `docs/decisiones.md` (2026-10-17) |
 | `users.disabled` + `@request.auth.disabled = false` en todas las rules | vigente | `pb_migrations/1760400100_users.js:8` |
 | Guard de rol con `@request.body.role:changed = false` | vigente | `pb_migrations/1760400100_users.js:19` |
@@ -130,15 +129,31 @@ Estados:
 | Skill de SVAR renombrada a `gantt-chart-svar-react` | vigente; el procedimiento de upgrade con el nombre nuevo está **pendiente** | `skills-lock.json:4`, `skills-lock.json:7` |
 | Invocaciones fijas del precheck (pipe desde `origin/main`) y del gate (`sh`) | vigente; las reglas de permisos viven fuera del repo | `.claude/agents/docs-sync-precheck.md:17`, `.claude/skills/gantt-chart-docs-sync/SKILL.md:152` |
 
+### 2026-10-17 — Sesiones de Claude Code más livianas
+
+| Decisión | Estado | Evidencia |
+|---|---|---|
+| AGENTS §16 pasa a la skill `gantt-chart-orquestacion`; AGENTS conserva el resumen y los números 16.1–16.3 | vigente | `AGENTS.md:352`, `.claude/skills/gantt-chart-orquestacion/SKILL.md` |
+| AGENTS §17 queda como puntero al detalle de la skill de docs-sync | vigente | `AGENTS.md:369` |
+| AGENTS §18: la app de escritorio lee la configuración de `.claude/` del checkout principal | vigente | `AGENTS.md:384` |
+| `.claude/settings.json` commiteado con permisos de los `make` de uso diario y de los MCP del proyecto | vigente | `.claude/settings.json` |
+| Config personal en `.claude/settings.local.json`, ignorado por git | vigente | `.gitignore:38` |
+| `.worktreeinclude` copia `.env` y `.claude/settings.local.json` a cada worktree nuevo | vigente | `.worktreeinclude:4` |
+| `docker/local/` queda fuera de `.worktreeinclude` (fija una subnet) | vigente | `.worktreeinclude` |
+| `.claude/launch.json` apunta el navegador integrado a `http://localhost:5173` | vigente | `.claude/launch.json:6` |
+| Descartado `worktree.symlinkDirectories` para `node_modules` | vigente (descartada; no hay cambio en el repo) | `docs/decisiones.md` (2026-10-17) |
+| Hasta el final, sin esperar confirmaciones; el CI en verde dispara el paso siguiente | vigente | AGENTS §13 |
+| Los conectores de claude.ai no se apagan por proyecto en la app de escritorio | vigente (dato de la app, no del repo) | `docs/decisiones.md` (2026-10-17) |
+| `/gantt-chart-docs-sync` no pregunta en la corrida manual | vigente | `.claude/skills/gantt-chart-docs-sync/SKILL.md` ("Sin flags") |
+
 ## Decisiones sin registrar
 
-Ninguna. Las dos de la sincronización anterior (paso a GitHub con CI y renombre de la skill de SVAR) se registraron en
-`docs/decisiones.md` (#7).
+Ninguna. Las decisiones de la última sincronización y del PR #8 están en `docs/decisiones.md`.
 
 ## Pendientes y deuda
 
 - **Capturas desactualizadas:** las 10 de `.github/assets/` son del 2026-10-14. No muestran los colores por responsable
-  ni los botones Deshacer y Rehacer, y la UI cambió el 2026-10-17. Las hay que regenerar a mano.
+  ni los botones Deshacer y Rehacer, y la UI cambió el 2026-10-17. Hay que regenerarlas a mano (`.github/assets/` no está en el allowlist).
 - **Realtime del proyecto:** falta el `Tag` "Sin conexión" y el resaltado de la fila que cambió otra persona (spec §11).
 - **Avance de una fase:** la regla de cálculo está sin definir.
 - **Días corridos fuera de `/core`:** `dragPatch`, `addTask` y la columna de duración de la Lista. Es para v2, con días
@@ -151,7 +166,7 @@ Ninguna. Las dos de la sincronización anterior (paso a GitHub con CI y renombre
 
 ## Backlog v2
 
-[`v2-backlog.md`](v2-backlog.md) tiene 10 ítems: los 9 de AGENTS §5 y uno agregado en esta corrida:
+[`v2-backlog.md`](v2-backlog.md) tiene 10 ítems: los 9 de AGENTS §5 y uno agregado en la sincronización del 2026-10-17:
 - Pasar al calendario inyectado la aritmética con días corridos de `src/gantt` (`dragPatch`, `addTask`) y de la columna
   de duración de la Lista. Venía de `docs/decisiones.md` (QA final, "Calendario del store") como "a revisar en v2".
 
@@ -161,5 +176,5 @@ Ninguna. Las dos de la sincronización anterior (paso a GitHub con CI y renombre
   usan los tests (`tests/core/sync/engine.test.ts:273`). Queda confirmar si es API a propósito o código muerto.
 - La ayuda de atajos del proyecto dice "Ctrl + Enter" (`src/features/project/ProjectScreen.tsx:324`), pero el drawer
   también acepta ⌘ (`src/features/project/TaskDrawer.tsx:216`). Es un detalle de texto en el código.
-- En esta corrida los escritores no pudieron editar el worktree `docs-sync` con la herramienta de edición (la sesión
-  corría en otro worktree). Escribieron por Bash o dejaron un patch que aplicó el orquestador.
+- AGENTS §13 ahora dice "sin esperar confirmaciones" y conserva la lista de paradas (algo irreversible, hook, parche a SVAR,
+  PRO, dependencia nueva). Esa lista depende del criterio del agente en cada caso; conviene que el humano confirme que es lo que quiere.
